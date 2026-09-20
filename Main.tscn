@@ -1,0 +1,157 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://main_world.gd" id="1_world"]
+[ext_resource type="Script" path="res://boar_controller.gd" id="2_boar"]
+[ext_resource type="PackedScene" path="res://boar_-_realistic_3d_model_demo_free (3).glb" id="3_model"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+sky_top_color = Color(0.11, 0.2, 0.31, 1)
+sky_horizon_color = Color(0.75, 0.52, 0.31, 1)
+ground_bottom_color = Color(0.055, 0.065, 0.06, 1)
+ground_horizon_color = Color(0.47, 0.36, 0.24, 1)
+sun_angle_max = 18.0
+sun_curve = 0.12
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_color = Color(0.64, 0.72, 0.75, 1)
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 2
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.58, 0.49, 0.39, 1)
+fog_light_energy = 0.45
+fog_density = 0.007
+fog_height = 0.0
+fog_height_density = 0.16
+
+[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
+albedo_color = Color(0.15, 0.25, 0.13, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+material = SubResource("GroundMaterial")
+size = Vector2(60, 60)
+subdivide_width = 8
+subdivide_depth = 8
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(60, 0.2, 60)
+
+[sub_resource type="CapsuleShape3D" id="BoarShape"]
+radius = 0.5
+height = 1.7
+
+[sub_resource type="StyleBoxFlat" id="PanelStyle"]
+bg_color = Color(0.025, 0.035, 0.03, 0.76)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.58, 0.35, 0.35)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+
+[sub_resource type="LabelSettings" id="TitleSettings"]
+font_size = 26
+font_color = Color(0.95, 0.87, 0.67, 1)
+outline_size = 5
+outline_color = Color(0.04, 0.04, 0.03, 0.7)
+
+[sub_resource type="LabelSettings" id="HintSettings"]
+font_size = 16
+font_color = Color(0.9, 0.92, 0.85, 1)
+outline_size = 3
+outline_color = Color(0.03, 0.04, 0.03, 0.8)
+
+[node name="WoodlandEncounter" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -32, 0)
+light_color = Color(1, 0.72, 0.48, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_max_distance = 45.0
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+position = Vector3(-6, 4, 3)
+light_color = Color(0.47, 0.63, 0.82, 1)
+light_energy = 1.2
+omni_range = 11.0
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("GroundShape")
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Boar" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0.03, 2)
+script = ExtResource("2_boar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Boar"]
+position = Vector3(0, 0.68, 0)
+rotation_degrees = Vector3(90, 0, 0)
+shape = SubResource("BoarShape")
+
+[node name="BoarVisual" parent="Boar" instance=ExtResource("3_model")]
+position = Vector3(0, 0.53, 0)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.7, 0.7, 0.7)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 3.8, 9.5)
+current = true
+fov = 54.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Title" type="Label" parent="Interface"]
+offset_left = 52.0
+offset_top = 24.0
+offset_right = 450.0
+offset_bottom = 64.0
+text = "THE OLD BOAR'S PATH"
+label_settings = SubResource("TitleSettings")
+
+[node name="HintPanel" type="PanelContainer" parent="Interface"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -355.0
+offset_top = -76.0
+offset_right = 355.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="Hint" type="Label" parent="Interface/HintPanel"]
+text = "WASD / LEFT STICK  move    •    MOUSE / RIGHT STICK  camera    •    ESC  cursor"
+label_settings = SubResource("HintSettings")
+horizontal_alignment = 1
+vertical_alignment = 1
