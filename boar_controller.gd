@@ -1,18 +1,77 @@
 extends CharacterBody3D
 
 @export var walk_speed := 2.2
+@export var run_speed := 4.4
 @export var turn_speed := 7.0
 @export var controller_deadzone := 0.18
 
 @onready var animation_player: AnimationPlayer = $BoarVisual/AnimationPlayer
 
-var current_animation := ""
+const LOOPING_ANIMATIONS := [&"Idle", &"Walk", &"Run"]
+
+var current_animation: StringName = &""
+var locomotion_mode: StringName = &"Idle"
+var one_shot_active := false
+var animation_queue: Array[StringName] = []
+var left_trigger_was_pressed := false
+
 
 func _ready() -> void:
-	_make_animations_loop()
-	_play_animation("Boar|Boar_Idle", 1.0)
+	_configure_animation_loops()
+	animation_player.animation_finished.connect(_on_animation_finished)
+	_play_animation(&"Idle", 1.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		_handle_joypad_button(event.button_index)
+		return
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+
+	match event.physical_keycode:
+		KEY_1:
+			_set_locomotion(&"Idle")
+		KEY_2:
+			_set_locomotion(&"Walk")
+		KEY_3:
+			_set_locomotion(&"Run")
+		KEY_4:
+			_play_one_shot(&"Attack2" if event.shift_pressed else &"Attack1")
+		KEY_5:
+			_play_one_shot(&"Hit1")
+		KEY_6:
+			_play_one_shot(&"Hit2")
+		KEY_7:
+			_play_one_shot(&"Death1")
+		KEY_8:
+			_play_one_shot(&"Death2")
+		KEY_9:
+			_play_sequence([&"StunGet", &"Stun", &"StunOut"])
+		KEY_SPACE:
+			_set_locomotion(&"Idle")
+
+
+func _handle_joypad_button(button: JoyButton) -> void:
+	match button:
+		JOY_BUTTON_A:
+			_set_locomotion(&"Idle")
+		JOY_BUTTON_X:
+			_play_one_shot(&"Hit1")
+		JOY_BUTTON_Y:
+			_play_one_shot(&"Hit2")
+		JOY_BUTTON_LEFT_SHOULDER:
+			_play_sequence([&"StunGet", &"Stun", &"StunOut"])
+		JOY_BUTTON_RIGHT_SHOULDER:
+			_play_one_shot(&"Attack2")
+		JOY_BUTTON_DPAD_LEFT:
+			_play_one_shot(&"Death1")
+		JOY_BUTTON_DPAD_RIGHT:
+			_play_one_shot(&"Death2")
+
 
 func _physics_process(delta: float) -> void:
+	var controller_running := _update_controller_triggers()
 	var movement_input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var controller_input := _get_controller_movement()
 	if controller_input.length() > movement_input.length():
@@ -33,13 +92,17 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized()
 		var target_angle := atan2(-direction.x, -direction.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, 1.0 - exp(-turn_speed * delta))
-		velocity.x = direction.x * walk_speed
-		velocity.z = direction.z * walk_speed
-		_play_animation("Boar|Boar_WalkFast_F", 0.82)
+		var should_run := locomotion_mode == &"Run" or controller_running
+		var movement_speed := run_speed if should_run else walk_speed
+		velocity.x = direction.x * movement_speed
+		velocity.z = direction.z * movement_speed
+		if not one_shot_active:
+			_play_animation(&"Run" if should_run else &"Walk", 1.0)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
-		_play_animation("Boar|Boar_Idle", 1.0)
+		velocity.x = move_toward(velocity.x, 0.0, run_speed * 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, run_speed * 8.0 * delta)
+		if not one_shot_active:
+			_play_animation(locomotion_mode, 1.0)
 
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
@@ -52,6 +115,22 @@ func _physics_process(delta: float) -> void:
 		flat_position = flat_position.normalized() * 23.0
 		global_position.x = flat_position.x
 		global_position.z = flat_position.y
+
+
+func _update_controller_triggers() -> bool:
+	var controllers := Input.get_connected_joypads()
+	if controllers.is_empty():
+		left_trigger_was_pressed = false
+		return false
+
+	var device_id: int = controllers[0]
+	var left_trigger_pressed := Input.get_joy_axis(device_id, JOY_AXIS_TRIGGER_LEFT) > 0.5
+	var right_trigger_pressed := Input.get_joy_axis(device_id, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+	if left_trigger_pressed and not left_trigger_was_pressed:
+		_play_one_shot(&"Attack1")
+	left_trigger_was_pressed = left_trigger_pressed
+	return right_trigger_pressed
+
 
 func _get_controller_movement() -> Vector2:
 	var controllers := Input.get_connected_joypads()
@@ -66,19 +145,57 @@ func _get_controller_movement() -> Vector2:
 		return Vector2.ZERO
 	return value.limit_length(1.0)
 
-func _make_animations_loop() -> void:
-	if animation_player == null:
-		return
+
+func _configure_animation_loops() -> void:
 	for animation_name in animation_player.get_animation_list():
 		var animation := animation_player.get_animation(animation_name)
 		if animation != null:
-			animation.loop_mode = Animation.LOOP_LINEAR
+			animation.loop_mode = (
+				Animation.LOOP_LINEAR if animation_name in LOOPING_ANIMATIONS else Animation.LOOP_NONE
+			)
 
-func _play_animation(name: String, playback_speed: float) -> void:
-	if animation_player == null:
+
+func _set_locomotion(animation_name: StringName) -> void:
+	one_shot_active = false
+	animation_queue.clear()
+	locomotion_mode = animation_name
+	_play_animation(animation_name, 1.0, true)
+
+
+func _play_one_shot(animation_name: StringName) -> void:
+	animation_queue.clear()
+	one_shot_active = true
+	_play_animation(animation_name, 1.0, true)
+
+
+func _play_sequence(sequence: Array[StringName]) -> void:
+	animation_queue = sequence.duplicate()
+	one_shot_active = true
+	_play_next_queued_animation()
+
+
+func _play_next_queued_animation() -> void:
+	if animation_queue.is_empty():
+		one_shot_active = false
+		current_animation = &""
 		return
+	var next_animation: StringName = animation_queue.pop_front()
+	_play_animation(next_animation, 1.0, true)
+
+
+func _on_animation_finished(_animation_name: StringName) -> void:
+	if not one_shot_active:
+		return
+	if not animation_queue.is_empty():
+		_play_next_queued_animation()
+	else:
+		one_shot_active = false
+		current_animation = &""
+
+
+func _play_animation(name: StringName, playback_speed: float, restart := false) -> void:
 	animation_player.speed_scale = playback_speed
-	if current_animation == name and animation_player.is_playing():
+	if not restart and current_animation == name and animation_player.is_playing():
 		return
 	current_animation = name
-	animation_player.play(name, 0.25)
+	animation_player.play(name, 0.18)

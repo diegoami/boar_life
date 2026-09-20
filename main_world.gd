@@ -84,6 +84,19 @@ func _build_forest_edge() -> void:
 		trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		tree.add_child(trunk)
 
+		var trunk_body := StaticBody3D.new()
+		trunk_body.name = "TrunkBody"
+		tree.add_child(trunk_body)
+
+		var trunk_collision := CollisionShape3D.new()
+		trunk_collision.name = "TrunkCollision"
+		var trunk_shape := CylinderShape3D.new()
+		trunk_shape.radius = 0.32
+		trunk_shape.height = height * 0.56
+		trunk_collision.shape = trunk_shape
+		trunk_collision.position.y = height * 0.28
+		trunk_body.add_child(trunk_collision)
+
 		for layer in range(3):
 			var crown := MeshInstance3D.new()
 			var crown_mesh := CylinderMesh.new()
