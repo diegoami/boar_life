@@ -11,7 +11,8 @@ PROJECT=${PROJECT:-.}
 log=$(mktemp)
 canary=$(mktemp)
 latin=$(mktemp)
-trap 'rm -f "$log" "$canary" "$latin"' EXIT
+clean=$(mktemp)
+trap 'rm -f "$log" "$canary" "$latin" "$clean"' EXIT
 
 # Prints each file that is not clean UTF-8. UTF-16 is valid UTF-8 byte by byte
 # when the text is ASCII, so NUL bytes are checked separately (README.md was
@@ -25,19 +26,36 @@ not_utf8() {
 	done
 }
 
-# Prove the check can see both faults here before trusting a clean result:
-# without grep -P or iconv it would pass everything.
+# Prove the check tells good from bad here before trusting a clean result: it
+# must flag a NUL file and a Latin-1 file, and pass a clean UTF-8 one. Without
+# grep -P it would pass everything; without iconv it would flag everything.
 printf 'a\000b' >"$canary"
 printf 'caf\351\n' >"$latin"
-if [ "$(not_utf8 "$canary" "$latin" | wc -l)" -ne 2 ]; then
+printf 'caf\303\251\n' >"$clean"
+if [ "$(not_utf8 "$canary" "$latin" "$clean")" != "$(printf '%s\n%s' "$canary" "$latin")" ]; then
 	echo "gates: FAIL — the encoding check cannot run here (it needs grep -P and iconv)"
 	exit 1
 fi
 
-# Every file except the binary types .gitattributes names.
-mapfile -d '' text_files < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune \
-	-o -type f ! -name '*.glb' ! -name '*.fbx' ! -name '*.png' ! -name '*.jpg' \
-	! -name '*.wav' ! -name '*.ogg' -print0)
+# The files to check: tracked and untracked-but-not-ignored in a git checkout,
+# otherwise everything outside .godot/ and .git/; minus the patterns
+# .gitattributes marks binary, so the two lists cannot drift apart.
+if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+	mapfile -d '' candidates < <(git -C "$PROJECT" ls-files -z --cached --others --exclude-standard)
+else
+	mapfile -d '' candidates < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune \
+		-o -type f -print0)
+fi
+mapfile -t binary_patterns < <(awk '$2 == "binary" { print $1 }' "$PROJECT/.gitattributes" 2>/dev/null)
+text_files=()
+for file in "${candidates[@]}"; do
+	[ -f "$PROJECT/$file" ] || continue
+	for pattern in "${binary_patterns[@]}"; do
+		# The pattern is a glob on purpose.
+		[[ ${file##*/} == $pattern ]] && continue 2
+	done
+	text_files+=("$file")
+done
 bad=$(cd "$PROJECT" && not_utf8 "${text_files[@]}")
 if [ -n "$bad" ]; then
 	echo "$bad"

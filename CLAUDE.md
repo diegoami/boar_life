@@ -80,7 +80,7 @@ bootstrap applies as written there — one review, not two stages.
 
   | gate | command | covers | when | repeats | failure model |
   |---|---|---|---|---|---|
-  | smoke | `bash tools/gates.sh` | every file but the binary types `.gitattributes` names is valid UTF-8 (`iconv`) with no NUL byte (`grep -P`), after a canary proves both tools can see a fault; headless import of every asset; a `--check-only` parse of every `.gd` file outside `.godot/`, loaded by a scene or not; then the main scene runs 300 frames; red on a non-zero exit or any `ERROR:` / `SCRIPT ERROR:` / `Parse Error:` line — Godot exits 0 after a script error, so the log is the evidence | every change to project files | 1 | headless and fixed input make it deterministic; repeat only if a flake is ever seen, and record it |
+  | smoke | `bash tools/gates.sh` | every file git tracks or would track (outside a checkout, every file outside `.godot/` and `.git/`), minus the patterns `.gitattributes` marks `binary`, is valid UTF-8 (`iconv`) with no NUL byte (`grep -P`), after a canary proves the tools flag a NUL file and a Latin-1 file and pass a clean one; headless import of every asset; a `--check-only` parse of every `.gd` file outside `.godot/`, loaded by a scene or not; then the main scene runs 300 frames; red on a non-zero exit or any `ERROR:` / `SCRIPT ERROR:` / `Parse Error:` line — Godot exits 0 after a script error, so the log is the evidence | every change to project files | 1 | headless and fixed input make it deterministic; repeat only if a flake is ever seen, and record it |
   | CI | `.github/workflows/check.yml` | the smoke gate on Linux with Godot 4.7.2 standard, the download checked against the release's `SHA512-SUMS.txt` — owner decision, 2026-09-23 (recommended default: CI on pull requests; reason: the gate runs on a clean machine without the local `.godot/` cache, and a red run shows on the pull request) | pull requests and `main` pushes | as CI runs | a red CI blocks the merge |
   | frames | `godot --path . --write-movie <scratch>/frame.png --fixed-fps 30 --quit-after 60` | rendered frames from the real renderer, looked at by the implementer and the reviewer — what headless cannot see | every change to what a person sees | 1 | the renderer only runs on a machine with a GPU; the frames are the evidence in the review |
   | play | `godot --path .` | feel, controls, whether exploring is fun | after an iteration that changes what a person sees | 1 | only a player measures it; the owner plays before merging |
@@ -91,8 +91,8 @@ bootstrap applies as written there — one review, not two stages.
   (2026-09-23; the output is in the adoption pull request). The UTF-8 check
   went red on the UTF-16 `README.md` it was written for, on a Latin-1
   `README.md` and on a UTF-16 `.gitignore`, and its canary went red under a
-  `grep` without `-P` (2026-09-23; the output is in the README-encoding pull
-  request).
+  `grep` without `-P` and without `iconv` (2026-09-23; the output is in the
+  README-encoding pull request).
 - **conventions:** English for player-facing text, comments and commits.
   GDScript only — the editor is the .NET build, but there is no C#; the
   `[dotnet]` section in `project.godot` is inert. Tabs indent GDScript. No
