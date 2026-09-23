@@ -19,8 +19,10 @@ plural):
 | `Meshes/Boar.fbx` — skinned mesh and skeleton, **no animations** | yes, but without motion |
 | `Textures/TextureBoar.png` — the albedo texture | yes |
 | `Animations/*.anim` — the 12 clips | no: Unity-only |
+| `Animations/Boar.controller`, `Boar 1.controller`, `Mesh.controller` | no: Unity-only |
 | `Prefabs/BoarAnimator.controller`, `Prefabs/BoarPrefab.prefab` | no: Unity-only |
 | `Materials/MaterialBoar.mat` | no: Unity-only; rebuild from the texture |
+| `Scripts/*.cs` (animation keys, a demo camera), `Demo/` (a sample scene), `Documentation/` (a PDF of the keys) | no: not needed |
 
 ## 1. Bake the animations in Unity
 
@@ -57,8 +59,9 @@ don't render in a URP project. That doesn't affect the export.
 
 Godot 4.7 imports the Unity-exported FBX itself (the built-in ufbx importer).
 Dropped into a scratch project, `BoarPrefab2.fbx` gave all 12 animations with
-the same lengths as below, a 19-bone skeleton, and a `MaterialBoar` material
-whose albedo texture comes embedded in the FBX. The render showed the brown
+the same lengths as below within 0.03 s (`StunOut` is 0.60 s), a 19-bone
+skeleton, and a `MaterialBoar` material whose albedo texture comes embedded in
+the FBX. The render showed the brown
 texture. **Try this first**: it skips Blender.
 
 ### Through Blender (how the boar in this repository was made)
@@ -108,9 +111,9 @@ wild_boar.glb
   | `StunOut` | 0.63 s | no |
 
 - **Loop only locomotion.** `scripts/boar_controller.gd`
-  (`_configure_animation_loops`) sets the loop mode on import, because the
-  import does not carry Unity's loop flags. One-shots (attacks, hits, deaths)
-  play once and hand back to locomotion. `StunGet → Stun → StunOut` is a
+  (`_configure_animation_loops`) sets the loop mode in `_ready()`, when the
+  scene starts, because the import does not carry Unity's loop flags.
+  One-shots (attacks, hits, deaths) play once and hand back to locomotion. `StunGet → Stun → StunOut` is a
   queue driven by `animation_finished`.
 - **Place the model** as a child of the body that moves it. The boar sits at
   `(0, 0.62, 0)`, rotated 180° about Y, inside the `CharacterBody3D`.

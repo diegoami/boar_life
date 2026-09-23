@@ -19,17 +19,51 @@ Checked 2026-09-24; licences change, so re-read the terms before each download.
 |---|---|---|---|
 | [Quaternius, Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) (also on [Poly Pizza](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS)) | CC0 | glTF, FBX, OBJ, Blend | 12 low-poly animals, each with 12+ animations (walk, gallop, attack, death, …). Cow, Donkey, Deer, Alpaca, Bull, Fox, Shiba Inu, Stag, Husky, Wolf, White Horse, Horse. Deer, stag, fox and wolf belong in a wood. No boar. **The easiest start:** glTF straight into Godot, no conversion, no licence limits. |
 | [Poly Pizza](https://poly.pizza) | per model, CC0 or CC-BY | glTF | Search for animals; CC-BY needs the author credited. |
-| [Sketchfab](https://sketchfab.com/tags/wild-boar) | per model: CC0, CC-BY, CC-BY-NC, or the Store's licence | glTF download | Filter by Downloadable and Animated. Several animated boars exist, e.g. [3DRT's low-poly boar](https://sketchfab.com/3d-models/wild-animals-boar-eba1ee49e1b44eb28e7650cb8be7ee3c) (18 animations). **CC-BY-NC rules out a commercial release.** |
-| [Fab](https://www.fab.com) (Epic) | Fab Standard License | FBX, glTF (varies) | Allows use with any engine, [not only Unreal](https://forums.unrealengine.com/t/can-i-use-assets-from-fab-for-godot-engine/2451166); no standalone redistribution. Same repository rule as the Unity Asset Store. |
-| [Unity Asset Store](https://assetstore.unity.com) | Standard Unity Asset Store EULA | Unity package → FBX via [unity-to-godot.md](unity-to-godot.md) | The widest choice of animated animals. §2.2.1 lets us embed an asset in a product with "substantial, original content", in any engine. Raw files may not be shared, which keeps this repository private. |
+| [Sketchfab](https://sketchfab.com/tags/wild-boar) | per model: CC0, CC-BY, CC-BY-NC, or the Sketchfab Store licence | glTF download | Free models: filter by Downloadable and Animated. Paid models are in the Sketchfab Store, e.g. [3DRT's low-poly boar](https://sketchfab.com/3d-models/wild-animals-boar-eba1ee49e1b44eb28e7650cb8be7ee3c) (18 animations, about US$19). **CC-BY-NC rules out a commercial release.** |
+| [Fab](https://www.fab.com) (Epic) | [Fab Standard License](https://www.fab.com/eula?lang=en) on most listings | FBX, glTF (varies) | The Standard License says "usage is not limited to Unreal Engine"; no standalone redistribution. **Check the licence on each listing:** not every product uses the Standard License. Same repository rule as the Unity Asset Store. |
+| [Unity Asset Store](https://assetstore.unity.com) | [Asset Store EULA](https://unity.com/legal/as-terms) (below) | Unity package → FBX via [unity-to-godot.md](unity-to-godot.md) | The widest choice of animated animals. Read the EULA notes below first. Raw files may not be shared. |
 | itch.io, OpenGameArt | per pack | varies | Read each pack's licence; quality and rigs vary a lot. |
+
+## The Unity Asset Store EULA
+
+This is the builder's reading of the [Asset Store terms](https://unity.com/legal/as-terms),
+checked 2026-09-24. It is not legal advice, and it is not an owner decision.
+
+- **§2.2.1(a)** grants a licence "to incorporate the Asset, together with
+  substantial, original content not obtained through the Unity Asset Store,
+  into an electronic application or digital media that has a purpose, features,
+  and functions beyond the display, performance, distribution, or use of
+  Assets … as an embedded component of that Licensed Product, such that the
+  Asset does not comprise a substantial portion of the Licensed Product".
+  So the game needs substantial content of its own, not bought on the Asset
+  Store, and the asset must not be a substantial part of it. A game made
+  mostly of Asset Store animals would be a risk.
+- **Other engines:** §2.2.1 names no engine, and nothing in the EULA forbids
+  using an asset outside Unity. That is an inference from silence, not a grant.
+  It holds only for ordinary assets:
+  - **§2.2.2, Restricted Assets:** an asset designated "Restricted" in its
+    accompanying materials has its own terms, and those win. Read the package
+    for such a designation.
+  - Unity's own packages may carry different licences again. Read what comes
+    with each one.
+- **§2.3.2, Extension Assets:** "a single seat license to install and use any
+  Asset categorized in the Asset Store as an 'Editor Extension' 'Scripting', or
+  'Services' … only on a maximum of 2 computers." The boar's listing shows
+  **License type: Extension Asset**, although its store category is 3D →
+  Characters → Animals. If the 2-computer limit applies to it, it counts the
+  owner's machine and every machine that installs the repository, including
+  CI runners. This is open and recorded in `README.md`'s Assets table.
+- **§2.2.1.1(d)** forbids distributing an asset except as the EULA allows,
+  that is, embedded in the product. Hence no raw files in a public repository.
 
 ## Before adding an asset
 
 1. The licence allows embedding it in a game we might sell: no `-NC` if a
    release is possible.
-2. If it is not CC0 or CC-BY, the repository stays private while it is tracked
-   (decided in `CLAUDE.md`).
+2. If its licence forbids sharing the raw files (Unity Asset Store, Fab,
+   Sketchfab Store), the repository must stay private while the asset is
+   tracked. `CLAUDE.md` records this for the boar; apply the same rule to any
+   new asset like it.
 3. Credit is recorded: author, source URL, licence and product id go in the
    Assets table in `README.md` in the same change.
 4. The rig has the animations the game needs, checked in Godot's import, not
@@ -44,7 +78,7 @@ Checked 2026-09-24; licences change, so re-read the terms before each download.
 - **Convert from Unity when an animal is missing.** For animals no CC0 pack
   covers (a badger, a hare, birds), look on the Asset Store. The conversion is
   now written down, and the direct FBX import can skip Blender.
-- **Buy on Fab or Sketchfab Store** when a specific, better animal is worth
+- **Buy on Fab or the Sketchfab Store** when a specific, better animal is worth
   paying for. Same repository rule as Unity.
 - **Commission or make one**, later, if the game needs an animal nobody sells.
   Rigging a quadruped is the hard part.

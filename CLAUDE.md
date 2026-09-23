@@ -110,9 +110,10 @@ bootstrap applies as written there — one review, not two stages.
   **Decided, and not to be re-opened:** the repository is private because the
   boar is RedCambala's "Wild boar" under the Standard Unity Asset Store EULA,
   which forbids sharing the raw files (2026-09-23) — do not make it public
-  while EULA assets are tracked. The EULA (§2.2.1) does allow embedding the
-  boar in a game with substantial original content, in any engine
-  (2026-09-24, `docs/assets/sourcing.md`). The boar is low-poly by the asset's design,
+  while EULA assets are tracked. How the EULA bears on using the boar in
+  Godot is the builder's reading, not a decision: see
+  `docs/assets/sourcing.md`, including the open question of the listing's
+  "Extension Asset" label. The boar is low-poly by the asset's design,
   not a bug. Trees, rocks, path and grass are placeholder primitives built in
   `scripts/main_world.gd`. **Open work** lives in `ROADMAP.md`, iterations in
   `PLAN.md`.
