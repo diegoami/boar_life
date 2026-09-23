@@ -19,8 +19,8 @@ Checked 2026-09-24; licences change, so re-read the terms before each download.
 |---|---|---|---|
 | [Quaternius, Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) (also on [Poly Pizza](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS)) | CC0 | glTF, FBX, OBJ, Blend | 12 low-poly animals, each with 12+ animations (walk, gallop, attack, death, …). Cow, Donkey, Deer, Alpaca, Bull, Fox, Shiba Inu, Stag, Husky, Wolf, White Horse, Horse. Deer, stag, fox and wolf belong in a wood. No boar. **The easiest start:** glTF straight into Godot, no conversion, no licence limits. |
 | [Poly Pizza](https://poly.pizza) | per model, CC0 or CC-BY | glTF | Search for animals; CC-BY needs the author credited. |
-| [Sketchfab](https://sketchfab.com/tags/wild-boar) | per model: CC0, CC-BY, CC-BY-NC, or the Sketchfab Store licence | glTF download | Free models: filter by Downloadable and Animated. Paid models are in the Sketchfab Store, e.g. [3DRT's low-poly boar](https://sketchfab.com/3d-models/wild-animals-boar-eba1ee49e1b44eb28e7650cb8be7ee3c) (18 animations, about US$19). **CC-BY-NC rules out a commercial release.** |
-| [Fab](https://www.fab.com) (Epic) | [Fab Standard License](https://www.fab.com/eula?lang=en) on most listings | FBX, glTF (varies) | The Standard License says "usage is not limited to Unreal Engine"; no standalone redistribution. **Check the licence on each listing:** not every product uses the Standard License. Same repository rule as the Unity Asset Store. |
+| [Sketchfab](https://sketchfab.com/tags/wild-boar) | per model: CC0, CC-BY, CC-BY-NC, or the Sketchfab Store licence | glTF download | Free models: filter by Downloadable and Animated. Paid models are in the Sketchfab Store, e.g. [3DRT's low-poly boar](https://sketchfab.com/3d-models/wild-animals-boar-eba1ee49e1b44eb28e7650cb8be7ee3c) (about US$19; its description lists 18 animations, but Sketchfab shows a single take, so they may need splitting into clips in Godot). **CC-BY-NC rules out a commercial release.** |
+| [Fab](https://www.fab.com) (Epic) | [Fab Standard License](https://www.fab.com/eula?lang=en), or the listing's own licence | FBX, glTF (varies) | The Standard License says "usage is not limited to Unreal Engine"; no standalone redistribution. **Check the licence on each listing:** not every product uses the Standard License. Same repository rule as the Unity Asset Store. |
 | [Unity Asset Store](https://assetstore.unity.com) | [Asset Store EULA](https://unity.com/legal/as-terms) (below) | Unity package → FBX via [unity-to-godot.md](unity-to-godot.md) | The widest choice of animated animals. Read the EULA notes below first. Raw files may not be shared. |
 | itch.io, OpenGameArt | per pack | varies | Read each pack's licence; quality and rigs vary a lot. |
 
@@ -42,7 +42,8 @@ checked 2026-09-24. It is not legal advice, and it is not an owner decision.
   using an asset outside Unity. That is an inference from silence, not a grant.
   It holds only for ordinary assets:
   - **§2.2.2, Restricted Assets:** an asset designated "Restricted" in its
-    accompanying materials has its own terms, and those win. Read the package
+    accompanying materials has its own terms, and those win. Before buying,
+    read the listing's **License type**; after downloading, read the package
     for such a designation.
   - Unity's own packages may carry different licences again. Read what comes
     with each one.
@@ -51,8 +52,12 @@ checked 2026-09-24. It is not legal advice, and it is not an owner decision.
   'Services' … only on a maximum of 2 computers." The boar's listing shows
   **License type: Extension Asset**, although its store category is 3D →
   Characters → Animals. If the 2-computer limit applies to it, it counts the
-  owner's machine and every machine that installs the repository, including
-  CI runners. This is open and recorded in `README.md`'s Assets table.
+  people's machines that install and use the repository, the owner's first.
+  The same clause exempts CI: "build farm servers and virtual machine
+  instances used only for running, testing, or building projects with
+  Extension Assets do not require separate seat license(s) or constitute use
+  on more than 2 different computers." Whether the limit applies is open and
+  recorded in `README.md`'s Assets table.
 - **§2.2.1.1(d)** forbids distributing an asset except as the EULA allows,
   that is, embedded in the product. Hence no raw files in a public repository.
 
