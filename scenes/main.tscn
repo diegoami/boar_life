@@ -1,8 +1,8 @@
 [gd_scene load_steps=14 format=3]
 
-[ext_resource type="Script" path="res://main_world.gd" id="1_world"]
-[ext_resource type="Script" path="res://boar_controller.gd" id="2_boar"]
-[ext_resource type="PackedScene" path="res://assets/wild_boar/wild_boar.glb" id="3_model"]
+[ext_resource type="Script" uid="uid://bcvhtpt1sm4xt" path="res://scripts/main_world.gd" id="1_world"]
+[ext_resource type="Script" uid="uid://dhw5uor1ebu4g" path="res://scripts/boar_controller.gd" id="2_boar"]
+[ext_resource type="PackedScene" uid="uid://byyoxa5kjnu5a" path="res://assets/wild_boar/wild_boar.glb" id="3_model"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.11, 0.2, 0.31, 1)

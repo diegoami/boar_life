@@ -193,9 +193,9 @@ func _on_animation_finished(_animation_name: StringName) -> void:
 		current_animation = &""
 
 
-func _play_animation(name: StringName, playback_speed: float, restart := false) -> void:
+func _play_animation(animation_name: StringName, playback_speed: float, restart := false) -> void:
 	animation_player.speed_scale = playback_speed
-	if not restart and current_animation == name and animation_player.is_playing():
+	if not restart and current_animation == animation_name and animation_player.is_playing():
 		return
-	current_animation = name
-	animation_player.play(name, 0.18)
+	current_animation = animation_name
+	animation_player.play(animation_name, 0.18)

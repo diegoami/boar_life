@@ -65,10 +65,10 @@ func _build_forest_edge() -> void:
 	for index in range(34):
 		var angle := TAU * float(index) / 34.0 + rng.randf_range(-0.07, 0.07)
 		var radius := rng.randf_range(13.0, 22.0)
-		var position := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		var tree_position := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		var height := rng.randf_range(3.8, 7.5)
 		var tree := Node3D.new()
-		tree.position = position
+		tree.position = tree_position
 		tree.rotation.y = rng.randf_range(0.0, TAU)
 		$Decor.add_child(tree)
 
@@ -147,9 +147,9 @@ func _build_grass() -> void:
 	_build_grass_layer(9127, Color("#506a31"), 300, 0.75)
 	_build_grass_layer(4381, Color("#71823b"), 220, 0.55)
 
-func _build_grass_layer(seed: int, color: Color, count: int, size_multiplier: float) -> void:
+func _build_grass_layer(rng_seed: int, color: Color, count: int, size_multiplier: float) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = rng_seed
 	var grass_material := _material(color, 1.0)
 	var blade_mesh := CylinderMesh.new()
 	blade_mesh.top_radius = 0.0
