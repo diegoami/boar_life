@@ -111,3 +111,17 @@ It wrote 12 PNGs and printed PASS.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `408a9b6` (merge of pull request #3 at `e7d5e31`), merged
+by the owner's instruction, 2026-09-24.
+
+| done-when (`ROADMAP.md`, F-1) | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames and the discovery test without errors (0 warning line(s))`; `smoke` passed on `e7d5e31`: actions run 35921271257 |
+| the discovery test, made to fail first, added to the gate and the gates table | 26 checks; the break tables are in the pull request description; `CLAUDE.md` gates table |
+| the frames gate shows each place and the title card | 12 screenshots, examined in the implementation and in both review rounds |
+| the owner plays it and finds all five places without being told where | **not met: the owner found four of five.** The owner merged anyway, 2026-09-24. Recorded as an owner **waiver** of this item (`PRINCIPLES.md`); it is not a pass. The place the owner missed is not yet recorded. Review round 01 had flagged the Wallow and the Stone Circle as faint from the clearing. |
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
