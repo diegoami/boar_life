@@ -46,7 +46,7 @@ bootstrap applies as written there — one review, not two stages.
   `ROADMAP.md`.
 - **paths to inspect:** `scenes/`, `scripts/`, `project.godot`, `tools/`,
   `.github/workflows/`, `README.md`, `ROADMAP.md`, `PLAN.md`, `reviews/`,
-  `design/`.
+  `design/`, `docs/` (`docs/assets/` for converting and sourcing assets).
 - **the canonical source:** `scenes/*.tscn`, `scripts/*.gd` and `project.godot`
   are text and are read and edited directly. The boar model's canonical file is
   `assets/wild_boar/wild_boar.glb`; `assets/wild_boar/wild_boar_TextureBoar.png`
@@ -110,7 +110,9 @@ bootstrap applies as written there — one review, not two stages.
   **Decided, and not to be re-opened:** the repository is private because the
   boar is RedCambala's "Wild boar" under the Standard Unity Asset Store EULA,
   which forbids sharing the raw files (2026-09-23) — do not make it public
-  while EULA assets are tracked. The boar is low-poly by the asset's design,
+  while EULA assets are tracked. The EULA (§2.2.1) does allow embedding the
+  boar in a game with substantial original content, in any engine
+  (2026-09-24, `docs/assets/sourcing.md`). The boar is low-poly by the asset's design,
   not a bug. Trees, rocks, path and grass are placeholder primitives built in
   `scripts/main_world.gd`. **Open work** lives in `ROADMAP.md`, iterations in
   `PLAN.md`.

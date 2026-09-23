@@ -1,6 +1,6 @@
 # Boar Life
 
-A small Godot 4 prototype: a wild boar you can walk around a low-poly forest clearing, with its full animation set (idle, walk, run, attacks, hits, deaths, stun).
+An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
 
 ## Requirements
 
@@ -14,11 +14,10 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
-Headless smoke test (imports assets, runs 300 frames, exits):
+The gates (encoding check, headless import, script parse, a 300-frame run and the discovery test):
 
 ```bash
-godot --headless --path . --import
-godot --headless --path . --quit-after 300
+bash tools/gates.sh
 ```
 
 ## Controls
@@ -38,16 +37,21 @@ godot --headless --path . --quit-after 300
 ## Layout
 
 ```
-scenes/main.tscn          main scene (environment, boar, camera, HUD)
-scripts/main_world.gd     procedural forest, path, grass; orbit camera
+scenes/main.tscn           main scene (environment, boar, places, camera, HUD)
+scripts/main_world.gd      the wood, bank, landmarks, trail, grass; camera; discovery HUD
 scripts/boar_controller.gd movement and animation state
-assets/wild_boar/         boar model (GLB) and its extracted texture
+scripts/place.gd           a named place the boar discovers
+tools/gates.sh             the gates; tools/test_discovery.gd, the discovery test
+assets/wild_boar/          boar model (GLB) and its extracted texture
+docs/assets/               converting Unity assets; where to find more animals
 ```
 
-## Asset pipeline
+## Assets
 
-The boar comes from a Unity asset, converted Unity FBX → Blender → glTF (`.glb`). Godot extracts the embedded texture to `wild_boar_TextureBoar.png` on import.
+| asset | source | licence | notes |
+| --- | --- | --- | --- |
+| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Standard Unity Asset Store EULA | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. |
 
-Godot 4.3+ can also import `.fbx` directly (built-in ufbx importer), so Blender is optional. It is still useful for fixing scale and axes, renaming or trimming animations, and merging clips.
-
-Animations expected by `boar_controller.gd`: `Idle`, `Walk`, `Run`, `Attack1`, `Attack2`, `Hit1`, `Hit2`, `Death1`, `Death2`, `StunGet`, `Stun`, `StunOut`.
+- How the boar was converted, and how to convert the next Unity animal: [docs/assets/unity-to-godot.md](docs/assets/unity-to-godot.md). The Unity `.anim` clips must be baked with Unity's FBX Exporter; after that Godot can import the FBX directly.
+- Where to find more animals, and the licence checks before adding one: [docs/assets/sourcing.md](docs/assets/sourcing.md).
+- Animations `boar_controller.gd` expects: `Idle`, `Walk`, `Run`, `Attack1`, `Attack2`, `Hit1`, `Hit2`, `Death1`, `Death2`, `StunGet`, `Stun`, `StunOut`.
