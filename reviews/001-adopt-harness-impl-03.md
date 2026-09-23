@@ -78,3 +78,21 @@ are unchanged since, apart from the lines above.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `580a9fb` (merge of pull request #1 at `301b751`), merged
+by the owner's instruction, 2026-09-23.
+
+| done-when (`PLAN.md` iteration 0, `ADOPT.md` §6) | evidence |
+|---|---|
+| every chosen harness file exists | `PRINCIPLES.md`, `AGENTS.md`, `CLAUDE.md`, `PLAN.md`, `ROADMAP.md`, `design/README.md`, `reviews/README.md`, `verification/README.md` on `main` |
+| the slot is filled from this repository; the gates table names commands that run here | `CLAUDE.md` project slot; rounds 01–03 checked the claims against the repository |
+| the adapters carry only mode-specific text | rounds 01–03: harness files match `d67c94b` apart from the recorded adaptations |
+| every collision is reported | none existed; the pull request body says so |
+| the review records and the provenance exist | `reviews/001-adopt-harness-impl-01..03.md`; provenance in the `CLAUDE.md` slot and `PLAN.md` |
+| nothing else in the repository changed | the pull request's file list: the harness files, `tools/gates.sh`, `.github/workflows/check.yml` |
+| `bash tools/gates.sh` green locally | on `main` after the merge: `gates: PASS — import clean, 300 frames without errors (0 warning line(s))` |
+| the `check` workflow green on the pull request | `smoke` passed on `301b751`: actions run 35904603297 |
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
