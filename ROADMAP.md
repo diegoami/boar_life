@@ -52,17 +52,18 @@
   separate request, with licences checked), and the animation debug keys and
   HUD hint, which stay as they are.
 - **Depends on:** none.
-- **Open questions:**
-  1. **Owner decision:** the size of the wood. Recommended default: about
-     110 m across, five places; reason: big enough to need the camera and to
-     lose sight of the clearing, small enough to cross in about a minute at a
-     run.
-  2. **Owner decision:** how places are shown before they are found.
-     Recommended default: only by what you can see (a tall oak, a glint of
-     water), no markers or compass; reason: finding them is the game.
-  3. **Owner decision:** art in this slice. Recommended default: primitives
-     only; reason: the layout and the feel are what this slice tests, and a
-     second request can swap in CC0 models once the places are right.
+- **Owner decisions** (2026-09-23; the owner took the recommended default on
+  all three):
+  1. **Owner decision:** the wood is about 110 m across, with five places.
+     Reason: big enough to need the camera and to lose sight of the clearing,
+     small enough to cross in about 25 s at a run or 50 s at a walk (the
+     shaping first said "about a minute at a run"; the boar runs at 4.4 m/s).
+  2. **Owner decision:** places are shown only by what you can see (a tall
+     oak, a glint of water): no markers, no compass. Reason: finding them is
+     the game.
+  3. **Owner decision:** primitives only in this slice. Reason: the layout and
+     the feel are what this slice tests; a later request can swap in CC0
+     models once the places are right.
 - **Invented under artistic license** (reversible): the slice's name, "The
   first wander"; the five places — **The Old Oak** (a huge oak on a rise),
   **The Wallow** (a mud pool by the stream), **Beech Hollow** (a dip ringed
