@@ -11,6 +11,17 @@ PROJECT=${PROJECT:-.}
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
+# Text files must be UTF-8; a NUL byte means UTF-16 slipped in (README.md did once).
+wide=$(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune -o -type f \( \
+	-name '*.md' -o -name '*.gd' -o -name '*.tscn' -o -name '*.tres' -o -name '*.godot' \
+	-o -name '*.cfg' -o -name '*.import' -o -name '*.uid' -o -name '*.sh' -o -name '*.yml' \
+	-o -name '*.json' \) -print0 | xargs -0 grep -laP '\x00' || true)
+if [ -n "$wide" ]; then
+	echo "$wide"
+	echo "gates: FAIL — text file(s) not UTF-8 (NUL bytes found)"
+	exit 1
+fi
+
 run() {
 	"$GODOT" --headless --path "$PROJECT" "$@" >>"$log" 2>&1
 	local status=$?
