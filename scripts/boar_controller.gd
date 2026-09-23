@@ -110,11 +110,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.1
 
 	move_and_slide()
-	var flat_position := Vector2(global_position.x, global_position.z)
-	if flat_position.length() > 23.0:
-		flat_position = flat_position.normalized() * 23.0
-		global_position.x = flat_position.x
-		global_position.z = flat_position.y
 
 
 func _update_controller_triggers() -> bool:

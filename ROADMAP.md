@@ -8,7 +8,68 @@
 
 | id | request | status | iteration | notes |
 |---|---|---|---|---|
-| F-1 | "We want to create an exploration game for a boar" | requested | 1 | owner, 2026-09-23 |
+| F-1 | "We want to create an exploration game for a boar" | in review | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
+
+## Accepted requests
+
+### F-1 — The first wander
+
+- **Original request:** "We want to create an exploration game for a boar"
+- **Player value:** today the boar has nowhere to go: one clearing, a fence you
+  cannot see, nothing to find. An exploration game starts when walking is
+  rewarded. After this slice there is a wood bigger than the screen, with
+  named places worth reaching, and the game notices when you reach them.
+- **Scope:** this request is larger than one iteration, so this block shapes
+  its **first slice**; the rest is listed under out of scope for the owner to
+  request.
+  - **A wood about four times the clearing's area** (roughly 110 m across), still
+    built from primitives in `scripts/main_world.gd`, with a visible edge: the
+    boar is stopped by dense trees and a rising bank, not by an invisible
+    radius.
+  - **Five named places** (artistic license, recorded below), each an
+    `Area3D` placed as a node in `scenes/main.tscn` so the owner can move it
+    in the editor, and each with something you can see from a distance.
+  - **Discovery:** entering a place for the first time shows its name as a
+    title card that fades after about three seconds, and counts it once.
+  - **A small HUD counter**, "Places found 2 / 5", and a closing card when all
+    five are found.
+  - **A headless test** that walks through the discoveries (below), run by a
+    plain `SceneTree` script — no addon.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new gate, `godot --headless --path . --script res://tools/test_discovery.gd`,
+    is green and has been made to fail first: it puts the boar in each place
+    and asserts the card shows that place's name, the counter goes up by one
+    exactly once (re-entering does not count), the closing card appears after
+    the fifth, and the boar cannot get past the wood's edge; it is added to
+    `tools/gates.sh` and to the gates table in `CLAUDE.md`;
+  - the frames gate shows each place and the title card, attached to the
+    review;
+  - the owner plays it and can find all five places without being told where.
+- **Out of scope:** scent or foraging (sniffing out truffles and acorns), a
+  map or journal screen, day and night, weather, sound, other animals, hunger
+  or stamina, saving progress, terrain from a heightmap, real art assets (a
+  separate request, with licences checked), and the animation debug keys and
+  HUD hint, which stay as they are.
+- **Depends on:** none.
+- **Owner decisions** (2026-09-23; the owner took the recommended default on
+  all three):
+  1. **Owner decision:** the wood is about 110 m across, with five places.
+     Reason: big enough to need the camera and to lose sight of the clearing,
+     small enough to cross in about 25 s at a run or 50 s at a walk (the
+     shaping first said "about a minute at a run"; the boar runs at 4.4 m/s).
+  2. **Owner decision:** places are shown only by what you can see (a tall
+     oak, a glint of water): no markers, no compass. Reason: finding them is
+     the game.
+  3. **Owner decision:** primitives only in this slice. Reason: the layout and
+     the feel are what this slice tests; a later request can swap in CC0
+     models once the places are right.
+- **Invented under artistic license** (reversible): the slice's name, "The
+  first wander"; the five places — **The Old Oak** (a huge oak on a rise),
+  **The Wallow** (a mud pool by the stream), **Beech Hollow** (a dip ringed
+  with pale trunks), **The Stone Circle** (mossy standing stones), and **The
+  Fern Bank** (a slope of tall ferns at the wood's edge); the closing card,
+  "The wood knows you now."
 
 ## Statuses
 

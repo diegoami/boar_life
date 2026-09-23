@@ -1,8 +1,9 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://bcvhtpt1sm4xt" path="res://scripts/main_world.gd" id="1_world"]
 [ext_resource type="Script" uid="uid://dhw5uor1ebu4g" path="res://scripts/boar_controller.gd" id="2_boar"]
 [ext_resource type="PackedScene" uid="uid://byyoxa5kjnu5a" path="res://assets/wild_boar/wild_boar.glb" id="3_model"]
+[ext_resource type="Script" uid="uid://c3ok1wk4bl164" path="res://scripts/place.gd" id="4_place"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.11, 0.2, 0.31, 1)
@@ -37,16 +38,36 @@ roughness = 1.0
 
 [sub_resource type="PlaneMesh" id="GroundMesh"]
 material = SubResource("GroundMaterial")
-size = Vector2(60, 60)
-subdivide_width = 8
-subdivide_depth = 8
+size = Vector2(140, 140)
+subdivide_width = 16
+subdivide_depth = 16
 
 [sub_resource type="BoxShape3D" id="GroundShape"]
-size = Vector3(60, 0.2, 60)
+size = Vector3(140, 0.2, 140)
 
 [sub_resource type="CapsuleShape3D" id="BoarShape"]
 radius = 0.5
 height = 1.7
+
+[sub_resource type="CylinderShape3D" id="PlaceShape"]
+height = 4.0
+radius = 5.0
+
+[sub_resource type="CylinderShape3D" id="FernBankShape"]
+height = 4.0
+radius = 6.0
+
+[sub_resource type="LabelSettings" id="CardSettings"]
+font_size = 40
+font_color = Color(0.97, 0.9, 0.72, 1)
+outline_size = 8
+outline_color = Color(0.04, 0.04, 0.03, 0.75)
+
+[sub_resource type="LabelSettings" id="CounterSettings"]
+font_size = 18
+font_color = Color(0.9, 0.92, 0.85, 1)
+outline_size = 4
+outline_color = Color(0.03, 0.04, 0.03, 0.8)
 
 [sub_resource type="StyleBoxFlat" id="PanelStyle"]
 bg_color = Color(0.025, 0.035, 0.03, 0.76)
@@ -109,6 +130,7 @@ shape = SubResource("GroundShape")
 
 [node name="Boar" type="CharacterBody3D" parent="."]
 position = Vector3(0, 0.03, 2)
+collision_layer = 2
 script = ExtResource("2_boar")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Boar"]
@@ -119,6 +141,73 @@ shape = SubResource("BoarShape")
 [node name="BoarVisual" parent="Boar" instance=ExtResource("3_model")]
 position = Vector3(0, 0.62, 0)
 rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Places" type="Node3D" parent="."]
+
+[node name="OldOak" type="Area3D" parent="Places"]
+position = Vector3(26, 0, -18)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("4_place")
+place_name = "The Old Oak"
+landmark = "oak"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Places/OldOak"]
+position = Vector3(0, 2, 0)
+shape = SubResource("PlaceShape")
+
+[node name="Wallow" type="Area3D" parent="Places"]
+position = Vector3(-28, 0, 10)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("4_place")
+place_name = "The Wallow"
+landmark = "wallow"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Places/Wallow"]
+position = Vector3(0, 2, 0)
+shape = SubResource("PlaceShape")
+
+[node name="BeechHollow" type="Area3D" parent="Places"]
+position = Vector3(-22, 0, -28)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("4_place")
+place_name = "Beech Hollow"
+landmark = "beeches"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Places/BeechHollow"]
+position = Vector3(0, 2, 0)
+shape = SubResource("PlaceShape")
+
+[node name="StoneCircle" type="Area3D" parent="Places"]
+position = Vector3(22, 0, 28)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("4_place")
+place_name = "The Stone Circle"
+landmark = "stones"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Places/StoneCircle"]
+position = Vector3(0, 2, 0)
+shape = SubResource("PlaceShape")
+
+[node name="FernBank" type="Area3D" parent="Places"]
+position = Vector3(0, 0, -42)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("4_place")
+place_name = "The Fern Bank"
+landmark = "ferns"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Places/FernBank"]
+position = Vector3(0, 2, 0)
+shape = SubResource("FernBankShape")
 
 [node name="Camera3D" type="Camera3D" parent="."]
 position = Vector3(0, 3.8, 9.5)
@@ -134,6 +223,33 @@ offset_right = 450.0
 offset_bottom = 64.0
 text = "THE OLD BOAR'S PATH"
 label_settings = SubResource("TitleSettings")
+
+[node name="PlaceCounter" type="Label" parent="Interface"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -352.0
+offset_top = 32.0
+offset_right = -52.0
+offset_bottom = 60.0
+grow_horizontal = 0
+text = "Places found 0 / 5"
+label_settings = SubResource("CounterSettings")
+horizontal_alignment = 2
+
+[node name="PlaceCard" type="Label" parent="Interface"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -420.0
+offset_top = 118.0
+offset_right = 420.0
+offset_bottom = 176.0
+grow_horizontal = 2
+label_settings = SubResource("CardSettings")
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HintPanel" type="PanelContainer" parent="Interface"]
 anchors_preset = 7
