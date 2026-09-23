@@ -86,9 +86,9 @@ bootstrap applies as written there — one review, not two stages.
   | play | `godot --path .` | feel, controls, whether exploring is fun | after an iteration that changes what a person sees | 1 | only a player measures it; the owner plays before merging |
 
   The smoke gate was made to fail before it was trusted: a null call in
-  `_ready`, a parse error in `main_world.gd`, and a scene pointing at a missing
-  GLB each turned it red (2026-09-23; the output is in the adoption pull
-  request).
+  `_ready`, a parse error in `main_world.gd`, a scene pointing at a missing
+  GLB, and a parse error in a script no scene loads each turned it red
+  (2026-09-23; the output is in the adoption pull request).
 - **conventions:** English for player-facing text, comments and commits.
   GDScript only — the editor is the .NET build, but there is no C#; the
   `[dotnet]` section in `project.godot` is inert. Tabs indent GDScript. No

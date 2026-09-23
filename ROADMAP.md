@@ -52,8 +52,10 @@ and never silently reworded.
 
 ## Artistic license
 
-The project exists to exercise the process; its content is not the deliverable.
-So the agent has **artistic license inside a request**:
+The game is the deliverable — owner decision, 2026-09-23 (recommended default:
+the game is the deliverable, with the license kept; reason: Boar Life is a game
+the owner wants to play, not a harness testbed). Inside a request the agent
+still has **artistic license**:
 
 - invent the names, the prose, the puzzles, the small mechanics;
 - implement the thing that reads best, not the thing that follows the request
@@ -65,10 +67,10 @@ What the license does not cover: **the intent of the request**, **scope**, **the
 done-when and the gates** (extendable with the reason recorded, never
 weakened), and **owner decisions**.
 
-The point is the process, not precision. A puzzle nobody asked for, landed
-through a review that caught the right things, is a better result than a
-literal request landed through a rubber stamp. The request is a direction; the
-done-when is the contract.
+A place to explore nobody asked for, landed through a review that caught the
+right things, is a better result than a literal request landed through a rubber
+stamp. The request is a direction; the done-when is the contract; the owner
+playing it decides whether it stays.
 
 ## How it plugs into the rest
 

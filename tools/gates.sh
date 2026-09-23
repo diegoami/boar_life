@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The smoke gate: import every asset headless, then run the main scene for
-# FRAMES frames. Fails on a non-zero exit or on any engine or script error line.
+# The smoke gate: import every asset headless, parse every .gd file, then run
+# the main scene for FRAMES frames. Fails on a non-zero exit or on any engine or
+# script error line.
 # Godot exits 0 even after a SCRIPT ERROR, so the log is the evidence.
 set -uo pipefail
 
