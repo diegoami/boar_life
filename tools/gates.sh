@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The smoke gate: import every asset headless, parse every .gd file, then run
-# the main scene for FRAMES frames. Fails on a non-zero exit or on any engine or
-# script error line.
+# The smoke gate: check every text file is UTF-8, import every asset headless,
+# parse every .gd file, then run the main scene for FRAMES frames. Fails on a
+# bad encoding, a non-zero exit, or any engine or script error line.
 # Godot exits 0 even after a SCRIPT ERROR, so the log is the evidence.
 set -uo pipefail
 
@@ -9,16 +9,39 @@ GODOT=${GODOT:-godot}
 FRAMES=${FRAMES:-300}
 PROJECT=${PROJECT:-.}
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+canary=$(mktemp)
+latin=$(mktemp)
+trap 'rm -f "$log" "$canary" "$latin"' EXIT
 
-# Text files must be UTF-8; a NUL byte means UTF-16 slipped in (README.md did once).
-wide=$(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune -o -type f \( \
-	-name '*.md' -o -name '*.gd' -o -name '*.tscn' -o -name '*.tres' -o -name '*.godot' \
-	-o -name '*.cfg' -o -name '*.import' -o -name '*.uid' -o -name '*.sh' -o -name '*.yml' \
-	-o -name '*.json' \) -print0 | xargs -0 grep -laP '\x00' || true)
-if [ -n "$wide" ]; then
-	echo "$wide"
-	echo "gates: FAIL — text file(s) not UTF-8 (NUL bytes found)"
+# Prints each file that is not clean UTF-8. UTF-16 is valid UTF-8 byte by byte
+# when the text is ASCII, so NUL bytes are checked separately (README.md was
+# UTF-16 once).
+not_utf8() {
+	local file
+	for file in "$@"; do
+		if grep -qaP '\x00' "$file" || ! iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1; then
+			echo "$file"
+		fi
+	done
+}
+
+# Prove the check can see both faults here before trusting a clean result:
+# without grep -P or iconv it would pass everything.
+printf 'a\000b' >"$canary"
+printf 'caf\351\n' >"$latin"
+if [ "$(not_utf8 "$canary" "$latin" | wc -l)" -ne 2 ]; then
+	echo "gates: FAIL — the encoding check cannot run here (it needs grep -P and iconv)"
+	exit 1
+fi
+
+# Every file except the binary types .gitattributes names.
+mapfile -d '' text_files < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune \
+	-o -type f ! -name '*.glb' ! -name '*.fbx' ! -name '*.png' ! -name '*.jpg' \
+	! -name '*.wav' ! -name '*.ogg' -print0)
+bad=$(cd "$PROJECT" && not_utf8 "${text_files[@]}")
+if [ -n "$bad" ]; then
+	echo "$bad"
+	echo "gates: FAIL — text file(s) not UTF-8"
 	exit 1
 fi
 
