@@ -21,6 +21,12 @@ run() {
 }
 
 run --import
+
+# Parse every script, so one that no scene loads is still checked.
+while IFS= read -r script; do
+	run --check-only --script "res://${script#./}"
+done < <(cd "$PROJECT" && find . -name '*.gd' -not -path './.godot/*' | sort)
+
 run --quit-after "$FRAMES"
 
 # Colour codes may precede the tag, so the pattern is not anchored.

@@ -40,9 +40,9 @@ A change is **non-trivial** if it can change:
 
 Anything that meets none of (a)–(d) is **trivial**. As a **conservative floor** —
 the checklist a builder uses instead of tracing imports — a diff touching
-`scenes/**`, `scripts/**`, `assets/**`, `tools/**`, `design/**`, `reviews/**`,
-`.claude/**`, `.github/**`, `project.godot`, any `*.import` file or the harness
-files is
+`scenes/**`, `scripts/**`, `assets/**`, `addons/**`, `tools/**`, `design/**`,
+`reviews/**`, `.claude/**`, `.github/**`, `project.godot`, `export_presets.cfg`,
+`.gitattributes`, `.gitignore`, any `*.import` file or the harness files is
 non-trivial whether or not the author believes the test is met, **unless it is a
 pure typo or comment that changes no behaviour, no assertion and no process
 text**.

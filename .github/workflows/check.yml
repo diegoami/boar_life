@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -16,9 +19,12 @@ jobs:
 
       - name: Install Godot
         run: |
-          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
-          rm godot.zip
+          release="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          archive="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfL -o "$archive" "$release/$archive"
+          curl -sSfL "$release/SHA512-SUMS.txt" | grep " $archive\$" | sha512sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          rm "$archive"
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Smoke gate
