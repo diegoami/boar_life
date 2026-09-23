@@ -35,3 +35,17 @@ I did not reproduce that frame. The body now says so openly, and the doc's textu
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `23bf466` (merge of pull request #4 at `d1abda4`), merged
+by the owner's instruction, 2026-09-24.
+
+| aim of the change | evidence |
+|---|---|
+| the Unity-to-Godot conversion documented, checked against the machine | `docs/assets/unity-to-godot.md`; rounds 01–03 re-checked the versions, sizes, lengths and the direct FBX import |
+| how to get more assets, with licence checks | `docs/assets/sourcing.md`; every licence quote checked word for word in rounds 02 and 03 |
+| F-2 recorded in the owner's words | `ROADMAP.md`, `requested` |
+| the gates are green | `bash tools/gates.sh` on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames and the discovery test without errors (0 warning line(s))`; `smoke` passed on `d1abda4`: actions run 35932441342 |
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
