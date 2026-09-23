@@ -124,3 +124,17 @@
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `d842f86` (merge of pull request #2 at `7067420`), merged
+by the owner's instruction, 2026-09-23.
+
+| done-when (the defect path, `PRINCIPLES.md`) | evidence |
+|---|---|
+| the defect is fixed | `README.md` on `main` is UTF-8, text unchanged (confirmed byte for byte in round 01) |
+| the assertion that would have caught it lands in the same change | `tools/gates.sh`'s encoding check, made to fail first on the UTF-16 `README.md`; the failure table is in the pull request description |
+| the gates are green | `bash tools/gates.sh` on `main` after the merge: `gates: PASS — import clean, 300 frames without errors (0 warning line(s))`; `smoke` passed on `7067420`: actions run 35916059864 |
+| no blocking finding remains | round 03, above |
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
