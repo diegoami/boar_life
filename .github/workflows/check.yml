@@ -1,0 +1,31 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Godot
+        run: |
+          release="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          archive="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfL -o "$archive" "$release/$archive"
+          curl -sSfL "$release/SHA512-SUMS.txt" | grep " $archive\$" | sha512sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          rm "$archive"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Smoke gate
+        run: bash tools/gates.sh
