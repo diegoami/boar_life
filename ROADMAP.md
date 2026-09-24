@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | in review | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; shaped as its first slice, "The sow at the Wallow"; the couple is its second slice |
 
 ## Accepted requests
 
@@ -146,6 +147,96 @@
   fox's calm walks are sampled beside every place and near the bank; and the
   fox must not fall through the ground. Round 01 of the review found the
   first version could not tell a fox that reacts late from one that does not.
+
+### F-3 — The sow at the Wallow
+
+- **Original request:** "Think about adding a female boar, either finding
+  another model or modifying our existing one, and they need to be a couple
+  at some point"
+- **Player value:** the boar is alone in the wood, and the fox only ever
+  keeps away. A sow gives the boar someone of its own kind, and a reason to
+  come back to one part of the wood. Winning her over by approaching gently
+  turns what the fox teaches, moving slowly and watching, into the game's
+  first bond. After this slice she lives at the Wallow and can be
+  approached; the next slice makes them a couple.
+- **Scope:** this request is two iterations (owner decision 4), so this block
+  shapes its **first slice**; the second, the courtship, is under out of scope
+  and is shaped when this one lands.
+  - **A sow made from the existing boar model** (owner decision 1): a second
+    instance of `assets/wild_boar/wild_boar.glb` in `scenes/main.tscn`, about
+    0.85 of the boar's size and a little narrower, with a lighter, greyer
+    coat from a material override set in the scene. No new asset and no
+    change to the GLB. She has the boar's twelve clips; she uses `Idle`,
+    `Walk` and `Run`.
+  - **Her home at the Wallow:** while calm she idles and walks to new spots
+    within about 15 m of the Wallow, inside the wood. The Wallow's place may
+    hold her; places never see her.
+  - **Gently wary:** a walking boar may come closer to her than to the fox.
+    She moves off (`Walk`) when it comes within her comfort distance, and
+    runs (`Run`) when the boar runs at her or attacks near her. She settles
+    again once it keeps its distance, and never lets it reach her. She may
+    share steering and calm-activity code with `scripts/fox.gd`.
+  - She is on her own physics layer: she collides with the trees and the bank,
+    and the places never see her.
+  - The fox and the sow ignore each other in this slice.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, checks that:
+    - she spawns at the Wallow, inside the wood;
+    - while calm she plays only `Idle` or `Walk`, moves after a while, and
+      stays within her home range;
+    - a boar walking slowly up to her gets closer than the fox allows before
+      she moves off, but never within a distance floor;
+    - a boar running at her, or attacking near her, makes her run, and she
+      never lets it within the floor;
+    - she settles again once the boar stops following;
+    - she never leaves the wood or walks through the bank, and never counts as
+      finding a place;
+  - the fox test and the discovery test still pass;
+  - the frames gate shows her beside the boar, side-on at the same depth, for
+    size and colour, and at the Wallow;
+  - the owner plays it, tells her from the boar at a glance, and can walk up
+    to her closer than to the fox.
+- **Out of scope:**
+  - **The courtship and the couple, F-3's second slice** (owner decisions 2
+    and 3): trust that builds while the boar stays calmly near her, walking
+    beside her, resting when she rests, wallowing at the Wallow with her; a
+    card when the bond is made; after it she follows the boar and wanders
+    with it instead of keeping away.
+  - Smaller tusks: they are part of the one mesh, so shrinking them means a
+    derived GLB edited in Blender from the same package; the owner can ask
+    for it after seeing the frames.
+  - Piglets, a nest or shared home, other boars, rivals, the rut and seasons.
+  - Sounds, saving (without it, a later couple is formed again each run), and
+    the fox and the sow reacting to each other.
+- **Depends on:** F-1 (the wood, the bank, the Wallow); F-2 (the fox's
+  wariness and steering, which she builds on).
+- **Owner decisions** (2026-09-24; the owner took the recommended default on
+  all four):
+  1. **Owner decision:** make the sow from the existing boar model, rescaled
+     and recoloured in the scene. Recommended default: that. Reason: she
+     matches the boar's style, rig and twelve animations exactly, with no new
+     licence. The alternatives were a dedicated sow model (paid, under the
+     same EULA, from a different publisher whose style and rig will not
+     match) or a free model (few are animated, fewer are sows, none match).
+  2. **Owner decision:** they become a couple by the boar's gentle approach,
+     earned over time. Recommended default: that. Reason: it extends what the
+     fox teaches, approaching carefully, and makes it the reward. The
+     alternatives were a scripted moment (for example, after all five places
+     are found) or both.
+  3. **Owner decision:** as a couple, she follows the boar and wanders with
+     it. Recommended default: that. Reason: a companion changes how the
+     whole wood feels without new systems. The alternative was a home place
+     the boar returns to.
+  4. **Owner decision:** two slices, the sow first and the courtship second.
+     Recommended default: that. Reason: each fits one iteration, and her look
+     and her wariness must be right before trust is built on them.
+- **Invented under artistic license** (reversible): the slice's name, "The
+  sow at the Wallow"; her home at the Wallow, since wild boar wallow; her
+  size, about 0.85 of the boar's, and her coat colour; her home range, about
+  15 m; her comfort distance and the distance floor, to be tuned by playing;
+  the bond card the second slice may use, "She walks with you now."
 
 ## Statuses
 
