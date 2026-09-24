@@ -340,11 +340,9 @@
      default: leave it for later. Reason: it matters most once the player
      follows animals through the trees, and it is independent of the other
      three options.
-  3. **Owner decision:** F-4 is built before the owner's next animal
-     request, which is shaped separately and joins this table when it
-     lands ("build F-4 first").
+  3. **Owner decision:** F-4 is built before F-3 ("build F-4 first").
      Recommended default: that. Reason: it is small, and free look makes
-     watching the animals much easier.
+     watching the sow and the courtship much easier.
 - **Invented under artistic license** (reversible): the slice's name, "Look
   around"; the bindings (right mouse button, right stick pressed, mouse
   wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom
