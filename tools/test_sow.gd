@@ -7,6 +7,14 @@ extends SceneTree
 ## goes home again after being chased away, and that she never reaches the
 ## bank.
 ##
+## The courtship (F-3's second slice, tools/test_courtship.gd) begins when a
+## walking boar comes within her comfort distance while she is calm, so every
+## walking chase here begins it: in its first step, a boar within her comfort
+## distance is following too close, and she walks off exactly as before. The
+## chases check that, and that none gets past step 1, since only steps 3 and 4
+## let the boar within the floor. Each chase starts with no courtship under
+## way, as she is before a boar ever comes.
+##
 ##   godot --headless --path . --fixed-fps 60 --script res://tools/test_sow.gd
 ##
 ## Without --headless, `-- --shots=<dir>` saves her beside the boar, at the
@@ -122,6 +130,10 @@ var min_distance := INF
 var wary_at := -1.0
 var ran_at := -1.0
 var ran_first := false
+## The courtship's step when she first moved off, and the furthest it got in
+## the chase.
+var step_at_wary := -1
+var furthest_step := 0
 ## The boar's distance when it first attacked in this chase; -1 if it has not.
 var attack_at := -1.0
 var attack_next := &"Attack1"
@@ -447,6 +459,8 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 	wary_at = -1.0
 	ran_at = -1.0
 	ran_first = false
+	step_at_wary = -1
+	furthest_step = 0
 	attack_at = -1.0
 	chasing = true
 	Input.action_press("move_forward")
@@ -485,6 +499,10 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 			_check(attack_at > sow.comfort_distance and absf(wary_at - attack_at) <= REACTION_SLACK and ran_first,
 				"%s, she runs as soon as the boar attacks, %s, outside her comfort distance (moves off %s, %s)"
 					% [label, _at(attack_at), _at(wary_at), "running" if ran_first else "walking"])
+	var walking := mode == Mode.WALK or mode == Mode.CORNER
+	_check(step_at_wary == (1 if walking else 0) and furthest_step <= 1 and not sow.bonded,
+		"%s, %s, and the courtship gets no further than step 1, where the floor holds (step %d when she moved off, step %d at most)"
+			% [label, "the walking boar begins the courtship as she walks off" if walking else "no courtship begins", step_at_wary, furthest_step])
 	_check(min_distance >= DISTANCE_FLOOR, "%s, the boar never gets within %.1f m of her (closest %.1f m)" % [label, DISTANCE_FLOOR, min_distance])
 	await _settles(label)
 
@@ -623,9 +641,11 @@ func _watch() -> void:
 	min_distance = minf(min_distance, distance)
 	boar_travel += _flat(boar.global_position - last_boar_position).length()
 	last_boar_position = boar.global_position
+	furthest_step = maxi(furthest_step, sow.courtship_step)
 	if sow.state == Sow.State.WARY and wary_at < 0.0:
 		wary_at = distance
 		ran_first = sow.running
+		step_at_wary = sow.courtship_step
 	if sow.running and ran_at < 0.0:
 		ran_at = distance
 	var way := sow.global_position - boar.global_position
@@ -718,6 +738,7 @@ func _teleport_sow(spot: Vector3) -> void:
 	sow.steer = Vector3.ZERO
 	sow.set(&"detour_side", 0.0)
 	sow._start_stationary(&"Idle")
+	sow.courtship_step = 0
 	last_state = Sow.State.CALM
 	recent.clear()
 

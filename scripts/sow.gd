@@ -7,6 +7,23 @@ extends WaryAnimal
 ## her. She is on her own physics layer (4) and collides only with layer 1;
 ## the places see only layer 2, the boar's, and the fox and she ignore each
 ## other.
+##
+## A boar that walks up to her while she is calm begins the courtship, four
+## steps after the real ritual: he follows her at her pace, grunts on the beat
+## of her ear flicks, nudges her flank, and rests his head on her back. Rushing
+## her, by running or attacking near her, ends it, and she runs. Once they are
+## a couple she walks with him through the wood instead of keeping away.
+##
+## Outside the courtship she keeps every distance rule above. In its first two
+## steps too: in step 1 a boar within her comfort distance is following too
+## close, and she walks off as before; in step 2 she stands for him, and lets
+## him no nearer than COURT_NEAR. Only in steps 3 and 4 does she let him touch
+## her.
+
+## Sent at each beat of her ears in the courtship's second step, and when
+## they become a couple.
+signal ears_flicked
+signal bonded_with_boar
 
 ## She walks off when the boar comes this close; the fox moves off at 8 m.
 @export var comfort_distance := 5.0
@@ -40,6 +57,44 @@ extends WaryAnimal
 ## Her coat, laid over the boar's material on the model's one surface.
 @export var coat: Material
 
+@export_group("Courtship")
+## Step 1: the boar follows her within a band, from her comfort distance out to
+## this, while she walks on at this pace…
+@export var follow_far_distance := 9.0
+@export var lead_walk_speed := 1.4
+## …for this long in all. Out of the band the progress drains at this rate
+## (seconds lost a second); it does not reset at once.
+@export var follow_time := 15.0
+@export var follow_drain_rate := 1.0
+## With no progress left and the boar beyond the band this long while she
+## leads, she loses interest and the courtship is over. In steps 2–4, a boar
+## beyond the band this long sends her back to step 1.
+@export var lose_interest_time := 5.0
+## Step 2: her ears flick this often; a grunt this early or this late counts
+## as on the beat. The boar must be within the band's far edge to be heard.
+@export var beat_interval := 0.8
+@export var beat_early := 0.15
+@export var beat_late := 0.25
+## Good grunts in a row that finish the step, and misses in a row that send
+## her back to step 1.
+@export var grunts_needed := 4
+@export var misses_allowed := 3
+## Step 3: the boar's snout within this of her flank, beside her middle and
+## facing her, and he nudges.
+@export var nudge_reach := 1.5
+## Step 4: he holds the nudge key this long, beside her and standing still.
+@export var rest_time := 3.0
+## Rushing her: running (faster than her quick_boar_speed) or attacking within
+## her alarm distance. The panel says why she left for this long.
+@export var rush_notice_time := 6.0
+## As a couple: she keeps this far behind him and this far to one side while
+## he moves, and when he has stood still this long she wanders within
+## wander_range of him.
+@export var companion_behind := 2.6
+@export var companion_aside := 1.4
+@export var wander_after := 1.2
+@export var wander_range := 6.0
+
 ## The boar moves at 2.2 m/s playing `Walk` and 4.4 m/s playing `Run`, both at
 ## a playback speed of 1. At her size her clips play faster in proportion to
 ## her speed, up to MAX_PLAYBACK, so her steps look like his.
@@ -64,6 +119,26 @@ const BLOCKED_WEIGHT := 3.0
 ## DETOUR_REACH farther.
 const DETOUR_PROGRESS := 3.0
 const DETOUR_REACH := 6.0
+## In step 2, a boar nearer than this is too close too soon: she walks off
+## and goes back to step 1. It is the first slice's floor.
+const COURT_NEAR := 2.5
+## From the boar's centre to its snout, and from her centre to her flank and
+## along her flank to either end of "beside her middle".
+const SNOUT_REACH := 0.8
+const FLANK_WIDTH := 0.4
+const FLANK_LENGTH := 0.6
+## The boar faces her within about 60° to nudge.
+const NUDGE_FACING := 0.5
+## Standing still, for the rest: slower than this.
+const STILL_SPEED := 0.2
+## Her ear flick: how long it shows, and how far her head twitches.
+const FLICK_TIME := 0.25
+const FLICK_ROLL := 0.18
+## As a couple, ahead of the walking boar she keeps at least this far to one
+## side of his way.
+const AWAY_FROM_HIS_WAY := 2.2
+## Her short pause in step 1 when no way on is open.
+const LEAD_PAUSE := 0.5
 
 var running := false
 ## How long the boar has kept its distance while she is wary.
@@ -72,6 +147,39 @@ var kept_distance_for := 0.0
 ## -1; 0 when she is not), and how far from home she was when she began.
 var detour_side := 0.0
 var detour_from := 0.0
+
+## The courtship: 0 when none is under way, else the step, 1–4.
+var courtship_step := 0
+var bonded := false
+## Step 1: seconds of good following, and how long she has had none with the
+## boar beyond the band.
+var follow_progress := 0.0
+var lapse_time := 0.0
+## Step 2: seconds since it began, beats so far, the last beat a grunt was
+## counted on, the last beat checked for a grunt, and the tallies.
+var beat_clock := 0.0
+var beats := 0
+var grunted_beat := 0
+var checked_beat := 0
+var good_grunts := 0
+var misses_in_a_row := 0
+## Steps 2–4: how long the boar has been beyond the band.
+var away_time := 0.0
+## Step 4: seconds of rest held.
+var rest_progress := 0.0
+## Counting down: the panel's notice that he rushed her, her ear flick, and
+## the last grunt's verdict ("hit" or "miss") and a nudge out of reach.
+var rush_time_left := 0.0
+var flick_time_left := 0.0
+var grunt_verdict: StringName = &""
+var grunt_verdict_time_left := 0.0
+var nudge_missed_time_left := 0.0
+## As a couple: how long the boar has stood still, and the side of him she keeps to.
+var boar_still_for := 0.0
+var companion_side := 1.0
+var head_gesture := HeadGesture.new()
+## The flick shown over her head, for players who cannot see her ears move.
+var ear_marker := Label3D.new()
 
 
 func _ready() -> void:
@@ -87,6 +195,25 @@ func _ready() -> void:
 	for animation_name in LOOPING_ANIMATIONS:
 		animation_player.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
 	_start_stationary(&"Idle")
+	var skeletons := visual.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		head_gesture.bone_name = &"Head"
+		skeletons[0].add_child(head_gesture)
+	ear_marker.name = "EarFlick"
+	ear_marker.text = "^  ^"
+	ear_marker.font_size = 72
+	ear_marker.outline_size = 16
+	ear_marker.modulate = Color(1.0, 0.86, 0.45)
+	ear_marker.outline_modulate = Color(0.05, 0.04, 0.02, 0.85)
+	ear_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	ear_marker.no_depth_test = true
+	ear_marker.pixel_size = 0.004
+	ear_marker.position = Vector3(0.0, 1.35, -0.45)
+	ear_marker.visible = false
+	add_child(ear_marker)
+	if boar != null and boar.has_signal(&"grunted"):
+		boar.connect(&"grunted", _on_boar_grunted)
+		boar.connect(&"nudged", _on_boar_nudged)
 
 
 ## Her walks and her steering keep out of every place but her home.
@@ -99,18 +226,35 @@ func _physics_process(delta: float) -> void:
 	var boar_distance := INF
 	# How fast the boar comes towards her; negative when it goes away.
 	var approach := 0.0
+	var boar_speed := 0.0
 	var attacking := false
 	if boar != null:
 		from_boar = _flat(global_position - boar.global_position)
 		boar_distance = from_boar.length()
+		boar_speed = _flat(boar.velocity).length()
 		if boar_distance > 0.001:
 			approach = _flat(boar.velocity).dot(from_boar / boar_distance)
 		attacking = boar.has_method(&"is_attacking") and boar.is_attacking()
+	_count_down(delta)
+	if bonded:
+		_walk_with_boar(from_boar, boar_distance, boar_speed, delta)
+		_show_flick()
+		return
 	var alarmed := boar_distance < alarm_distance and (approach > quick_boar_speed or attacking)
+	# Rushing her in the courtship: running, or attacking, anywhere near her.
+	if courtship_step > 0 and boar_distance < alarm_distance and (boar_speed > quick_boar_speed or attacking):
+		_rush()
+		alarmed = true
+	if courtship_step == 0 and state == State.CALM and boar_distance < comfort_distance and not alarmed:
+		_begin_courtship()
+	if courtship_step == 2 and boar_distance < COURT_NEAR:
+		_back_to_following()
+	# From step 2 on she stands for him instead of walking off.
+	var standing_for_him := courtship_step >= 2
 
 	var keeps_distance := not alarmed and (boar_distance > far_distance
 			or (boar_distance > settle_distance and approach < following_speed))
-	if state == State.CALM and (boar_distance < comfort_distance or alarmed):
+	if state == State.CALM and not standing_for_him and (boar_distance < comfort_distance or alarmed):
 		state = State.WARY
 		kept_distance_for = 0.0
 	elif state == State.WARY:
@@ -118,6 +262,8 @@ func _physics_process(delta: float) -> void:
 		if kept_distance_for >= settle_time:
 			running = false
 			_settle()
+	if courtship_step > 0:
+		_court(boar_distance, boar_speed, delta)
 
 	var direction := Vector3.ZERO
 	var speed := 0.0
@@ -129,11 +275,325 @@ func _physics_process(delta: float) -> void:
 		direction = _steer_away(from_boar, delta)
 		speed = run_speed if running else walk_speed
 		_play(&"Run" if running else &"Walk", speed)
+	elif courtship_step >= 2:
+		_play(&"Idle", 0.0)
+	else:
+		direction = _calm_direction(delta)
+		if activity == &"Walk":
+			speed = lead_walk_speed if courtship_step == 1 else calm_walk_speed
+		_play(activity, speed)
+	_move(direction, speed, run_speed * 6.0, delta)
+	_show_flick()
+
+
+## Back to her business after moving off; in the courtship's first step she
+## walks on at once, leading him.
+func _settle() -> void:
+	super()
+	if courtship_step == 1:
+		activity_time_left = 0.0
+
+
+# --- The courtship -------------------------------------------------------------
+
+func _begin_courtship() -> void:
+	_set_step(1)
+	rush_time_left = 0.0
+	activity_time_left = 0.0
+
+
+## Each step's progress, and what ends it, once a physics frame.
+func _court(boar_distance: float, boar_speed: float, delta: float) -> void:
+	var beyond_band := boar_distance > follow_far_distance
+	away_time = away_time + delta if beyond_band else 0.0
+	match courtship_step:
+		1:
+			# Following well: she walks on, and he is within the band. Crowded,
+			# she has moved off; too far, she is losing interest. Either way
+			# the progress drains. While she pauses, it holds.
+			if state == State.CALM and activity == &"Walk" and boar_distance >= comfort_distance and not beyond_band:
+				follow_progress += delta
+			elif state == State.WARY or beyond_band:
+				follow_progress = maxf(follow_progress - follow_drain_rate * delta, 0.0)
+			lapse_time = lapse_time + delta if follow_progress <= 0.0 and beyond_band and state == State.CALM else 0.0
+			if follow_progress >= follow_time:
+				_set_step(2)
+			elif lapse_time >= lose_interest_time:
+				_end_courtship()
+		2:
+			beat_clock += delta
+			if beat_clock >= float(beats + 1) * beat_interval:
+				beats += 1
+				flick_time_left = FLICK_TIME
+				ears_flicked.emit()
+			# A beat whose window closed with no grunt breaks the row.
+			if checked_beat < beats and beat_clock > float(beats) * beat_interval + beat_late:
+				checked_beat = beats
+				if grunted_beat != beats:
+					good_grunts = 0
+			if away_time >= lose_interest_time:
+				_back_to_following()
+		3:
+			if away_time >= lose_interest_time:
+				_back_to_following()
+		4:
+			var holding: bool = boar.has_method(&"is_resting") and boar.is_resting()
+			if holding and boar_speed < STILL_SPEED and nudge_fault() == &"":
+				rest_progress += delta
+			else:
+				rest_progress = 0.0
+			if rest_progress >= rest_time:
+				_bond()
+			elif away_time >= lose_interest_time:
+				_back_to_following()
+
+
+func _on_boar_grunted() -> void:
+	if bonded or courtship_step != 2 or _boar_distance() > follow_far_distance:
+		return
+	var nearest := roundi(beat_clock / beat_interval)
+	var offset := beat_clock - float(nearest) * beat_interval
+	if nearest >= 1 and offset >= -beat_early and offset <= beat_late and nearest != grunted_beat:
+		grunted_beat = nearest
+		good_grunts += 1
+		misses_in_a_row = 0
+		grunt_verdict = &"hit"
+	else:
+		good_grunts = 0
+		misses_in_a_row += 1
+		grunt_verdict = &"miss"
+	grunt_verdict_time_left = 0.6
+	if good_grunts >= grunts_needed:
+		_set_step(3)
+	elif misses_in_a_row >= misses_allowed:
+		_back_to_following()
+
+
+func _on_boar_nudged() -> void:
+	if bonded or courtship_step != 3:
+		return
+	if nudge_fault() == &"":
+		_set_step(4)
+	else:
+		nudge_missed_time_left = 1.5
+
+
+## Why a nudge would not reach her flank now: &"" if it would; &"far" if his
+## snout is out of reach of her flank; &"side" if he is at her head or her
+## rump rather than beside her middle; &"facing" if he does not face her.
+func nudge_fault() -> StringName:
+	if boar == null:
+		return &"far"
+	var geometry := flank_geometry()
+	if geometry.y > nudge_reach:
+		return &"far"
+	if absf(geometry.x) > FLANK_LENGTH:
+		return &"side"
+	if geometry.z < NUDGE_FACING:
+		return &"facing"
+	return &""
+
+
+## Where the boar's snout is against her flank: x, how far along her body from
+## her middle; y, how far from her flank; z, how straight he faces her (1
+## straight at her).
+func flank_geometry() -> Vector3:
+	var her_forward := _flat(-global_basis.z).normalized()
+	var her_side := _flat(global_basis.x).normalized()
+	var boar_forward := _flat(-boar.global_basis.z).normalized()
+	var middle := _flat(global_position)
+	var snout := _flat(boar.global_position) + boar_forward * SNOUT_REACH
+	var along := (snout - middle).dot(her_forward)
+	var across := (snout - middle).dot(her_side)
+	var flank := middle + her_side * (FLANK_WIDTH if across >= 0.0 else -FLANK_WIDTH) \
+		+ her_forward * clampf(along, -FLANK_LENGTH, FLANK_LENGTH)
+	var reach := snout.distance_to(flank) if absf(across) > FLANK_WIDTH else 0.0
+	var to_her := middle - _flat(boar.global_position)
+	var facing := boar_forward.dot(to_her.normalized()) if to_her.length() > 0.01 else 1.0
+	return Vector3(along, reach, facing)
+
+
+## Three misses, a boar that crowds her while she stands, or one that leaves
+## her: she walks on, and the courtship is back at step 1 with no progress.
+func _back_to_following() -> void:
+	_set_step(1)
+	activity_time_left = 0.0
+
+
+func _rush() -> void:
+	_end_courtship()
+	rush_time_left = rush_notice_time
+
+
+func _end_courtship() -> void:
+	_set_step(0)
+
+
+func _bond() -> void:
+	_set_step(0)
+	bonded = true
+	state = State.CALM
+	running = false
+	boar_still_for = 0.0
+	bonded_with_boar.emit()
+
+
+func _set_step(step: int) -> void:
+	courtship_step = step
+	follow_progress = 0.0
+	lapse_time = 0.0
+	beat_clock = 0.0
+	beats = 0
+	grunted_beat = 0
+	checked_beat = 0
+	good_grunts = 0
+	misses_in_a_row = 0
+	away_time = 0.0
+	rest_progress = 0.0
+	grunt_verdict = &""
+	grunt_verdict_time_left = 0.0
+	nudge_missed_time_left = 0.0
+
+
+## A walk on through her home in the courtship's first step: 4–8 m, ending
+## farther from the boar than she is, so she leads him on; failing that, any
+## way that ends no nearer him. Within her home range, or nearer home when
+## away from it, out of the other places and with nothing in the way.
+func _start_lead_walk() -> bool:
+	var from := _flat(global_position)
+	var at := _flat(boar.global_position) if boar != null else from + _flat(global_basis.z)
+	var away := (from - at).normalized() if from.distance_to(at) > 0.01 else _flat(-global_basis.z).normalized()
+	var centre := _flat(home.global_position) if home != null else from
+	var at_home := _at_home()
+	for pass_index in range(2):
+		for attempt in range(16):
+			var spread := 1.2 if pass_index == 0 else PI
+			var spot := from + away.rotated(Vector3.UP, rng.randf_range(-spread, spread)) * rng.randf_range(4.0, 8.0)
+			if at_home and spot.distance_to(centre) > home_range:
+				continue
+			if not at_home and spot.distance_to(centre) > from.distance_to(centre):
+				continue
+			var lead := 1.0 if pass_index == 0 else -0.5
+			if spot.distance_to(at) < from.distance_to(at) + lead:
+				continue
+			# Nor does the way pass nearer him than she is, or than her comfort distance.
+			var closest := Geometry3D.get_closest_point_to_segment(at, from, spot).distance_to(at)
+			if closest < minf(from.distance_to(at), comfort_distance + 1.0) - 0.01:
+				continue
+			if spot.length() > roam_radius or _crosses_place(from, spot, true) or _blocked(spot - from):
+				continue
+			_walk_to(spot, lead_walk_speed)
+			return true
+	return false
+
+
+func _pause(seconds: float) -> void:
+	activity = &"Idle"
+	activity_time_left = seconds
+
+
+func _count_down(delta: float) -> void:
+	rush_time_left = maxf(rush_time_left - delta, 0.0)
+	flick_time_left = maxf(flick_time_left - delta, 0.0)
+	grunt_verdict_time_left = maxf(grunt_verdict_time_left - delta, 0.0)
+	nudge_missed_time_left = maxf(nudge_missed_time_left - delta, 0.0)
+
+
+## Her ear flick: a twitch of her head and the mark over it.
+func _show_flick() -> void:
+	var flicking := flick_time_left > 0.0
+	head_gesture.roll = FLICK_ROLL * sin(PI * (1.0 - flick_time_left / FLICK_TIME)) if flicking else 0.0
+	ear_marker.visible = flicking
+
+
+func _boar_distance() -> float:
+	return _flat(global_position - boar.global_position).length() if boar != null else INF
+
+
+# --- The couple ----------------------------------------------------------------
+
+## Beside and a little behind him while he moves, stepping out of his way when
+## he comes towards her; once he has stood still a while, about him, within
+## wander_range. She keeps up at a walk or, falling behind, at a run.
+func _walk_with_boar(from_boar: Vector3, boar_distance: float, boar_speed: float, delta: float) -> void:
+	state = State.CALM
+	running = false
+	boar_still_for = 0.0 if boar_speed > 0.3 else boar_still_for + delta
+	var boar_forward := _flat(-boar.global_basis.z).normalized()
+	var boar_right := _flat(boar.global_basis.x).normalized()
+	var ahead := from_boar.dot(boar_forward)
+	var aside := from_boar.dot(boar_right)
+	if absf(aside) > 0.3:
+		companion_side = signf(aside)
+	var direction := Vector3.ZERO
+	var speed := 0.0
+	if boar_still_for < wander_after or boar_distance > wander_range:
+		var to_spot := _flat(boar.global_position) - boar_forward * companion_behind \
+			+ boar_right * companion_side * companion_aside - _flat(global_position)
+		if boar_speed > 0.3 and ahead > -0.5 and ahead < 5.0 and absf(aside) < AWAY_FROM_HIS_WAY:
+			# Ahead of him and near his way, as when he turns back towards her:
+			# straight out to her side first, then round to behind him.
+			to_spot = boar_right * companion_side * (AWAY_FROM_HIS_WAY + 0.4 - absf(aside))
+		var gap := to_spot.length()
+		if gap > 0.3:
+			speed = run_speed if gap > 6.0 or boar_speed > quick_boar_speed else walk_speed
+			speed = minf(speed, maxf(gap * 2.0, boar_speed))
+			direction = _steer_towards(to_spot, delta)
+		# When he stops she stands a moment before wandering.
+		_pause(0.6)
 	else:
 		direction = _calm_direction(delta)
 		speed = calm_walk_speed if activity == &"Walk" else 0.0
-		_play(activity, speed)
+	if speed > walk_speed + 0.1:
+		_play(&"Run", speed)
+	elif speed > 0.2:
+		_play(&"Walk", speed)
+	else:
+		_play(&"Idle", 0.0)
 	_move(direction, speed, run_speed * 6.0, delta)
+
+
+## A short walk to a spot near the standing boar, out of his way.
+func _start_wander_near_boar() -> bool:
+	var from := _flat(global_position)
+	var at := _flat(boar.global_position)
+	var boar_forward := _flat(-boar.global_basis.z).normalized()
+	for attempt in range(12):
+		var angle := rng.randf_range(0.0, TAU)
+		var spot := at + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(2.5, wander_range - 1.0)
+		if spot.distance_to(from) < 1.5 or spot.length() > roam_radius or _blocked(spot - from):
+			continue
+		# Not in front of him, where he would walk into her.
+		var in_front := (spot - at).dot(boar_forward)
+		if in_front > 0.0 and absf((spot - at).dot(boar_forward.cross(Vector3.UP))) < 1.5:
+			continue
+		_walk_to(spot, calm_walk_speed)
+		return true
+	return false
+
+
+## Towards `way`, chosen again every STEER_INTERVAL, turned from the bank and
+## from ways too narrow for her body.
+func _steer_towards(way: Vector3, delta: float) -> Vector3:
+	steer_time -= delta
+	if steer_time <= 0.0 or steer == Vector3.ZERO:
+		var want := way.normalized()
+		var best := want
+		var best_score := -INF
+		for index in range(STEER_DIRECTIONS):
+			var angle := TAU * float(index) / float(STEER_DIRECTIONS)
+			var direction := Vector3(cos(angle), 0.0, sin(angle))
+			var score := direction.dot(want) + 0.25 * direction.dot(steer)
+			var ahead_radius := _flat(global_position + direction * 3.0).length()
+			if ahead_radius > edge_radius:
+				score -= (ahead_radius - edge_radius) * 0.8
+			score -= (1.0 - _clearance(direction * 1.5)) * blocked_weight
+			if score > best_score:
+				best_score = score
+				best = direction
+		steer = best
+		steer_time = STEER_INTERVAL
+	return steer
 
 
 # --- Calm ----------------------------------------------------------------------
@@ -141,6 +601,15 @@ func _physics_process(delta: float) -> void:
 ## Stands a while, and after one or two of those walks somewhere new; away from
 ## home she sets off back after one.
 func _next_activity() -> void:
+	if bonded:
+		if activity != &"Walk" and rng.randf() < 0.6 and _start_wander_near_boar():
+			return
+		_start_stationary(&"Idle")
+		return
+	if courtship_step == 1:
+		if not _start_lead_walk():
+			_pause(LEAD_PAUSE)
+		return
 	if activity != &"Walk" and (not _at_home() or stationary_in_a_row >= 2 or rng.randf() < 0.5) and _start_walk():
 		return
 	_start_stationary(&"Idle")

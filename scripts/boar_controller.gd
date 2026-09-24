@@ -1,4 +1,11 @@
 extends CharacterBody3D
+## The boar: moves relative to the camera, walks or runs, plays its clips on the
+## debug keys, and courts the sow with a grunt and a nudge that it holds to rest
+## its head on her back.
+
+## Sent when the grunt key is pressed, and when the nudge key is pressed.
+signal grunted
+signal nudged
 
 @export var walk_speed := 2.2
 @export var run_speed := 4.4
@@ -8,6 +15,19 @@ extends CharacterBody3D
 @onready var animation_player: AnimationPlayer = $BoarVisual/AnimationPlayer
 
 const LOOPING_ANIMATIONS := [&"Idle", &"Walk", &"Run"]
+## The grunt dips the head, the nudge pushes it forward, and holding the nudge
+## on raises it, to rest on the sow's back. They are small movements of the
+## neck laid over whatever clip plays, never the attack clips, which frighten
+## her. Times in seconds, turns in radians, the push in the skeleton's
+## centimetres.
+const GRUNT_TIME := 0.35
+const GRUNT_DIP := 0.4
+const NUDGE_TIME := 0.4
+const NUDGE_PUSH := 14.0
+const NUDGE_DIP := 0.12
+const REST_RAISE := 0.3
+## How fast the head goes up to rest and comes down again: a share a second.
+const REST_EASE := 4.0
 
 var current_animation: StringName = &""
 var locomotion_mode: StringName = &"Idle"
@@ -18,15 +38,31 @@ var left_trigger_was_pressed := false
 ## look was pressed, so the camera can swing round without turning its way.
 var view_held := false
 var held_view := Basis.IDENTITY
+var head_gesture := HeadGesture.new()
+var grunt_time_left := 0.0
+var nudge_time_left := 0.0
+## 0 with the head down, 1 raised to rest.
+var rest_amount := 0.0
 
 
 func _ready() -> void:
 	_configure_animation_loops()
 	animation_player.animation_finished.connect(_on_animation_finished)
 	_play_animation(&"Idle", 1.0)
+	var skeletons := $BoarVisual.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		skeletons[0].add_child(head_gesture)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The courtship's keys, on the keyboard and the pad: E or B grunts, F or Y
+	# nudges, and holding F or Y on rests the head.
+	if event.is_action_pressed(&"grunt"):
+		_grunt()
+		return
+	if event.is_action_pressed(&"nudge"):
+		_nudge()
+		return
 	if event is InputEventJoypadButton and event.pressed:
 		_handle_joypad_button(event.button_index)
 		return
@@ -62,8 +98,6 @@ func _handle_joypad_button(button: JoyButton) -> void:
 			_set_locomotion(&"Idle")
 		JOY_BUTTON_X:
 			_play_one_shot(&"Hit1")
-		JOY_BUTTON_Y:
-			_play_one_shot(&"Hit2")
 		JOY_BUTTON_LEFT_SHOULDER:
 			_play_sequence([&"StunGet", &"Stun", &"StunOut"])
 		JOY_BUTTON_RIGHT_SHOULDER:
@@ -125,6 +159,35 @@ func _physics_process(delta: float) -> void:
 ## True while the boar plays one of its attacks; the sow runs from it.
 func is_attacking() -> bool:
 	return one_shot_active and current_animation in [&"Attack1", &"Attack2"]
+
+
+## True while the nudge key is held: the boar rests its head, on the sow's back
+## if it stands at her flank.
+func is_resting() -> bool:
+	return Input.is_action_pressed(&"nudge")
+
+
+func _grunt() -> void:
+	grunt_time_left = GRUNT_TIME
+	grunted.emit()
+
+
+func _nudge() -> void:
+	nudge_time_left = NUDGE_TIME
+	nudged.emit()
+
+
+## The head's movement this frame: the grunt's dip and the nudge's push, each a
+## single swing out and back, and the raised head of the rest, eased in and out.
+func _process(delta: float) -> void:
+	grunt_time_left = maxf(grunt_time_left - delta, 0.0)
+	nudge_time_left = maxf(nudge_time_left - delta, 0.0)
+	var raise := 1.0 if is_resting() and nudge_time_left <= 0.0 else 0.0
+	rest_amount = move_toward(rest_amount, raise, REST_EASE * delta)
+	var dip := sin(PI * (1.0 - grunt_time_left / GRUNT_TIME)) if grunt_time_left > 0.0 else 0.0
+	var shove := sin(PI * (1.0 - nudge_time_left / NUDGE_TIME)) if nudge_time_left > 0.0 else 0.0
+	head_gesture.pitch = -GRUNT_DIP * dip - NUDGE_DIP * shove + REST_RAISE * rest_amount
+	head_gesture.push = NUDGE_PUSH * shove
 
 
 func _update_controller_triggers() -> bool:
