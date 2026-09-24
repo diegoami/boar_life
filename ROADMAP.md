@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
+| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | accepted | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; F-3 is shaped on its own branch |
 
 ## Accepted requests
 
@@ -146,6 +147,69 @@
   fox's calm walks are sampled beside every place and near the bank; and the
   fox must not fall through the ground. Round 01 of the review found the
   first version could not tell a fox that reacts late from one that does not.
+
+### F-4 — Look around
+
+- **Original request:** "Also I am not sure about the camera, you cannot move
+  it fully freely, I cannot turn the camera so that I see the boar walking
+  towards me"
+- **The owner's later words** (2026-09-24, quoted verbatim), answering the
+  options: "and free walk", then "or 1+2+3 as you recommend". Read as: the
+  free look of option 1, with options 2 and 3.
+- **What was found:** the camera already turns a full 360° around the boar.
+  But the boar walks relative to the camera: forward always walks away from
+  it, and back walks towards it (checked in the engine, 2026-09-24). So
+  swinging the camera round to the boar's face and holding forward turns
+  the boar away. The real limits are the tilt, locked between about 8° and
+  47° above the boar, and the distance, fixed at 5.8 m.
+- **Player value:** the player can watch the boar from any side, including
+  walking towards the camera, look along the ground or down from above, and
+  frame it close or wide. That matters more as the wood fills with animals
+  to watch, and for the courtship to come.
+- **Scope:** one slice.
+  - **Free look** (option 1): holding the right mouse button, or holding the
+    right stick pressed in, swings the camera without changing where the
+    boar is walking. While it is held, movement keeps the camera direction
+    from the moment it was pressed. On release, movement follows the camera
+    again.
+  - **A wider tilt** (option 2): from about 3° to about 70° above the boar.
+  - **Zoom** (option 3): the mouse wheel and the D-pad up and down move the
+    camera from about 3 m to 12 m, smoothly.
+  - The hint panel and the `README.md` controls table show the new controls.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, checks that:
+    - with free look held and forward held, turning the camera to face the
+      boar keeps it walking the same way, so it walks towards the camera and
+      faces it;
+    - after release, forward walks away from the camera again;
+    - the tilt stops at its new bounds and goes no further;
+    - the zoom changes the distance and stays between its bounds;
+  - the discovery test and the fox test still pass;
+  - the frames gate shows the boar walking towards the camera, a low view
+    along the ground, and the widest zoom;
+  - the owner plays it and can watch the boar walk towards the camera.
+- **Out of scope:** camera collision with trees (option 4; the owner can
+  request it), the camera recentring behind the boar by itself, sensitivity
+  and invert-axis settings, locking the camera onto an animal, and a photo
+  mode.
+- **Depends on:** F-1 (the orbit camera).
+- **Owner decisions** (2026-09-24):
+  1. **Owner decision:** free look, a wider tilt and zoom, options 1, 2 and
+     3. Recommended default: that. Reason: free look answers the request,
+     watching the boar walk towards you while walking forward; the tilt and
+     the zoom remove the other two limits. The alternatives were changing
+     movement to follow the boar instead of the camera, which makes steering
+     harder, and any subset of the options.
+  2. **Owner decision:** no camera collision in this slice. Recommended
+     default: leave it for later. Reason: it matters most once the player
+     follows animals through the trees, and it is independent of the other
+     three options.
+- **Invented under artistic license** (reversible): the slice's name, "Look
+  around"; the bindings (right mouse button, right stick pressed, mouse
+  wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom
+  range, about 3 m to 12 m.
 
 ## Statuses
 
