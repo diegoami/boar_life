@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (shaped), then the courtship minigame, then the piglets |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | in review | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (shaped), then the courtship minigame, then the piglets |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -280,6 +280,39 @@
   courtship's cues (her ear flicks marking the grunt rhythm, which is shown
   on screen while sounds are out of scope); the nest at the Wallow; four to
   six piglets; the shortened wait.
+  As built in the first slice, all exports on `scripts/sow.gd` except the
+  floor, which is in `tools/test_sow.gd`, and the look, which is in
+  `scenes/main.tscn`:
+  - **her look:** 0.85 of the boar's size and 0.92 of that in width (0.78);
+    her coat is the boar's texture turned 85% of the way to grey, lightened
+    1.4 times and cooled a little (0.92, 0.97, 1.06), by a shader material in
+    the scene;
+  - **her home:** she starts on the Wallow's mud; her calm walks, 3–10 m
+    long at 1.2 m/s, stay within 15 m of its middle, and away from it they
+    lead her back;
+  - **her wariness:** she walks off at 2.4 m/s, a little faster than the
+    boar's 2.2 m/s walk, when it comes within 5 m (the fox moves off at
+    8 m); she runs at 5.2 m/s, faster than its 4.4 m/s run, when it comes
+    on at more than 3 m/s or attacks within 9 m, or when a walking boar
+    corners her within 3.2 m; she settles once it has stayed beyond 8 m and
+    stopped coming on (under 0.5 m/s) for 1 s, or is beyond 16 m; the floor
+    is 2.5 m, centre to centre;
+  - **her steps:** her clips play at her speed over the boar's own pairing
+    (`Walk` at 2.2 m/s, `Run` at 4.4 m/s, at playback 1), scaled to her
+    size and capped at 1.6: 0.64 for her calm walk, 1.28 walking off, 1.39
+    running.
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the boar comes at her in nine chases from different sides of
+  the Wallow and near the bank, walking, running, and walking while
+  attacking, one of them walking her into the bank until she must run, each checking that the chase happened (the boar covers 70% of
+  the way it could) and that she reacts at her own settings within 0.5 m
+  either way, so a still boar, a stalled chase or a sow that reacts late or
+  early fails, as F-2's review taught; the boar also attacks standing 6 and
+  8 m from her, where she must run, and 10 and 11 m, where she must not, so
+  "near" is measured on both sides; every settle must come with the boar
+  beyond her settle distance and no longer coming on; her calm walks are
+  sampled at home, away from it, in every other place and beside a boar
+  standing near; and left 60 m away, she must walk home.
 
 ### F-4 — Look around
 

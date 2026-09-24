@@ -1,0 +1,717 @@
+extends SceneTree
+## Checks the sow at the Wallow: where she starts, what she does while calm,
+## where her calm walks lead, that places never see her and that she and the
+## fox ignore each other, that she lets a walking boar closer than the fox
+## does, that she runs from a boar that runs at her or attacks near her and
+## keeps it beyond a floor, that she settles again once it stops, that she
+## goes home again after being chased away, and that she never reaches the
+## bank.
+##
+##   godot --headless --path . --fixed-fps 60 --script res://tools/test_sow.gd
+##
+## Without --headless, `-- --shots=<dir>` saves her beside the boar, at the
+## Wallow, walking off, running, and close up.
+
+const MAIN_SCENE := "res://scenes/main.tscn"
+const SEED := 3103
+## Centre to centre. The boar's nose is about 0.9 m from its centre and her
+## rump about 0.75 m from hers, so 2.5 m leaves more than 0.8 m between them.
+const DISTANCE_FLOOR := 2.5
+## The Wallow's area, and her home range: the contract's "about 15 m". Her
+## calm walks at home end within it.
+const WALLOW_AREA := 5.0
+const HOME_RANGE := 15.0
+const WOOD_RADIUS := 47.0
+## She may react this much off her settings: the boar closes up to 0.07 m a
+## frame.
+const REACTION_SLACK := 0.5
+## A calm walk ends at least 2 m inside where the trees stop.
+const CALM_REACH := WOOD_RADIUS - 2.0
+## Where the trees stop; the bank's inner foot is at about 50.4 m.
+const BANK_CLEAR := WOOD_RADIUS
+## She rests about 0.15 m below the ground's surface, as the boar does, since
+## the capsule sits above the body's origin; only the bank rises.
+const GROUND_HIGH := 0.5
+const GROUND_LOW := -0.3
+const CALM_FRAMES := 3600
+const WALK_SAMPLES := 40
+const CHASE_FRAMES := 900
+## The boar starts this far from her in every chase: outside her alarm distance.
+const CHASE_START := 12.0
+## A chase counts only if the boar covers this share of the way it could.
+const CHASE_COVERED := 0.7
+## In the attacking chases, the boar walks at her and attacks once within this.
+const ATTACK_FROM := 7.0
+## Once the boar has stopped, she is calm again within this.
+const SETTLE_FRAMES := 480
+const RETURN_FRAMES := 9000
+## A boar still coming towards her at this speed or more has not stopped
+## following her: half its walk. Her own threshold may be lower, never higher.
+const COMING_ON := 1.0
+## CORNER is a walking chase that drives her into the bank where the trees
+## leave her no room, so that she must run.
+enum Mode { WALK, RUN, ATTACK, CORNER }
+const MODE_WORDS := ["walking", "running", "walking and attacking", "walking her into the bank"]
+## Each chase after the first: where she starts, the way from her to the boar,
+## and how the boar comes at her.
+const CHASES := [
+	[Vector3(-28.0, 0.0, 10.0), Vector3(-1.0, 0.0, 0.2), Mode.WALK],
+	[Vector3(-40.0, 0.0, 8.0), Vector3(1.0, 0.0, 0.1), Mode.WALK],
+	[Vector3(0.0, 0.0, 43.0), Vector3(0.0, 0.0, -1.0), Mode.CORNER],
+	[Vector3(-28.0, 0.0, 6.0), Vector3(0.0, 0.0, -1.0), Mode.RUN],
+	[Vector3(-28.0, 0.0, 10.0), Vector3(1.0, 0.0, 1.0), Mode.RUN],
+	[Vector3(-37.0, 0.0, 21.0), Vector3(1.0, 0.0, -0.3), Mode.RUN],
+	[Vector3(-28.0, 0.0, 10.0), Vector3(1.0, 0.0, -1.0), Mode.ATTACK],
+	[Vector3(-24.0, 0.0, 14.0), Vector3(0.0, 0.0, 1.0), Mode.ATTACK],
+]
+## The boar attacks standing still this far from her calm self, with this
+## attack; she runs within her alarm distance and not beyond it.
+const STANDING_ATTACKS := [
+	[8.0, &"Attack1", true],
+	[6.0, &"Attack2", true],
+	[10.0, &"Attack2", false],
+	[11.0, &"Attack1", false],
+]
+
+var world: Node3D
+var boar: CharacterBody3D
+var sow: Sow
+var fox: Fox
+var home: Place
+var counter: Label
+var card: Label
+var failures := 0
+var shots_dir := ""
+
+var chasing := false
+var chase_speed := 0.0
+var chase_frame := 0
+var check_position := Vector3.ZERO
+var last_boar_position := Vector3.ZERO
+var boar_travel := 0.0
+var sidestep_frames := 0
+var sidestep_sign := 1.0
+var min_distance := INF
+## The boar's distance when she first moved off and first ran, and whether she
+## was running when she first moved off; -1 if she never did, which fails.
+var wary_at := -1.0
+var ran_at := -1.0
+var ran_first := false
+## The boar's distance when it first attacked in this chase; -1 if it has not.
+var attack_at := -1.0
+var attack_next := &"Attack1"
+## Every time she goes from wary to calm, and those that came too soon: with
+## the boar within her settle distance, or still coming on or attacking in the
+## last 55 frames, and within her far distance.
+var settles := 0
+var early_settles: Array[String] = []
+var last_state := Sow.State.CALM
+## The boar's approach and whether it attacked within her alarm distance, over
+## the last 55 frames.
+var recent: Array[Array] = []
+var max_radius := 0.0
+var max_height := -INF
+var min_height := INF
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			shots_dir = arg.trim_prefix("--shots=")
+	world = load(MAIN_SCENE).instantiate()
+	sow = world.get_node("Sow")
+	sow.rng_seed = SEED
+	fox = world.get_node("Fox")
+	fox.rng_seed = SEED
+	root.add_child(world)
+	boar = world.get_node("Boar")
+	home = world.get_node("Places/Wallow")
+	counter = world.get_node("Interface/PlaceCounter")
+	card = world.get_node("Interface/PlaceCard")
+	physics_frame.connect(_watch)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _physics_frames(30)
+	var places: Array[Node] = world.get_node("Places").get_children()
+	_check_spawn(places)
+	await _shot_beside_boar()
+	await _calm()
+	# The boar has found nothing yet; it is still in the clearing.
+	var grazed := sow.global_position
+	await _ignores_the_fox()
+	await _places_never_see_her(places)
+	await _chase(grazed, Vector3(1.0, 0.0, 0.0), Mode.WALK, "walking from the east, from where she grazed")
+	await _calm_walks(places)
+	for chase in CHASES:
+		var start: Vector3 = chase[0]
+		var mode: Mode = chase[2]
+		await _chase(start, chase[1], mode, "%s from (%d, %d)" % [MODE_WORDS[mode], start.x, start.z])
+	for attack in STANDING_ATTACKS:
+		await _standing_attack(attack[0], attack[1], attack[2])
+	await _goes_home()
+	_check(settles >= CHASES.size() + 1 and early_settles.is_empty(),
+		"she settles only once the boar keeps its distance: beyond %.1f m and no longer coming on at %.1f m/s for %.1f s, or beyond %.1f m (%d settles%s)"
+			% [sow.settle_distance, COMING_ON, sow.settle_time, sow.far_distance, settles, "; " + "; ".join(early_settles) if not early_settles.is_empty() else ""])
+	_check(max_radius < BANK_CLEAR and max_height < GROUND_HIGH and min_height > GROUND_LOW,
+		"the sow stays on the wood's floor and never reaches the bank (farthest %.1f m from the centre, heights %.2f to %.2f m)"
+			% [max_radius, min_height, max_height])
+
+	if failures == 0:
+		print("test_sow: PASS")
+		quit(0)
+	else:
+		print("test_sow: %d failure(s)" % failures)
+		quit(1)
+
+
+func _check_spawn(places: Array[Node]) -> void:
+	var spot := sow.global_position
+	var from_wallow := _flat(spot - home.global_position).length()
+	_check(from_wallow < WALLOW_AREA and _flat(spot).length() < WOOD_RADIUS,
+		"the sow starts at the Wallow, inside the wood (%.1f m from its middle, %.1f m from the wood's centre)"
+			% [from_wallow, _flat(spot).length()])
+	var seen_by := places.filter(func(place: Place) -> bool: return (place.collision_mask & sow.collision_layer) != 0)
+	_check((sow.collision_layer & (boar.collision_layer | fox.collision_layer)) == 0 and sow.collision_mask == 1
+			and (fox.collision_mask & sow.collision_layer) == 0 and seen_by.is_empty(),
+		"the sow has her own physics layer, collides only with layer 1, and neither the fox nor any place sees it (layer %d, mask %d; boar %d, fox %d)"
+			% [sow.collision_layer, sow.collision_mask, boar.collision_layer, fox.collision_layer])
+	var visual: Node3D = sow.get_node("SowVisual")
+	var boar_visual: Node3D = boar.get_node("BoarVisual")
+	var size := visual.scale.y / boar_visual.scale.y
+	var width := visual.scale.x / visual.scale.y
+	_check(absf(size - 0.85) < 0.03 and width < 1.0 and width > 0.8,
+		"the sow is about 0.85 of the boar's size (%.2f) and a little narrower (%.2f of her length)" % [size, width])
+	# Her steering sweeps a sphere ahead to see whether she fits through a gap:
+	# it must be as wide as her body, and clear of the ground she stands on.
+	var capsule: CapsuleShape3D = sow.get_node("CollisionShape3D").shape
+	var probe_bottom := sow.global_position.y + sow.probe_height - sow.body_probe.radius
+	_check(sow.body_probe.radius >= capsule.radius and probe_bottom > 0.0,
+		"her steering's probe is as wide as her body and clears the ground (radius %.2f m against %.2f m, %.2f m above the ground)"
+			% [sow.body_probe.radius, capsule.radius, probe_bottom])
+	var mesh := visual.find_child("Mesh", true, false) as MeshInstance3D
+	var boar_mesh := boar_visual.find_child("Mesh", true, false) as MeshInstance3D
+	_check(sow.coat != null and mesh.get_active_material(0) == sow.coat and boar_mesh.get_active_material(0) != sow.coat,
+		"the sow wears her own coat and the boar keeps his (the boar's is '%s')" % boar_mesh.get_active_material(0).resource_name)
+
+
+## The boar stands still in the clearing, 30 m off; she goes about her business.
+func _calm() -> void:
+	var start := sow.global_position
+	var farthest := 0.0
+	var farthest_home := 0.0
+	var seen: Array[StringName] = []
+	var stray := ""
+	for frame in range(CALM_FRAMES):
+		await physics_frame
+		var playing := StringName(sow.animation_player.current_animation)
+		if not seen.has(playing):
+			seen.append(playing)
+		if stray == "" and (sow.state != Sow.State.CALM or not Sow.CALM_ANIMATIONS.has(playing)):
+			stray = "at frame %d she is %s playing '%s'" % [frame, Sow.State.keys()[sow.state], playing]
+		farthest = maxf(farthest, _flat(sow.global_position - start).length())
+		farthest_home = maxf(farthest_home, _flat(sow.global_position - home.global_position).length())
+	_check(stray == "", "with the boar still, the sow stays calm and plays only Idle or Walk (saw %s%s)"
+		% [seen, "; " + stray if stray != "" else ""])
+	_check(farthest > 2.0, "the calm sow moves about (farthest %.1f m from where she started in %d s)" % [farthest, CALM_FRAMES / 60])
+	_check(farthest_home <= HOME_RANGE + 0.5,
+		"the calm sow stays within %.0f m of the Wallow (farthest %.1f m)" % [HOME_RANGE, farthest_home])
+	await _shot_at_wallow()
+
+
+## The fox stands beside her for 5 s, with the boar far off: neither reacts.
+func _ignores_the_fox() -> void:
+	_check(_distance() > 12.0, "the boar is far from the sow before the fox joins her (%.1f m)" % _distance())
+	var fox_start := sow.global_position + Vector3(1.2, 0.0, 0.6)
+	fox.global_position = fox_start + Vector3.UP * 0.05
+	fox.velocity = Vector3.ZERO
+	var reacted := ""
+	for frame in range(300):
+		await physics_frame
+		if reacted == "" and (sow.state != Sow.State.CALM or fox.state != Fox.State.CALM):
+			reacted = "at frame %d the sow is %s and the fox %s" % [frame, Sow.State.keys()[sow.state], Fox.State.keys()[fox.state]]
+	_check(reacted == "", "with the fox beside her, the sow and the fox both stay calm%s" % ("; " + reacted if reacted != "" else ""))
+	fox.global_position = Vector3(-8.0, 0.05, -9.0)
+	fox.velocity = Vector3.ZERO
+
+
+## The places see only the boar's layer: the sow standing in each counts nothing.
+func _places_never_see_her(places: Array[Node]) -> void:
+	for place: Place in places:
+		_teleport_sow(place.global_position)
+		await _physics_frames(10)
+	var found := places.filter(func(place: Place) -> bool: return place.found)
+	_check(counter.text == "Places found 0 / 5" and found.is_empty() and card.modulate.a == 0.0,
+		"the sow in every place finds none (counter '%s', %d found)" % [counter.text, found.size()])
+
+
+## Stands her at spots about the Wallow and far from it, and in the middle of
+## every other place, and has her choose calm walks there. Every spot must give
+## her somewhere to walk; at home every walk ends within her home range, away
+## from it every walk leads her nearer home; none ends outside the wood, or in
+## or across another place's area (from inside one, it ends outside it). With
+## the boar standing near, none takes her within her comfort distance of it.
+func _calm_walks(places: Array[Node]) -> void:
+	var at_home: Array[Vector3] = [home.global_position]
+	for index in range(8):
+		var bearing := TAU * float(index) / 8.0
+		at_home.append(_free_spot(home.global_position + Vector3(cos(bearing), 0.0, sin(bearing)) * 12.0))
+	var away: Array[Vector3] = []
+	for index in range(6):
+		var bearing := TAU * float(index) / 6.0 + 0.4
+		for reach in [22.0, 34.0]:
+			var spot: Vector3 = home.global_position + Vector3(cos(bearing), 0.0, sin(bearing)) * reach
+			if _flat(spot).length() < 43.0:
+				away.append(_free_spot(spot))
+	for place: Place in places:
+		if place != home:
+			away.append(place.global_position)
+	var walks := 0
+	var faults: Array[String] = []
+	for start in at_home + away:
+		var starts_home := at_home.has(start)
+		_teleport_sow(start)
+		await _physics_frames(2)
+		var from := _flat(sow.global_position)
+		var from_here := 0
+		for sample in range(WALK_SAMPLES):
+			if not sow._start_walk():
+				continue
+			from_here += 1
+			var to := _flat(sow.target)
+			var fault := _stray_walk(from, to, places)
+			if fault == "" and starts_home and to.distance_to(_flat(home.global_position)) > HOME_RANGE:
+				fault = "(%.1f, %.1f) is %.1f m from the Wallow" % [to.x, to.z, to.distance_to(_flat(home.global_position))]
+			if fault == "" and not starts_home and to.distance_to(_flat(home.global_position)) >= from.distance_to(_flat(home.global_position)):
+				fault = "(%.1f, %.1f) to (%.1f, %.1f) leads away from home" % [from.x, from.z, to.x, to.z]
+			if fault != "" and faults.size() < 4:
+				faults.append(fault)
+		walks += from_here
+		if from_here < WALK_SAMPLES / 4:
+			faults.append("%d walks from (%.1f, %.1f)" % [from_here, from.x, from.z])
+	# With the boar standing just outside her comfort distance, on four sides:
+	# walks away are found, and none takes her within that distance of it.
+	var boar_start := boar.global_position
+	for index in range(4):
+		var bearing := TAU * float(index) / 4.0 + 0.2
+		_teleport_sow(home.global_position)
+		boar.global_position = home.global_position + Vector3(cos(bearing), 0.0, sin(bearing)) * (sow.comfort_distance + 0.6) + Vector3.UP * 0.05
+		boar.velocity = Vector3.ZERO
+		await _physics_frames(2)
+		var from := _flat(sow.global_position)
+		var at := _flat(boar.global_position)
+		var from_here := 0
+		for sample in range(WALK_SAMPLES):
+			if not sow._start_walk():
+				continue
+			from_here += 1
+			var closest := Geometry3D.get_closest_point_to_segment(at, from, _flat(sow.target)).distance_to(at)
+			if closest < sow.comfort_distance and faults.size() < 4:
+				faults.append("(%.1f, %.1f) to (%.1f, %.1f) passes %.1f m from the boar" % [from.x, from.z, sow.target.x, sow.target.z, closest])
+		walks += from_here
+		if from_here < WALK_SAMPLES / 4:
+			faults.append("%d walks with the boar %.1f m off" % [from_here, from.distance_to(at)])
+	boar.global_position = boar_start
+	boar.velocity = Vector3.ZERO
+	sow._start_stationary(&"Idle")
+	_check(faults.is_empty(),
+		"the calm sow finds walks everywhere, within %.0f m of the Wallow at home and homeward away from it, in the wood, out of the other places and clear of a boar standing near (%d walks from %d spots%s)"
+			% [HOME_RANGE, walks, at_home.size() + away.size() + 4, "; " + "; ".join(faults) if not faults.is_empty() else ""])
+
+
+## Why a walk strays, or "" if it does not. A walk that starts inside a place
+## must end outside it; the Wallow is her home and may hold her.
+func _stray_walk(from: Vector3, to: Vector3, places: Array[Node]) -> String:
+	if to.length() > CALM_REACH:
+		return "(%.1f, %.1f) is %.1f m from the centre" % [to.x, to.z, to.length()]
+	for place: Place in places:
+		if place == home:
+			continue
+		var area_radius: float = place.get_node("CollisionShape3D").shape.radius
+		var centre := _flat(place.global_position)
+		var closest := Geometry3D.get_closest_point_to_segment(centre, from, to)
+		if from.distance_to(centre) < area_radius:
+			closest = to
+		if closest.distance_to(centre) < area_radius:
+			return "(%.1f, %.1f) to (%.1f, %.1f) goes through %s" % [from.x, from.z, to.x, to.z, place.place_name]
+	return ""
+
+
+## The boar comes at her from CHASE_START away, re-aimed every physics frame,
+## walking, running, or walking and attacking once within ATTACK_FROM; then it
+## stops.
+func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String) -> void:
+	_teleport_sow(sow_start)
+	boar.global_position = sow.global_position + _flat(towards_boar).normalized() * CHASE_START + Vector3.UP * 0.05
+	boar.velocity = Vector3.ZERO
+	await _physics_frames(4)
+	boar._set_locomotion(&"Run" if mode == Mode.RUN else &"Idle")
+	chase_speed = boar.run_speed if mode == Mode.RUN else boar.walk_speed
+	chase_frame = 0
+	check_position = boar.global_position
+	last_boar_position = boar.global_position
+	boar_travel = 0.0
+	sidestep_frames = 0
+	min_distance = INF
+	wary_at = -1.0
+	ran_at = -1.0
+	ran_first = false
+	attack_at = -1.0
+	chasing = true
+	Input.action_press("move_forward")
+	for frame in range(CHASE_FRAMES):
+		await physics_frame
+		if mode == Mode.ATTACK and not boar.is_attacking() and _distance() < ATTACK_FROM:
+			if attack_at < 0.0:
+				attack_at = _distance()
+			_press_attack(attack_next)
+			attack_next = &"Attack2" if attack_next == &"Attack1" else &"Attack1"
+		if frame == 300 and label.begins_with("walking from the east"):
+			await _shot_chase("sow_walking_off")
+		if frame == 75 and mode == Mode.RUN and sow_start.z == 6.0:
+			await _shot_chase("sow_running")
+	Input.action_release("move_forward")
+	chasing = false
+	boar._set_locomotion(&"Idle")
+
+	var possible := chase_speed * CHASE_FRAMES / 60.0
+	_check(boar_travel >= possible * CHASE_COVERED,
+		"%s, the chase happens: the boar covers %.0f m of %.0f m" % [label, boar_travel, possible])
+	match mode:
+		Mode.WALK, Mode.CORNER:
+			_check(absf(wary_at - sow.comfort_distance) <= REACTION_SLACK and wary_at < fox.comfort_distance and not ran_first,
+				"%s, the boar gets within her comfort distance of %.1f m, closer than the fox's %.1f m, before she walks off (%s, %s)"
+					% [label, sow.comfort_distance, fox.comfort_distance, _at(wary_at), "running" if ran_first else "walking"])
+			var cornered := mode == Mode.CORNER
+			_check((ran_at < 0.0 and not cornered) or absf(ran_at - sow.run_distance) <= REACTION_SLACK,
+				"%s, she runs %s the walking boar corners her within %.1f m (%s)"
+					% [label, "when" if cornered else "only if", sow.run_distance, "ran " + _at(ran_at) if ran_at >= 0.0 else "never ran"])
+		Mode.RUN:
+			_check(absf(wary_at - sow.alarm_distance) <= REACTION_SLACK and absf(ran_at - sow.alarm_distance) <= REACTION_SLACK,
+				"%s, she runs when the running boar comes within %.1f m (moves off %s, runs %s)"
+					% [label, sow.alarm_distance, _at(wary_at), _at(ran_at)])
+		Mode.ATTACK:
+			_check(attack_at > sow.comfort_distance and absf(wary_at - attack_at) <= REACTION_SLACK and ran_first,
+				"%s, she runs as soon as the boar attacks, %s, outside her comfort distance (moves off %s, %s)"
+					% [label, _at(attack_at), _at(wary_at), "running" if ran_first else "walking"])
+	_check(min_distance >= DISTANCE_FLOOR, "%s, the boar never gets within %.1f m of her (closest %.1f m)" % [label, DISTANCE_FLOOR, min_distance])
+	await _settles(label)
+
+
+## Settling is timed from when the boar has stopped: it coasts a few frames
+## after the key is let go, and may still come on. Within SETTLE_FRAMES she is
+## calm, and stays calm for 3 s. If she was still wary when it stopped, she
+## settles only beyond her settle distance; if she was already calm, it
+## stopped beyond her comfort distance.
+func _settles(label: String) -> void:
+	var stopped := false
+	for frame in range(60):
+		if _flat(boar.velocity).length() < 0.05 and not boar.is_attacking():
+			stopped = true
+			break
+		await physics_frame
+	var wary_at_stop := sow.state == Sow.State.WARY
+	var settled_at := -1
+	var settled_distance := 0.0
+	for frame in range(SETTLE_FRAMES):
+		if sow.state == Sow.State.CALM:
+			settled_at = frame
+			settled_distance = _distance()
+			break
+		await physics_frame
+	var steady := stopped and settled_at >= 0
+	for frame in range(180):
+		await physics_frame
+		if sow.state != Sow.State.CALM or not Sow.CALM_ANIMATIONS.has(StringName(sow.animation_player.current_animation)):
+			steady = false
+	var settled := ("calm %.1f s after the boar stopped, %.1f m from it" % [settled_at / 60.0, settled_distance]
+		if settled_at >= 0 else "not calm %d s after the boar stopped" % (SETTLE_FRAMES / 60))
+	var beyond: float = sow.settle_distance if wary_at_stop else sow.comfort_distance
+	_check(steady and settled_distance >= beyond,
+		"%s, once the boar stops she %s beyond %.1f m and goes back to her business (%s, playing '%s')"
+			% [label, "settles" if wary_at_stop else "is already calm", beyond, settled, sow.animation_player.current_animation])
+
+
+## The boar stands still and attacks once; she runs within her alarm distance,
+## and not beyond it.
+func _standing_attack(distance: float, attack: StringName, runs: bool) -> void:
+	_teleport_sow(home.global_position)
+	var way := Vector3(1.0, 0.0, 0.3).normalized()
+	boar.global_position = sow.global_position + way * distance + Vector3.UP * 0.05
+	boar.velocity = Vector3.ZERO
+	boar._set_locomotion(&"Idle")
+	await _physics_frames(10)
+	var label := "the boar standing %.0f m off and attacking (%s)" % [distance, attack]
+	var calm_before := sow.state == Sow.State.CALM
+	_press_attack(attack)
+	var reacted_at := -1
+	var ran := false
+	var closest := INF
+	for frame in range(120):
+		await physics_frame
+		closest = minf(closest, _distance())
+		ran = ran or sow.running
+		if reacted_at < 0 and sow.state == Sow.State.WARY:
+			reacted_at = frame
+	if runs:
+		_check(calm_before and reacted_at >= 0 and reacted_at <= 3 and ran and closest >= DISTANCE_FLOOR,
+			"%s, she runs at once (%s, closest %.1f m)" % [label, "after %d frame(s)" % reacted_at if reacted_at >= 0 else "never", closest])
+		await _settles(label)
+	else:
+		_check(calm_before and reacted_at < 0,
+			"%s, beyond her alarm distance of %.1f m, she stays calm (%s)"
+				% [label, sow.alarm_distance, "reacted after %d frame(s)" % reacted_at if reacted_at >= 0 else "calm"])
+
+
+## Chased far from the Wallow, with the boar out of the way, she walks home.
+func _goes_home() -> void:
+	var start := Vector3(30.0, 0.0, -5.0)
+	_teleport_sow(start)
+	boar.global_position = Vector3(10.0, 0.05, 40.0)
+	boar.velocity = Vector3.ZERO
+	var home_at := -1
+	for frame in range(RETURN_FRAMES):
+		await physics_frame
+		if _flat(sow.global_position - home.global_position).length() <= HOME_RANGE:
+			home_at = frame
+			break
+	_check(home_at >= 0, "left at (%d, %d), %.0f m from the Wallow, she walks back within %.0f m of it (%s)"
+		% [start.x, start.z, _flat(start - home.global_position).length(), HOME_RANGE,
+			"in %.0f s" % (home_at / 60.0) if home_at >= 0 else "not in %d s; at (%.1f, %.1f)" % [RETURN_FRAMES / 60, sow.global_position.x, sow.global_position.z]])
+
+
+## Runs before every physics frame: steers the chasing boar and keeps the
+## tallies. Like a player, the boar sidesteps for half a second when a tree
+## holds it up, the other way each time.
+func _watch() -> void:
+	if sow == null or not sow.is_inside_tree():
+		return
+	max_radius = maxf(max_radius, _flat(sow.global_position).length())
+	max_height = maxf(max_height, sow.global_position.y)
+	min_height = minf(min_height, sow.global_position.y)
+	_note_settling()
+	if not chasing:
+		return
+	var distance := _distance()
+	min_distance = minf(min_distance, distance)
+	boar_travel += _flat(boar.global_position - last_boar_position).length()
+	last_boar_position = boar.global_position
+	if sow.state == Sow.State.WARY and wary_at < 0.0:
+		wary_at = distance
+		ran_first = sow.running
+	if sow.running and ran_at < 0.0:
+		ran_at = distance
+	var way := sow.global_position - boar.global_position
+	chase_frame += 1
+	if sidestep_frames > 0:
+		sidestep_frames -= 1
+		way = _flat(way).rotated(Vector3.UP, sidestep_sign * PI * 0.5)
+	elif chase_frame % 20 == 0:
+		if _flat(boar.global_position - check_position).length() < chase_speed * 20.0 / 60.0 * 0.3:
+			sidestep_frames = 30
+			sidestep_sign = -sidestep_sign
+		check_position = boar.global_position
+	_aim_camera(way)
+
+
+## Counts her settles, and notes one that came before the boar kept its
+## distance, by the boar's approach as she saw it.
+func _note_settling() -> void:
+	var from_boar := _flat(sow.global_position - boar.global_position)
+	var distance := from_boar.length()
+	var approach := _flat(boar.velocity).dot(from_boar / distance) if distance > 0.001 else 0.0
+	recent.append([approach, boar.is_attacking() and distance < sow.alarm_distance])
+	if recent.size() > 55:
+		recent.pop_front()
+	if last_state == Sow.State.WARY and sow.state == Sow.State.CALM:
+		settles += 1
+		var coming := recent.any(func(frame: Array) -> bool: return frame[0] >= COMING_ON or frame[1])
+		if distance <= sow.far_distance - 0.1 and (distance < sow.settle_distance - 0.1 or coming) and early_settles.size() < 3:
+			early_settles.append("at (%.1f, %.1f), %.1f m from the boar%s"
+				% [sow.global_position.x, sow.global_position.z, distance, ", still coming on" if coming else ""])
+	last_state = sow.state
+
+
+## Puts the camera straight behind the boar, facing `way`; the boar walks
+## relative to the camera, so forward is then `way`.
+func _aim_camera(way: Vector3) -> void:
+	way = _flat(way)
+	if way.length_squared() < 0.0001:
+		return
+	way = way.normalized()
+	world.orbit_yaw = atan2(-way.x, -way.z)
+	var look := boar.global_position + Vector3.UP * 0.62
+	var across: float = cos(world.orbit_pitch) * world.camera_distance
+	world.camera.global_position = look + Vector3(sin(world.orbit_yaw) * across,
+		sin(world.orbit_pitch) * world.camera_distance, cos(world.orbit_yaw) * across)
+	world.camera.look_at(look, Vector3.UP)
+
+
+## Presses and lets go the boar's attack key, 4 for Attack1 and Shift+4 for
+## Attack2, as a player does.
+func _press_attack(attack: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_4
+		event.keycode = KEY_4
+		event.shift_pressed = attack == &"Attack2"
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+## `spot`, moved round the Wallow until no tree or stone stands on it.
+func _free_spot(spot: Vector3) -> Vector3:
+	var probe := SphereShape3D.new()
+	probe.radius = 0.6
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = probe
+	query.collision_mask = 1
+	var centre := _flat(home.global_position)
+	for turn in range(24):
+		var candidate := centre + _flat(spot - centre).rotated(Vector3.UP, 0.1 * turn)
+		query.transform = Transform3D(Basis(), candidate + Vector3.UP * 0.8)
+		if world.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return candidate
+	return spot
+
+
+func _distance() -> float:
+	return _flat(sow.global_position - boar.global_position).length()
+
+
+func _at(distance: float) -> String:
+	return "at %.1f m" % distance if distance >= 0.0 else "never"
+
+
+func _teleport_sow(spot: Vector3) -> void:
+	sow.global_position = _flat(spot) + Vector3.UP * 0.05
+	sow.velocity = Vector3.ZERO
+	sow.state = Sow.State.CALM
+	sow.running = false
+	sow.steer = Vector3.ZERO
+	sow._start_stationary(&"Idle")
+	last_state = Sow.State.CALM
+	recent.clear()
+
+
+func _physics_frames(count: int) -> void:
+	for frame in range(count):
+		await physics_frame
+
+
+func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		print("  ok — ", message)
+	else:
+		failures += 1
+		push_error("test_sow: FAIL — " + message)
+
+
+# --- Frames --------------------------------------------------------------------
+
+func _taking_shots() -> bool:
+	return shots_dir != "" and DisplayServer.get_name() != "headless"
+
+
+## The sow held still in front of the boar in the clearing, both side-on to the
+## camera and at the same depth, so their sizes and coats compare truly.
+func _shot_beside_boar() -> void:
+	if not _taking_shots():
+		return
+	var sow_start := sow.global_position
+	sow.set_physics_process(false)
+	boar.global_position = Vector3(0.0, 0.03, 2.0)
+	boar.rotation.y = PI * 0.5
+	await _physics_frames(10)
+	sow.global_position = Vector3(-2.6, -0.15, 2.0)
+	sow.rotation.y = PI * 0.5
+	sow.animation_player.speed_scale = 1.0
+	sow.animation_player.play(&"Idle")
+	world.orbit_pitch = 0.12
+	world.camera_distance = 5.5
+	for frame in range(45):
+		_aim_camera(Vector3(0.0, 0.0, -1.0))
+		# Half-way between them, so both are framed.
+		world.camera.global_position.x -= 1.3
+		await process_frame
+	await _shot("sow_beside_boar")
+	world.orbit_pitch = 0.46
+	world.camera_distance = 5.8
+	_teleport_sow(sow_start)
+	sow.set_physics_process(true)
+	await _physics_frames(2)
+
+
+## Her at home beside the mud and the pond, held still and side-on, then a
+## close look at her head and coat; the orbit camera is paused, and she goes
+## back to where she grazed.
+func _shot_at_wallow() -> void:
+	if not _taking_shots():
+		return
+	var grazed := sow.global_position
+	var facing := sow.rotation.y
+	sow.set_physics_process(false)
+	world.set_process(false)
+	var middle := home.global_position
+	sow.global_position = middle + Vector3(0.5, -0.15, 1.0)
+	sow.rotation.y = PI * 0.5
+	sow.animation_player.speed_scale = 1.0
+	sow.animation_player.play(&"Idle")
+	world.camera.global_position = middle + Vector3(1.5, 1.8, 8.0)
+	world.camera.look_at(middle + Vector3(-1.5, 0.3, 0.5), Vector3.UP)
+	await _physics_frames(10)
+	await _shot("sow_at_wallow")
+	# On the mud's far side from the pond, clear of the reeds.
+	sow.global_position = middle + Vector3(2.5, -0.15, 2.0)
+	var ahead := -sow.global_basis.z
+	world.camera.global_position = sow.global_position + ahead.rotated(Vector3.UP, 0.8) * 2.8 + Vector3.UP * 0.9
+	world.camera.look_at(sow.global_position + Vector3.UP * 0.35, Vector3.UP)
+	await _physics_frames(3)
+	await _shot("sow_close")
+	sow.global_position = grazed
+	sow.rotation.y = facing
+	sow.set_physics_process(true)
+	world.set_process(true)
+
+
+## Mid-chase, the boar and the sow from the side, low enough to be under the
+## crowns and on a side with no trunk in the way, with the chase paused for
+## the few frames the shot takes.
+func _shot_chase(shot_name: String) -> void:
+	if not _taking_shots():
+		return
+	chasing = false
+	sow.set_physics_process(false)
+	boar.set_physics_process(false)
+	world.set_process(false)
+	var middle := (sow.global_position + boar.global_position) * 0.5
+	var across := _flat(sow.global_position - boar.global_position).normalized().cross(Vector3.UP)
+	var space := world.get_world_3d().direct_space_state
+	for side in [1.0, -1.0, 1.6, -1.6]:
+		var spot: Vector3 = middle + across * side * (_distance() * 0.5 + 4.0) + Vector3.UP * 1.3
+		var clear := true
+		for animal: Node3D in [sow, boar]:
+			var ray := PhysicsRayQueryParameters3D.create(spot, animal.global_position + Vector3.UP * 0.5, 1)
+			clear = clear and space.intersect_ray(ray).is_empty()
+		world.camera.global_position = spot
+		if clear:
+			break
+	world.camera.look_at(middle + Vector3.UP * 0.4, Vector3.UP)
+	await _physics_frames(2)
+	await _shot(shot_name)
+	world.set_process(true)
+	boar.set_physics_process(true)
+	sow.set_physics_process(true)
+	chasing = true
+
+
+func _shot(shot_name: String) -> void:
+	if not _taking_shots():
+		return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(shots_dir.path_join(shot_name + ".png"))

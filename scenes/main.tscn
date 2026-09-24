@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://c3ok1wk4bl164" path="res://scripts/place.gd" id="4_place"]
 [ext_resource type="Script" uid="uid://b57inhewtiy76" path="res://scripts/fox.gd" id="5_fox"]
 [ext_resource type="PackedScene" uid="uid://5edpcbrpq6rc" path="res://assets/fox/Fox.gltf" id="6_fox_model"]
+[ext_resource type="Script" uid="uid://jlwve7iertc1" path="res://scripts/sow.gd" id="7_sow"]
+[ext_resource type="Texture2D" uid="uid://656gpqqhw5jb" path="res://assets/wild_boar/wild_boar_TextureBoar.png" id="8_boar_texture"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.11, 0.2, 0.31, 1)
@@ -54,6 +56,35 @@ height = 1.7
 [sub_resource type="CapsuleShape3D" id="FoxShape"]
 radius = 0.17
 height = 0.72
+
+[sub_resource type="CapsuleShape3D" id="SowShape"]
+radius = 0.425
+height = 1.445
+
+[sub_resource type="Shader" id="SowCoatShader"]
+code = "shader_type spatial;
+render_mode cull_disabled;
+
+// The boar's texture, greyed and lightened: the sow's coat.
+uniform sampler2D coat : source_color, filter_linear_mipmap, repeat_enable;
+uniform float greyness = 0.85;
+uniform float lightness = 1.4;
+uniform vec3 tint = vec3(1.0);
+
+void fragment() {
+	vec3 colour = texture(coat, UV).rgb;
+	float luma = dot(colour, vec3(0.2126, 0.7152, 0.0722));
+	ALBEDO = clamp(mix(colour, vec3(luma), greyness) * lightness * tint, 0.0, 1.0);
+	ROUGHNESS = 1.0;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="SowCoat"]
+shader = SubResource("SowCoatShader")
+shader_parameter/coat = ExtResource("8_boar_texture")
+shader_parameter/greyness = 0.85
+shader_parameter/lightness = 1.4
+shader_parameter/tint = Vector3(0.92, 0.97, 1.06)
 
 [sub_resource type="CylinderShape3D" id="PlaceShape"]
 height = 4.0
@@ -229,6 +260,26 @@ shape = SubResource("FoxShape")
 
 [node name="FoxVisual" parent="Fox" instance=ExtResource("6_fox_model")]
 transform = Transform3D(-0.17, 0, 0, 0, 0.17, 0, 0, 0, -0.17, 0, 0, 0)
+
+[node name="Sow" type="CharacterBody3D" parent="." node_paths=PackedStringArray("boar", "places_root", "home")]
+position = Vector3(-26, 0.03, 12)
+rotation_degrees = Vector3(0, -60, 0)
+collision_layer = 8
+script = ExtResource("7_sow")
+boar = NodePath("../Boar")
+places_root = NodePath("../Places")
+home = NodePath("../Places/Wallow")
+coat = SubResource("SowCoat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Sow"]
+position = Vector3(0, 0.578, 0)
+rotation_degrees = Vector3(90, 0, 0)
+shape = SubResource("SowShape")
+
+[node name="SowVisual" parent="Sow" instance=ExtResource("3_model")]
+position = Vector3(0, 0.527, 0)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.782, 0.85, 0.85)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 position = Vector3(0, 3.8, 9.5)

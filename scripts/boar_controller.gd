@@ -122,6 +122,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+## True while the boar plays one of its attacks; the sow runs from it.
+func is_attacking() -> bool:
+	return one_shot_active and current_animation in [&"Attack1", &"Attack2"]
+
+
 func _update_controller_triggers() -> bool:
 	var controllers := Input.get_connected_joypads()
 	if controllers.is_empty():
