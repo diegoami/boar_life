@@ -1,6 +1,6 @@
 # Boar Life
 
-An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
+An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. Walk up to her and you can court her, in four steps after the real ritual: follow her at her pace, grunt on the beat of her ear flicks, nudge her flank, and rest your head on her back. Rush her and she runs, and it starts again; win her and she walks with you through the wood. The panel at the bottom of the screen always says what to do next and which key does it. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
-The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test and the sow test):
+The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test and the courtship test):
 
 ```bash
 bash tools/gates.sh
@@ -28,25 +28,33 @@ bash tools/gates.sh
 | Camera | Mouse | Right stick |
 | Free look: turn the camera, keep walking the same way | Hold the right button | Hold the right stick pressed in |
 | Zoom | Wheel | D-pad up / down |
-| Run | 3 (toggle) | RT (hold) |
+| Run | 3 (stays on until Space, 1 or 2) | RT (hold) |
+| Walk again, not run | Space (or 1 / 2) | let go of RT |
+| Grunt (courtship step 2) | E | B |
+| Nudge (courtship step 3); hold to rest your head (step 4) | F, held | Y, held |
+| Debug animation keys on the panel | hold F1 | |
 | Idle / Walk | 1 / 2 | A (reset) |
 | Attack | 4 / Shift+4 | LT / RB |
-| Hit reactions | 5 / 6 | X / Y |
+| Hit reactions | 5 / 6 | X (Hit1; Hit2 only on 6) |
 | Deaths | 7 / 8 | D-pad left / right |
 | Stun | 9 | LB |
 | Release cursor | Esc | |
+
+Running and attacking near the sow frighten her. The grunt, the nudge and the rest are small head movements over whatever clip plays, never the attack clips.
 
 ## Layout
 
 ```
 scenes/main.tscn           main scene (environment, boar, sow, fox, places, camera, HUD)
 scripts/main_world.gd      the wood, bank, landmarks, trail, grass; camera; discovery HUD
-scripts/boar_controller.gd movement and animation state
+scripts/boar_controller.gd movement and animation state; the grunt and the nudge
+scripts/head_gesture.gd    a small head movement laid over the clips (the boar's grunt, nudge and rest, her ear flick)
+scripts/instruction_panel.gd the contextual panel at the bottom: what to do now and which key does it
 scripts/place.gd           a named place the boar discovers
 scripts/wary_animal.gd     what the fox and the sow share: calm activities, moving off, steering
 scripts/fox.gd             the fox: its clips, when it moves off and gallops, where it walks
-scripts/sow.gd             the sow: her coat, when she walks off and runs, her home at the Wallow
-tools/gates.sh             the gates; tools/test_discovery.gd, test_fox.gd, test_camera.gd and test_sow.gd, the tests
+scripts/sow.gd             the sow: her coat, when she walks off and runs, her home at the Wallow, the courtship, the couple
+tools/gates.sh             the gates; tools/test_discovery.gd, test_fox.gd, test_camera.gd, test_sow.gd and test_courtship.gd, the tests
 assets/wild_boar/          boar model (GLB) and its extracted texture
 assets/fox/                fox model (glTF), scaled to about 1 m long in the scene
 docs/assets/               converting Unity assets; where to find more animals

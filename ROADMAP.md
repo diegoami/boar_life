@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (shaped, iteration 5), then the piglets |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (in review, iteration 5, branch `iteration-5-courtship`), then the piglets |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -323,6 +323,8 @@
 
 ### F-3, second slice — The courtship
 
+- **Status:** in review — iteration 5, branch `iteration-5-courtship`
+  (2026-09-25).
 - **The request and the owner's words:** F-3 above. For this slice
   (2026-09-24, quoted verbatim): "found her, but how do I catch her ?", then
   "Do that, and that start it. Also the instructions on bottom should be
@@ -409,6 +411,63 @@
   steps' numbers (the 2.5–6 m follow band and 15 s, the 0.8 s beat, four
   grunts and three misses, 1.5 m for the nudge, 3 s for the rest); the keys;
   the head movements; the panel's wording.
+  As built, all exports and constants in `scripts/sow.gd` unless named:
+  - **the follow band, moved out:** from her comfort distance, 5 m, to
+    9 m, instead of the proposed 2.5–6 m. In step 1 a boar within 5 m is
+    following too close, and she walks off exactly as in the first slice,
+    so its 2.5 m floor and its 3.2 m cornered run still hold (2.5 m was the
+    floor itself, and a band inside 3.2 m would make her run); she leads
+    at 1.4 m/s, slower than the boar's 2.2 m/s walk, so he follows by
+    walking and stopping. 15 s in all, counted only while she walks on;
+    out of the band the progress drains 1 s a second; with none left and
+    him beyond 9 m for 5 s while she leads, she loses interest and it is
+    over;
+  - **the beat:** every 0.8 s; a grunt from 0.15 s early to 0.25 s late
+    counts, since a cue that is seen is answered a little late; one grunt
+    a flick, and a second is a miss; a flick with no grunt breaks the row;
+    four in a row, three misses in a row; she hears him within 9 m. In
+    step 2 she stands and lets him no nearer than 2.5 m, the first slice's
+    floor, or she walks off and it is back to step 1; in steps 2–4 a boar
+    beyond 9 m for 5 s sends her back to step 1;
+  - **the nudge:** his snout, 0.8 m ahead of his centre, within 1.5 m of
+    her flank, beside her middle (within 0.6 m along her), and facing her
+    within 60°; **the rest:** the nudge key held 3 s unbroken, beside her
+    flank, moving slower than 0.2 m/s;
+  - **rushing:** running (faster than 3 m/s) or attacking within 9 m in any
+    step: she runs, the courtship is over, and it begins again at step 1
+    when he walks up once she has settled; the panel says why for 6 s. A
+    boar that runs or attacks never begins it;
+  - **the couple:** she keeps 2.6 m behind him and 1.8 m to one side while
+    he moves, at 2.4 m/s, or at 5.2 m/s when more than 6 m off or when he
+    runs; ahead of him and within 2.2 m of his way, the way he walks, she
+    steps out of it at a run; once he has stood 1.2 s she wanders within
+    6 m of him;
+  - **the keys:** E / pad B grunt; F / pad Y nudge, held on to rest; pad
+    Y's hit reaction stays on key 6 only; F1 held lists the debug keys;
+  - **the head movements** (`scripts/boar_controller.gd`,
+    `scripts/head_gesture.gd`): laid over the clips on the neck by a
+    `SkeletonModifier3D`: a 0.4 rad dip for the grunt, a 14 cm push with a
+    0.12 rad dip for the nudge, a 0.3 rad raise for the rest; her ear flick
+    is a 0.18 rad twitch of her head and a "^ ^" mark over it for 0.25 s,
+    lit on the panel too;
+  - **the panel** (`scripts/instruction_panel.gd`): the sow is in sight
+    within 25 m and out of it beyond 27 m; the wording is there.
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the anti-cheese checks name what they hold — standing still
+  for 40 s after walking up, forward held straight at her for 30 s, the
+  grunt key held with the keyboard's repeats, mashing twenty times a
+  second from a flick on, a second grunt on one flick, the nudge key held
+  while walking up, the nudge key tapped over and over, a rest held half
+  the time, and a nudge and a rest out of reach, each by its own rule; in
+  steps 1 and 2 she keeps the first slice's 2.5 m floor, and in steps 3
+  and 4 she lets him touch her, both checked; the first slice's test now
+  states that every walking chase begins the courtship as she walks off
+  and gets no further than step 1, where the floor holds, and starts each
+  chase with no courtship under way; the boar's gestures are measured as
+  a tilt of his head against the Idle clip at the same moment, since the
+  clip alone lowers his snout to graze; and as a couple he also walks out
+  and back on himself and straight through where she stands, since that
+  is what her giving way is for.
 
 ### F-4 — Look around
 
