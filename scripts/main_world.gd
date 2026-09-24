@@ -70,7 +70,7 @@ func _input(event: InputEvent) -> void:
 		_turn_view(-event.relative.x * mouse_sensitivity, -event.relative.y * mouse_sensitivity)
 
 func _process(delta: float) -> void:
-	var controller_look := Input.get_vector("look_left", "look_right", "look_up", "look_down", controller_deadzone)
+	var controller_look := _get_controller_look()
 	_turn_view(-controller_look.x * controller_look_speed * delta, -controller_look.y * controller_look_speed * delta)
 	var zoom_pad := Input.get_axis("zoom_in", "zoom_out")
 	if zoom_pad != 0.0:
@@ -86,6 +86,15 @@ func _process(delta: float) -> void:
 	var desired := look_target + camera_offset
 	camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-4.0 * delta))
 	camera.look_at(look_target, Vector3.UP)
+
+## The right stick, from any pad: nothing inside the deadzone, and outside it
+## the stick's own tilt, not rescaled from the deadzone's edge. A zero deadzone
+## in get_vector passes the raw values through, capped at length 1.
+func _get_controller_look() -> Vector2:
+	var value := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0)
+	if value.length() < controller_deadzone:
+		return Vector2.ZERO
+	return value
 
 ## Swings the camera round the boar and tilts it, within the tilt bounds.
 func _turn_view(yaw: float, pitch: float) -> void:

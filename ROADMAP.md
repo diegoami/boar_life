@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | in review | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built before F-3 (owner decision, 2026-09-24), which is shaped on its own branch |
+| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | in review | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
 
@@ -165,7 +165,7 @@
 - **Player value:** the player can watch the boar from any side, including
   walking towards the camera, look along the ground or down from above, and
   frame it close or wide. That matters more as the wood fills with animals
-  to watch, and for the courtship to come.
+  to watch.
 - **Scope:** one slice.
   - **Free look** (option 1): holding the right mouse button, or holding the
     right stick pressed in, swings the camera without changing where the
@@ -193,7 +193,8 @@
 - **Out of scope:** camera collision with trees (option 4; the owner can
   request it), the camera recentring behind the boar by itself, sensitivity
   and invert-axis settings, locking the camera onto an animal, and a photo
-  mode.
+  mode. Without collision, at the bank the widest zoom and the low view can
+  put the camera behind the crest, hiding the boar (seen in review round 01).
 - **Depends on:** F-1 (the orbit camera).
 - **Owner decisions** (2026-09-24):
   1. **Owner decision:** free look, a wider tilt and zoom, options 1, 2 and
@@ -206,9 +207,11 @@
      default: leave it for later. Reason: it matters most once the player
      follows animals through the trees, and it is independent of the other
      three options.
-  3. **Owner decision:** F-4 is built before F-3 ("build F-4 first").
+  3. **Owner decision:** F-4 is built before the owner's next animal
+     request, which is shaped separately and joins this table when it
+     lands ("build F-4 first").
      Recommended default: that. Reason: it is small, and free look makes
-     watching the sow and the courtship much easier.
+     watching the animals much easier.
 - **Invented under artistic license** (reversible): the slice's name, "Look
   around"; the bindings (right mouse button, right stick pressed, mouse
   wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom

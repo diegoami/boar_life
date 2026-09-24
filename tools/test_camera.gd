@@ -7,9 +7,9 @@ extends SceneTree
 ##
 ##   godot --headless --path . --fixed-fps 60 --script res://tools/test_camera.gd
 ##
-## Without --headless, `-- --shots=<dir>` saves the boar walking towards the
-## camera and away from it, the lowest and highest tilt, and the nearest and
-## widest zoom.
+## Without --headless it also drags the mouse through the tilt bounds, and
+## `-- --shots=<dir>` saves the boar walking towards the camera and away from
+## it, the lowest and highest tilt, and the nearest and widest zoom.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 ## In the clearing, with room to walk 7 m either way along z.
@@ -18,6 +18,9 @@ const START := Vector3(0.0, 0.03, 4.0)
 const LOOK_HEIGHT := 0.62
 ## How far the boar's way may wander while free look holds it.
 const HELD_SLACK := 3.0
+## The slowest the boar may go while free look holds its way, as a share of
+## its walk: it walks on at full speed.
+const HELD_PACE := 0.8
 ## How far the boar's way and face may be from where they should point once it
 ## has turned: it turns quickly but eases in.
 const AIM_SLACK := 10.0
@@ -28,6 +31,10 @@ const TILT_SLACK := 1.5
 const ZOOM_NEAR := 3.0
 const ZOOM_FAR := 12.0
 const ZOOM_SLACK := 0.1
+## The right stick below full tilt turns the camera at the stick's own share of
+## full speed; inside the 0.16 deadzone it does not turn it.
+const STICK_TILTS := [0.1, 0.3, 0.5]
+const STICK_SLACK := 0.02
 
 var world: Node3D
 var boar: CharacterBody3D
@@ -38,6 +45,7 @@ var shots_dir := ""
 ## While set, each physics frame records how far the boar's way strays from it.
 var held_heading := Vector3.ZERO
 var held_stray := 0.0
+var held_slowest := INF
 var zoom_low := INF
 var zoom_high := -INF
 
@@ -60,9 +68,11 @@ func _run() -> void:
 	boar.velocity = Vector3.ZERO
 	world.orbit_yaw = 0.0
 	await _physics_frames(90)
-	await _free_look("the right mouse button", func(pressed: bool) -> void: _mouse_button(MOUSE_BUTTON_RIGHT, pressed), PI)
-	await _free_look("the right stick pressed in", func(pressed: bool) -> void: _pad_button(JOY_BUTTON_RIGHT_STICK, pressed), PI * 0.5)
+	await _free_look("the right mouse button", func(pressed: bool) -> void: _mouse_button(MOUSE_BUTTON_RIGHT, pressed), PI, false)
+	await _free_look("the right stick pressed in", func(pressed: bool) -> void: _pad_button(JOY_BUTTON_RIGHT_STICK, pressed), PI * 0.5, true)
+	await _stick_response()
 	await _tilt()
+	await _mouse_tilt()
 	await _zoom_with_wheel()
 	await _zoom_with_pad()
 	_check(zoom_low >= ZOOM_NEAR and zoom_high <= ZOOM_FAR,
@@ -76,32 +86,47 @@ func _run() -> void:
 		quit(1)
 
 
-## Holds forward, then free look with `hold`, swings the camera `swing` radians
-## round with the right stick, and lets go. While held the boar must keep its
-## way; a half turn brings the camera round to its face. On release, forward
-## walks away from the camera again.
-func _free_look(label: String, hold: Callable, swing: float) -> void:
+## Holds forward, and right too if `sideways`, then free look with `hold`,
+## swings the camera `swing` radians round with the right stick, and lets go.
+## While held the boar must walk on at its pace and keep its way; a half turn
+## brings the camera round to its face. On release, the keys walk relative to
+## the camera again.
+func _free_look(label: String, hold: Callable, swing: float, sideways: bool) -> void:
+	var keys := "forward and right" if sideways else "forward"
 	Input.action_press("move_forward")
+	if sideways:
+		Input.action_press("move_right")
 	await _physics_frames(45)
 	var heading := _flat(boar.velocity).normalized()
 	hold.call(true)
 	await _physics_frames(2)
 	held_heading = heading
 	held_stray = 0.0
+	held_slowest = INF
+	var held_from := boar.global_position
+	var held_frames := 0
 	var yaw_before: float = world.orbit_yaw
 	_stick(JOY_AXIS_RIGHT_X, 1.0)
 	for frame in range(300):
 		await physics_frame
+		held_frames += 1
 		if absf(world.orbit_yaw - yaw_before) >= swing:
 			break
 	_stick(JOY_AXIS_RIGHT_X, 0.0)
 	var swung := rad_to_deg(absf(world.orbit_yaw - yaw_before))
 	# The camera glides after the swing; the boar walks on meanwhile.
 	await _physics_frames(60)
+	held_frames += 60
 	var stray := held_stray
+	var slowest := held_slowest
+	var covered := _flat(boar.global_position - held_from).length()
 	held_heading = Vector3.ZERO
 	_check(swung >= rad_to_deg(swing) and stray < HELD_SLACK,
-		"with %s held, the camera swings %.0f° and the boar keeps its way (strays %.1f°)" % [label, swung, stray])
+		"with %s and %s held, the camera swings %.0f° and the boar keeps its way (strays %.1f°)" % [label, keys, swung, stray])
+	var walk_speed: float = boar.walk_speed
+	_check(slowest >= walk_speed * HELD_PACE and covered >= walk_speed * HELD_PACE * held_frames / 60.0,
+		"with %s held, the boar walks on: %.2f m in %.1f s, never slower than %.2f m/s (its walk is %.1f m/s)"
+			% [label, covered, held_frames / 60.0, slowest, walk_speed])
 	if swing >= PI:
 		var to_camera := camera.global_position - boar.global_position
 		_check(_angle(boar.velocity, to_camera) < AIM_SLACK and _angle(_facing(), to_camera) < AIM_SLACK,
@@ -111,14 +136,38 @@ func _free_look(label: String, hold: Callable, swing: float) -> void:
 
 	hold.call(false)
 	await _physics_frames(60)
-	var forward := _camera_forward()
-	_check(_angle(boar.velocity, forward) < AIM_SLACK and _angle(_facing(), forward) < AIM_SLACK,
-		"with %s let go, forward walks away from the camera again (%.1f° off, facing %.1f° off)"
-			% [label, _angle(boar.velocity, forward), _angle(_facing(), forward)])
+	var way := _camera_forward().normalized()
+	if sideways:
+		way = (way + _flat(camera.global_basis.x).normalized()).normalized()
+	_check(_angle(boar.velocity, way) < AIM_SLACK and _angle(_facing(), way) < AIM_SLACK,
+		"with %s let go, holding %s walks relative to the camera again (%.1f° off, facing %.1f° off)"
+			% [label, keys, _angle(boar.velocity, way), _angle(_facing(), way)])
 	if swing >= PI:
 		await _shot("released_away")
 	Input.action_release("move_forward")
+	Input.action_release("move_right")
 	await _physics_frames(30)
+
+
+## Holds the right stick part way to the right: the camera turns at the stick's
+## own share of full speed, and not at all inside the deadzone.
+func _stick_response() -> void:
+	var look_speed: float = world.controller_look_speed
+	var shares: Array[String] = []
+	var wrong := false
+	for tilt: float in STICK_TILTS:
+		_stick(JOY_AXIS_RIGHT_X, tilt)
+		await _process_frames(1)
+		var yaw_before: float = world.orbit_yaw
+		await _process_frames(30)
+		var share := absf(world.orbit_yaw - yaw_before) / (look_speed * 0.5)
+		var expected := tilt if tilt >= 0.16 else 0.0
+		wrong = wrong or absf(share - expected) > STICK_SLACK
+		shares.append("%.1f → %.2f" % [tilt, share])
+	_stick(JOY_AXIS_RIGHT_X, 0.0)
+	await _process_frames(30)
+	_check(not wrong, "the right stick part way turns the camera at its own tilt's share of full speed, and not inside the deadzone (%s)"
+		% ", ".join(shares))
 
 
 ## Holds the right stick up, then down, well past the bounds.
@@ -139,6 +188,31 @@ func _tilt() -> void:
 			var height := camera.global_position.y - boar.global_position.y
 			_check(height > 0.5, "at the lowest tilt the camera stays above the ground (%.2f m above the boar's feet)" % height)
 		await _shot("tilt_" + bound[2])
+	world.orbit_pitch = 0.46
+	await _process_frames(90)
+
+
+## Drags the mouse up, then down, well past the bounds. Headless the mouse
+## cannot be captured, so this runs only with a window: the frames run.
+func _mouse_tilt() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("  -- the mouse's tilt is checked only with a window (the frames run); headless the mouse cannot be captured")
+		return
+	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "with a window, the mouse is captured")
+	for bound in [[-40.0, TILT_HIGH, "up"], [40.0, TILT_LOW, "down"]]:
+		for frame in range(60):
+			_mouse_motion(Vector2(0.0, bound[0]))
+			await process_frame
+		var pitch_at_bound: float = world.orbit_pitch
+		for frame in range(60):
+			_mouse_motion(Vector2(0.0, bound[0]))
+			await process_frame
+		var pitch_later: float = world.orbit_pitch
+		await _process_frames(90)
+		var tilt := _tilt_seen()
+		_check(absf(tilt - bound[1]) <= TILT_SLACK and is_equal_approx(pitch_at_bound, pitch_later),
+			"dragging the mouse %s, the camera tilts to %.1f° above the boar and 1 s more takes it no further (%.1f° then %.1f°)"
+				% [bound[2], tilt, rad_to_deg(pitch_at_bound), rad_to_deg(pitch_later)])
 	world.orbit_pitch = 0.46
 	await _process_frames(90)
 
@@ -206,6 +280,7 @@ func _watch() -> void:
 	zoom_high = maxf(zoom_high, distance)
 	if held_heading != Vector3.ZERO:
 		held_stray = maxf(held_stray, _angle(boar.velocity, held_heading))
+		held_slowest = minf(held_slowest, _flat(boar.velocity).length())
 
 
 # --- Input ---------------------------------------------------------------------
@@ -227,6 +302,12 @@ func _pad_button(button: JoyButton, pressed: bool) -> void:
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _mouse_motion(relative: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.relative = relative
 	Input.parse_input_event(event)
 
 
@@ -263,8 +344,11 @@ func _facing() -> Vector3:
 	return Vector3(-sin(boar.rotation.y), 0.0, -cos(boar.rotation.y))
 
 
-## The angle between two directions on the ground, in degrees.
+## The angle between two directions on the ground, in degrees. A boar that
+## stands still has no direction, so it counts as 180° off, never as on course.
 func _angle(a: Vector3, b: Vector3) -> float:
+	if _flat(a).length() < 0.01 or _flat(b).length() < 0.01:
+		return 180.0
 	return rad_to_deg(_flat(a).angle_to(_flat(b)))
 
 
