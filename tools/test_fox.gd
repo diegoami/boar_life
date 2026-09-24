@@ -15,7 +15,7 @@ const SEED := 2409
 ## about 0.5 m, so 3 m leaves more than a boar's length between them.
 const DISTANCE_FLOOR := 3.0
 const WOOD_RADIUS := 47.0
-## The fox may react or bolt this much later than its settings say: the boar
+## The fox may react or bolt this much off its settings: the boar
 ## closes up to 0.07 m a frame.
 const REACTION_SLACK := 0.5
 ## Where the scattered trees stop; the bank's inner foot is at about 50.4 m.
@@ -145,36 +145,45 @@ func _places_never_see_it(places: Array[Node]) -> void:
 		"the fox in every place finds none (counter '%s', %d found)" % [counter.text, found.size()])
 
 
-## Stands the fox beside each place and near the bank on four sides, and has
-## it choose calm walks there: none may end in or cross a place, or lead
-## towards the bank.
+## Stands the fox beside each place, in its middle, just inside its clear
+## ground, and near the bank on four sides, and has it choose calm walks there.
+## Every spot must give it somewhere to walk; no walk may end in or cross a
+## place, or lead towards the bank, and from inside a place it walks out.
 func _calm_walks(places: Array[Node]) -> void:
 	var starts: Array[Vector3] = []
 	for place: Place in places:
 		var inward := -_flat(place.global_position).normalized()
-		starts.append(place.global_position + inward * (place.clear_radius + 1.0))
+		for offset in [place.clear_radius + 1.0, 0.0, place.clear_radius - 1.5]:
+			starts.append(place.global_position + inward * offset)
 	for index in range(4):
 		var bearing := TAU * float(index) / 4.0 + 0.3
 		starts.append(Vector3(cos(bearing), 0.0, sin(bearing)) * 42.0)
 	var walks := 0
+	var stuck: Array[String] = []
 	var strays: Array[String] = []
 	for start in starts:
 		_teleport_fox(start)
 		await _physics_frames(2)
 		var from := fox.global_position
+		var from_here := 0
 		for sample in range(WALK_SAMPLES):
 			if not fox._start_walk():
 				continue
-			walks += 1
+			from_here += 1
 			var stray := _stray_walk(from, fox.target, places)
 			if stray != "" and strays.size() < 3:
 				strays.append(stray)
+		walks += from_here
+		if from_here < WALK_SAMPLES / 4:
+			stuck.append("%d walks from (%.1f, %.1f)" % [from_here, from.x, from.z])
 	fox._start_stationary(&"Idle")
-	_check(walks > WALK_SAMPLES * starts.size() / 2 and strays.is_empty(),
-		"the calm fox's walks stay out of the places and off the bank (%d walks from %d spots%s)"
-			% [walks, starts.size(), "; " + "; ".join(strays) if not strays.is_empty() else ""])
+	_check(stuck.is_empty() and strays.is_empty(),
+		"the calm fox finds walks everywhere, out of the places and off the bank (%d walks from %d spots%s)"
+			% [walks, starts.size(), "; " + "; ".join(stuck + strays) if not (stuck + strays).is_empty() else ""])
 
 
+## Why a walk strays, or "" if it does not. A walk that starts inside a place
+## must end outside it.
 func _stray_walk(from: Vector3, to: Vector3, places: Array[Node]) -> String:
 	if _flat(to).length() > CALM_REACH:
 		return "(%.1f, %.1f) is %.1f m from the centre" % [to.x, to.z, _flat(to).length()]
@@ -182,6 +191,8 @@ func _stray_walk(from: Vector3, to: Vector3, places: Array[Node]) -> String:
 		var area_radius: float = place.get_node("CollisionShape3D").shape.radius
 		var centre := _flat(place.global_position)
 		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to))
+		if _flat(from).distance_to(centre) < area_radius:
+			closest = _flat(to)
 		if closest.distance_to(centre) < area_radius:
 			return "(%.1f, %.1f) to (%.1f, %.1f) goes through %s" % [from.x, from.z, to.x, to.z, place.place_name]
 	return ""
@@ -213,15 +224,15 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	Input.action_release("move_forward")
 	chasing = false
 	boar._set_locomotion(&"Idle")
-	_check(wary_at >= fox.comfort_distance - REACTION_SLACK,
+	_check(absf(wary_at - fox.comfort_distance) <= REACTION_SLACK,
 		"%s, the fox moves off when the boar comes within its comfort distance of %.1f m (%s)"
 			% [label, fox.comfort_distance, _at(wary_at)])
 	_check(min_distance >= DISTANCE_FLOOR, "%s, the boar never gets within %.1f m of the fox (closest %.1f m)" % [label, DISTANCE_FLOOR, min_distance])
 	# A running boar is quick, so the fox bolts as soon as it moves off; a
 	# walking boar gains on the walking fox until it is within bolt distance.
 	var bolt_at: float = fox.comfort_distance if running else fox.bolt_distance
-	_check(galloped_at >= bolt_at - REACTION_SLACK,
-		"%s, the fox gallops away by %.1f m (%s)" % [label, bolt_at, _at(galloped_at)])
+	_check(absf(galloped_at - bolt_at) <= REACTION_SLACK,
+		"%s, the fox gallops away when the boar comes within %.1f m (%s)" % [label, bolt_at, _at(galloped_at)])
 
 	var settled_at := -1
 	for frame in range(SETTLE_FRAMES):

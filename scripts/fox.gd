@@ -178,12 +178,17 @@ func _start_walk() -> bool:
 
 
 ## True if the straight way from one spot to another passes through a place
-## or ends in one.
+## or ends in one. A fox already in a place's clear ground, after moving off
+## from the boar, walks out: never nearer the middle, and ending outside it.
 func _crosses_place(from: Vector3, to: Vector3) -> bool:
 	for place in places:
 		var centre := _flat(place.global_position)
 		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to))
-		if closest.distance_to(centre) < place.clear_radius:
+		var start := _flat(from).distance_to(centre)
+		if start < place.clear_radius:
+			if _flat(to).distance_to(centre) < place.clear_radius or closest.distance_to(centre) < start - 0.01:
+				return true
+		elif closest.distance_to(centre) < place.clear_radius:
 			return true
 	return false
 
