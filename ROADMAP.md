@@ -317,7 +317,8 @@
   settle distance and no longer coming on; her calm walks are sampled at
   home, away from it, in every other place and beside a boar standing near;
   left at eight spots far from home, behind places and against trunks, she
-  must walk home; and her coat must come out clearly lighter and greyer
+  must walk home, and also when carried off in the middle of going round
+  something; and her coat must come out clearly lighter and greyer
   than his over the colours the model shows.
 
 ### F-4 — Look around

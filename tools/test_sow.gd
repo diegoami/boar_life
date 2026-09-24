@@ -572,6 +572,23 @@ func _goes_home() -> void:
 			slowest = maxf(slowest, home_at / 60.0)
 	_check(late.is_empty(), "left at %d spots 29–69 m from the Wallow, behind places and against trunks, she walks back within %.0f m of it (%s)"
 		% [HOMECOMINGS.size(), HOME_RANGE, "slowest %.0f s" % slowest if late.is_empty() else "; ".join(late)])
+	# A chase can carry her off while she is going round something: she starts
+	# round the trunk at (-13.9, -14.7), 33 m from home, and is carried to
+	# (34, -20), 69 m out behind the Old Oak, with her detour still under way.
+	_teleport_sow(HOMECOMINGS[7])
+	var detouring: bool = sow._start_walk() and sow.get(&"detour_side") != 0.0
+	_carry_sow(HOMECOMINGS[2])
+	var carried_home := -1
+	for frame in range(HOME_WITHIN):
+		await physics_frame
+		if _flat(sow.global_position - home.global_position).length() <= HOME_RANGE:
+			carried_home = frame
+			break
+	_check(detouring and carried_home >= 0,
+		"carried from (%.1f, %.1f) to (%.1f, %.1f) while going round a trunk, she still walks home (%s)"
+			% [HOMECOMINGS[7].x, HOMECOMINGS[7].z, HOMECOMINGS[2].x, HOMECOMINGS[2].z,
+				("in %.0f s" % (carried_home / 60.0) if carried_home >= 0 else "not in %d s, at (%.1f, %.1f)" % [HOME_WITHIN / 60, sow.global_position.x, sow.global_position.z])
+				+ ("" if detouring else "; no detour was under way")])
 
 
 ## Runs before every physics frame: steers the chasing boar and keeps the
@@ -687,6 +704,17 @@ func _teleport_sow(spot: Vector3) -> void:
 	sow._start_stationary(&"Idle")
 	last_state = Sow.State.CALM
 	recent.clear()
+
+
+## Moves her as a chase would, leaving what she was doing on the way home as
+## it was.
+func _carry_sow(spot: Vector3) -> void:
+	sow.global_position = _flat(spot) + Vector3.UP * 0.05
+	sow.velocity = Vector3.ZERO
+	sow.state = Sow.State.CALM
+	sow.running = false
+	sow.steer = Vector3.ZERO
+	sow._start_stationary(&"Idle")
 
 
 func _physics_frames(count: int) -> void:

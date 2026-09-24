@@ -190,7 +190,9 @@ func _start_walk() -> bool:
 ## rather than back and forth, and never goes more than DETOUR_REACH farther
 ## than that. If that side is shut too, she tries the other.
 func _start_detour(from: Vector3, centre: Vector3, from_home: float) -> bool:
-	if detour_side == 0.0:
+	# A chase may have carried her off during a detour, beyond its reach: then
+	# she begins again from where she stands.
+	if detour_side == 0.0 or from_home > detour_from + DETOUR_REACH:
 		detour_side = 1.0 if rng.randf() < 0.5 else -1.0
 		detour_from = from_home
 	var home_way := (centre - from).normalized()
