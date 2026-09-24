@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | accepted | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; F-3 is shaped on its own branch |
+| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | accepted | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built before F-3 (owner decision, 2026-09-24), which is shaped on its own branch |
 
 ## Accepted requests
 
@@ -206,6 +206,9 @@
      default: leave it for later. Reason: it matters most once the player
      follows animals through the trees, and it is independent of the other
      three options.
+  3. **Owner decision:** F-4 is built before F-3 ("build F-4 first").
+     Recommended default: that. Reason: it is small, and free look makes
+     watching the sow and the courtship much easier.
 - **Invented under artistic license** (reversible): the slice's name, "Look
   around"; the bindings (right mouse button, right stick pressed, mouse
   wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom
