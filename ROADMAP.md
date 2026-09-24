@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | accepted | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built before F-3 (owner decision, 2026-09-24), which is shaped on its own branch |
+| F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | in review | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built before F-3 (owner decision, 2026-09-24), which is shaped on its own branch |
 
 ## Accepted requests
 
@@ -212,7 +212,11 @@
 - **Invented under artistic license** (reversible): the slice's name, "Look
   around"; the bindings (right mouse button, right stick pressed, mouse
   wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom
-  range, about 3 m to 12 m.
+  range, about 3 m to 12 m. Chosen while building: one wheel notch moves
+  the camera 12% nearer or farther, and the held D-pad goes from 3 m to
+  12 m in about 1.5 s; the camera glides to a new distance as it already
+  glided round the boar; a right click also recaptures the cursor, as a
+  left click does.
 
 ## Statuses
 

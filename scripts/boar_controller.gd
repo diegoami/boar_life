@@ -14,6 +14,10 @@ var locomotion_mode: StringName = &"Idle"
 var one_shot_active := false
 var animation_queue: Array[StringName] = []
 var left_trigger_was_pressed := false
+## While free look is held, the boar steers by the camera as it was when free
+## look was pressed, so the camera can swing round without turning its way.
+var view_held := false
+var held_view := Basis.IDENTITY
 
 
 func _ready() -> void:
@@ -78,12 +82,18 @@ func _physics_process(delta: float) -> void:
 		movement_input = controller_input
 
 	var camera := get_viewport().get_camera_3d()
+	if not Input.is_action_pressed("free_look"):
+		view_held = false
+	elif not view_held and camera != null:
+		held_view = camera.global_basis
+		view_held = true
 	var direction := Vector3(movement_input.x, 0.0, movement_input.y)
-	if camera != null:
-		var camera_right := camera.global_basis.x
+	if view_held or camera != null:
+		var view := held_view if view_held else camera.global_basis
+		var camera_right := view.x
 		camera_right.y = 0.0
 		camera_right = camera_right.normalized()
-		var camera_forward := -camera.global_basis.z
+		var camera_forward := -view.z
 		camera_forward.y = 0.0
 		camera_forward = camera_forward.normalized()
 		direction = camera_right * movement_input.x + camera_forward * -movement_input.y
