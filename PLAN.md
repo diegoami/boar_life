@@ -39,6 +39,7 @@ so; the exception is recorded, never improvised.
 | 1 | F-1, "We want to create an exploration game for a boar" | the F-1 block in `ROADMAP.md`, once shaped | the requests after F-1 | Claude | none (Claude mode) | shaped with F-1 | a fresh-context Claude session |
 | 2 | F-2, "I would like to add more animals in the world" | the F-2 block in `ROADMAP.md` | the requests after F-2; F-2's later slices | Claude | none (Claude mode) | shaped with F-2 | a fresh-context Claude session |
 | 3 | F-3, "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" (first slice, the sow) | the F-3 block in `ROADMAP.md` | F-3's later slices, the courtship and the piglets; the requests after F-3 | Claude | none (Claude mode) | shaped with F-3 | a fresh-context Claude session |
+| 4 | F-4, "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | the F-4 block in `ROADMAP.md` | camera collision; the requests after F-4 | Claude | none (Claude mode) | shaped with F-4 | a fresh-context Claude session |
 
 ## The owner's part
 

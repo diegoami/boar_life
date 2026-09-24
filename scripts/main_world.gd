@@ -11,6 +11,12 @@ const TRAIL_START_Z := 11.0
 const TRAIL_END_Z := -41.0
 const TRAIL_CLEARANCE := 3.0
 const CLOSING_CARD := "The wood knows you now."
+## The camera's tilt above the boar, about 3° to 70°, and its distance from the
+## boar, 3 m to 12 m.
+const PITCH_MIN := 0.052
+const PITCH_MAX := 1.22
+const ZOOM_MIN := 3.0
+const ZOOM_MAX := 12.0
 
 @onready var boar: CharacterBody3D = $Boar
 @onready var camera: Camera3D = $Camera3D
@@ -23,6 +29,11 @@ var orbit_pitch := 0.46
 var mouse_sensitivity := 0.003
 var controller_look_speed := 2.2
 var controller_deadzone := 0.16
+## One notch of the mouse wheel moves the camera 12% nearer or farther; holding
+## the D-pad up or down, it goes from nearest to farthest in about 1.5 s. The
+## camera glides to the new distance.
+var zoom_notch := 1.12
+var zoom_pad_rate := 0.9
 
 var places: Array[Place] = []
 var places_found := 0
@@ -44,18 +55,26 @@ func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				# The right button also holds free look, which the boar reads.
+				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			MOUSE_BUTTON_WHEEL_UP:
+				_zoom(1.0 / pow(zoom_notch, _wheel_notches(event)))
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_zoom(pow(zoom_notch, _wheel_notches(event)))
 	elif event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		orbit_yaw -= event.relative.x * mouse_sensitivity
-		orbit_pitch = clamp(orbit_pitch - event.relative.y * mouse_sensitivity, 0.14, 0.82)
+		_turn_view(-event.relative.x * mouse_sensitivity, -event.relative.y * mouse_sensitivity)
 
 func _process(delta: float) -> void:
 	var controller_look := _get_controller_look()
-	orbit_yaw -= controller_look.x * controller_look_speed * delta
-	orbit_pitch = clamp(orbit_pitch - controller_look.y * controller_look_speed * delta, 0.14, 0.82)
+	_turn_view(-controller_look.x * controller_look_speed * delta, -controller_look.y * controller_look_speed * delta)
+	var zoom_pad := Input.get_axis("zoom_in", "zoom_out")
+	if zoom_pad != 0.0:
+		_zoom(exp(zoom_pad * zoom_pad_rate * delta))
 
 	var horizontal_distance := cos(orbit_pitch) * camera_distance
 	var camera_offset := Vector3(
@@ -68,18 +87,28 @@ func _process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-4.0 * delta))
 	camera.look_at(look_target, Vector3.UP)
 
+## The right stick, from any pad: nothing inside the deadzone, and outside it
+## the stick's own tilt, not rescaled from the deadzone's edge. A zero deadzone
+## in get_vector passes the raw values through, capped at length 1.
 func _get_controller_look() -> Vector2:
-	var controllers := Input.get_connected_joypads()
-	if controllers.is_empty():
-		return Vector2.ZERO
-	var device_id: int = controllers[0]
-	var value := Vector2(
-		Input.get_joy_axis(device_id, JOY_AXIS_RIGHT_X),
-		Input.get_joy_axis(device_id, JOY_AXIS_RIGHT_Y)
-	)
+	var value := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0)
 	if value.length() < controller_deadzone:
 		return Vector2.ZERO
-	return value.limit_length(1.0)
+	return value
+
+## Swings the camera round the boar and tilts it, within the tilt bounds.
+func _turn_view(yaw: float, pitch: float) -> void:
+	orbit_yaw += yaw
+	orbit_pitch = clampf(orbit_pitch + pitch, PITCH_MIN, PITCH_MAX)
+
+## Moves the camera `factor` times as far from the boar, within the zoom bounds.
+func _zoom(factor: float) -> void:
+	camera_distance = clampf(camera_distance * factor, ZOOM_MIN, ZOOM_MAX)
+
+## How many notches a wheel event turned; precise touchpads report fractions,
+## and some platforms report nothing, which counts as one.
+func _wheel_notches(event: InputEventMouseButton) -> float:
+	return event.factor if event.factor > 0.0 else 1.0
 
 # --- Discovery ---------------------------------------------------------------
 
