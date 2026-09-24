@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then the courtship minigame, then the piglets |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (shaped, iteration 5), then the piglets |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -320,6 +320,95 @@
   must walk home, and also when carried off in the middle of going round
   something; and her coat must come out clearly lighter and greyer
   than his over the colours the model shows.
+
+### F-3, second slice — The courtship
+
+- **The request and the owner's words:** F-3 above. For this slice
+  (2026-09-24, quoted verbatim): "found her, but how do I catch her ?", then
+  "Do that, and that start it. Also the instructions on bottom should be
+  contestual to the mini game, telling me what to do and how, what to press
+  and so on".
+- **Player value:** the sow now only keeps away. This slice lets the boar win
+  her over by the real ritual, played as a small minigame, with the screen
+  always saying what to do next and which key does it. At the end she walks
+  with him instead of away from him.
+- **Scope:**
+  - **The courtship, in four steps** (owner decision 2 of F-3). It starts
+    when the boar walks, not runs, to within her comfort distance while she
+    is calm.
+    1. **Follow at her pace.** She walks slowly on through her home, and the
+       boar keeps within a band behind or beside her, about 2.5–6 m, for about
+       15 s in total. Too close and she moves off as before; too far and she
+       loses interest. Either way the step's progress drains; it does not
+       reset at once.
+    2. **Grunt with her.** She pauses, and her ears flick in a steady beat,
+       about every 0.8 s. The boar grunts on the beat. Four good grunts in a
+       row finish the step; three misses in a row send her back to step 1.
+    3. **Nudge her flank.** With her standing, the boar comes alongside her,
+       within about 1.5 m of her flank, and nudges.
+    4. **Rest your head on her back.** He holds the head on her back for about
+       3 s, standing still. If he has been patient, she stands still for him,
+       and they are a couple.
+    - **Rushing:** running, attacking, or charging her during any step makes
+      her trot off, and the courtship starts again from step 1.
+    - During steps 3 and 4 she lets him touch her. Outside the courtship she
+      keeps every distance rule of the first slice.
+  - **The couple:** a card, "She walks with you now.", and from then on she
+    follows the boar at a few metres and wanders near him when he stops,
+    instead of keeping away. The fox is unchanged. Without saving, the couple
+    is formed again each run.
+  - **The boar's actions:** grunt and nudge/rest are new actions on keys that
+    nothing else uses (proposed: keyboard `E` grunt, `F` nudge and hold to
+    rest; pad `B` grunt, `Y` nudge and hold to rest, with `Y`'s debug hit
+    reaction left on the keyboard's `6`). They show on the boar as small head
+    movements (a dip for a grunt, a push for a nudge, a raised head for the
+    rest), made procedurally or from existing clips, **never the attack
+    clips**, which frighten her.
+  - **Contextual instructions** (the owner's words above). The panel at the
+    bottom of the screen says what to do now, how, and what to press:
+    - exploring: moving, the camera, free look and zoom;
+    - the sow in sight and not yet courted: walk, don't run, and get close;
+    - each courtship step: what to do, the key on keyboard and pad, and
+      progress (the follow bar, the grunt beat with hits and misses);
+    - after a rush: why she left, and that the courtship starts again;
+    - the couple: that she walks with him now.
+    - The animation debug keys move off the panel to a list shown while `F1`
+      is held.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, plays the courtship through real input and checks that:
+    - each step completes as described, and the four together make the
+      couple, with the card;
+    - each step's failure works: following too close or too far drains the
+      progress; three missed grunts send her back to step 1; running or
+      attacking in any step makes her trot off and restarts it;
+    - a courtship cannot be finished by holding keys, mashing them, or
+      standing still: grunts off the beat miss, and a nudge or rest out of
+      reach does nothing;
+    - the instruction panel names the right step and keys at every stage,
+      and switches back to exploring when the sow is out of sight;
+    - after the bond she follows the boar: while he walks about the wood for
+      a minute she stays within a few metres of him, never blocks him, and
+      never leaves the wood;
+    - outside the courtship every first-slice check still holds: the sow, fox,
+      camera and discovery tests pass;
+  - the frames gate shows each step with its instructions, and the card;
+  - the owner plays it and can court her by following the instructions alone.
+- **Out of scope:** the piglets (F-3's third slice), sounds (the grunt is
+  shown, not heard), saving the couple, a rival male, the sow reacting to the
+  fox, and a pause or options menu.
+- **Owner decisions** (2026-09-24):
+  1. **Owner decision:** the instruction panel at the bottom is contextual to
+     what the player is doing, above all the courtship steps: what to do, how,
+     and what to press. Recommended default: that, with the debug keys moved
+     to a held `F1` list. Reason: the owner asked for it, and a minigame
+     nobody can read is not played.
+  2. **Owner decision:** build this slice now ("Do that, and that start it").
+- **Invented under artistic license** (reversible): the slice's name; the four
+  steps' numbers (the 2.5–6 m follow band and 15 s, the 0.8 s beat, four
+  grunts and three misses, 1.5 m for the nudge, 3 s for the rest); the keys;
+  the head movements; the panel's wording.
 
 ### F-4 — Look around
 
