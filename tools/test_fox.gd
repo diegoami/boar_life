@@ -1,7 +1,8 @@
 extends SceneTree
-## Checks the fox in the wood: where it starts, what it does while calm, that
-## places never see it, that it keeps its distance when the boar walks and runs
-## straight at it, that it settles again, and that it never reaches the bank.
+## Checks the fox in the wood: where it starts, what it does while calm, where
+## its calm walks lead, that places never see it, that it keeps its distance
+## when the boar walks and runs straight at it, that it settles again, and that
+## it never reaches the bank.
 ##
 ##   godot --headless --path . --fixed-fps 60 --script res://tools/test_fox.gd
 ##
@@ -14,9 +15,16 @@ const SEED := 2409
 ## about 0.5 m, so 3 m leaves more than a boar's length between them.
 const DISTANCE_FLOOR := 3.0
 const WOOD_RADIUS := 47.0
-## The bank's inner foot is at about 50.4 m; a fox that stays inside this never
-## touches it.
-const BANK_CLEAR := 50.0
+## The fox may react or bolt this much later than its settings say: the boar
+## closes up to 0.07 m a frame.
+const REACTION_SLACK := 0.5
+## Where the scattered trees stop; the bank's inner foot is at about 50.4 m.
+## Steering away from the bank, the fox gets no farther than about 45.5 m.
+const BANK_CLEAR := WOOD_RADIUS
+## Calm walks picked from beside each place and from near the bank.
+const WALK_SAMPLES := 40
+## A calm walk ends at least 2 m inside where the trees stop.
+const CALM_REACH := WOOD_RADIUS - 2.0
 ## The ground is flat at 0 inside the wood; only the bank rises.
 const GROUND_HIGH := 0.5
 const GROUND_LOW := -0.2
@@ -49,6 +57,8 @@ var sidestep_sign := 1.0
 var min_distance := INF
 var galloped := false
 var turned_wary := false
+var wary_at := INF
+var galloped_at := INF
 var max_radius := 0.0
 var max_height := -INF
 var min_height := INF
@@ -75,6 +85,7 @@ func _run() -> void:
 	_check_spawn(places)
 	await _calm()
 	await _places_never_see_it(places)
+	await _calm_walks(places)
 	await _chase(fox.global_position, false, "walking from where it grazed")
 	for chase in CHASES:
 		var start: Vector3 = chase[0]
@@ -132,6 +143,48 @@ func _places_never_see_it(places: Array[Node]) -> void:
 		"the fox in every place finds none (counter '%s', %d found)" % [counter.text, found.size()])
 
 
+## Stands the fox beside each place and near the bank on four sides, and has
+## it choose calm walks there: none may end in or cross a place, or lead
+## towards the bank.
+func _calm_walks(places: Array[Node]) -> void:
+	var starts: Array[Vector3] = []
+	for place: Place in places:
+		var inward := -_flat(place.global_position).normalized()
+		starts.append(place.global_position + inward * (place.clear_radius + 1.0))
+	for index in range(4):
+		var bearing := TAU * float(index) / 4.0 + 0.3
+		starts.append(Vector3(cos(bearing), 0.0, sin(bearing)) * 42.0)
+	var walks := 0
+	var strays: Array[String] = []
+	for start in starts:
+		_teleport_fox(start)
+		await _physics_frames(2)
+		var from := fox.global_position
+		for sample in range(WALK_SAMPLES):
+			if not fox._start_walk():
+				continue
+			walks += 1
+			var stray := _stray_walk(from, fox.target, places)
+			if stray != "" and strays.size() < 3:
+				strays.append(stray)
+	fox._start_stationary(&"Idle")
+	_check(walks > WALK_SAMPLES * starts.size() / 2 and strays.is_empty(),
+		"the calm fox's walks stay out of the places and off the bank (%d walks from %d spots%s)"
+			% [walks, starts.size(), "; " + "; ".join(strays) if not strays.is_empty() else ""])
+
+
+func _stray_walk(from: Vector3, to: Vector3, places: Array[Node]) -> String:
+	if _flat(to).length() > CALM_REACH:
+		return "(%.1f, %.1f) is %.1f m from the centre" % [to.x, to.z, _flat(to).length()]
+	for place: Place in places:
+		var area_radius: float = place.get_node("CollisionShape3D").shape.radius
+		var centre := _flat(place.global_position)
+		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to))
+		if closest.distance_to(centre) < area_radius:
+			return "(%.1f, %.1f) to (%.1f, %.1f) goes through %s" % [from.x, from.z, to.x, to.z, place.place_name]
+	return ""
+
+
 ## The boar goes straight at the fox, re-aimed every physics frame, then stops.
 func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	_teleport_fox(fox_start)
@@ -147,6 +200,8 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	min_distance = INF
 	galloped = false
 	turned_wary = false
+	wary_at = INF
+	galloped_at = INF
 	chasing = true
 	Input.action_press("move_forward")
 	for frame in range(CHASE_FRAMES):
@@ -156,10 +211,15 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	Input.action_release("move_forward")
 	chasing = false
 	boar._set_locomotion(&"Idle")
-	_check(turned_wary, "%s, the fox moves off from the boar" % label)
+	_check(wary_at >= fox.comfort_distance - REACTION_SLACK,
+		"%s, the fox moves off when the boar comes within its comfort distance of %.1f m (at %.1f m)"
+			% [label, fox.comfort_distance, wary_at])
 	_check(min_distance >= DISTANCE_FLOOR, "%s, the boar never gets within %.1f m of the fox (closest %.1f m)" % [label, DISTANCE_FLOOR, min_distance])
-	if running:
-		_check(galloped, "%s, the fox gallops away" % label)
+	# A running boar is quick, so the fox bolts as soon as it moves off; a
+	# walking boar gains on the walking fox until it is within bolt distance.
+	var bolt_at: float = fox.comfort_distance if running else fox.bolt_distance
+	_check(galloped_at >= bolt_at - REACTION_SLACK,
+		"%s, the fox gallops away by %.1f m (at %.1f m)" % [label, bolt_at, galloped_at])
 
 	var settled_at := -1
 	for frame in range(SETTLE_FRAMES):
@@ -191,6 +251,11 @@ func _watch() -> void:
 	if not chasing:
 		return
 	min_distance = minf(min_distance, _flat(fox.global_position - boar.global_position).length())
+	var distance := _flat(fox.global_position - boar.global_position).length()
+	if fox.galloping and not galloped:
+		galloped_at = distance
+	if fox.state == Fox.State.WARY and not turned_wary:
+		wary_at = distance
 	galloped = galloped or fox.galloping
 	turned_wary = turned_wary or fox.state == Fox.State.WARY
 	var way := fox.global_position - boar.global_position
@@ -277,22 +342,23 @@ func _shot_of_fox(shot_name: String) -> void:
 	world.set_process(true)
 
 
-## The fox held still beside the boar in the clearing, both facing the camera.
+## The fox held still in front of the boar in the clearing, both side-on to the
+## camera and at the same depth, so their lengths compare truly.
 func _shot_beside_boar() -> void:
 	if not _taking_shots():
 		return
 	fox.set_physics_process(false)
 	boar.global_position = Vector3(0.0, 0.03, 2.0)
-	boar.rotation.y = 0.0
+	boar.rotation.y = PI * 0.5
 	await _physics_frames(10)
-	fox.global_position = Vector3(1.8, 0.0, 1.6)
-	fox.rotation.y = 0.0
+	fox.global_position = Vector3(-2.2, 0.0, 2.0)
+	fox.rotation.y = PI * 0.5
 	fox.animation_player.speed_scale = 1.0
 	fox.animation_player.play(&"Idle")
-	world.orbit_pitch = 0.22
-	world.camera_distance = 5.0
+	world.orbit_pitch = 0.12
+	world.camera_distance = 5.5
 	for frame in range(45):
-		_aim_camera(Vector3(-0.5, 0.0, 1.0))
+		_aim_camera(Vector3(0.0, 0.0, -1.0))
 		await process_frame
 	await _shot("fox_beside_boar")
 	fox.set_physics_process(true)

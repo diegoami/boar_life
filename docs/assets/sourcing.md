@@ -88,7 +88,9 @@ checked 2026-09-24. It is not legal advice, and it is not an owner decision.
 - **Commission or make one**, later, if the game needs an animal nobody sells.
   Rigging a quadruped is the hard part.
 
-**Owner decisions needed** before the animals request is shaped:
+**Owner decisions**, answered by the owner on 2026-09-24 when the animals
+request was shaped (see F-2 in [`ROADMAP.md`](../../ROADMAP.md)): low-poly,
+free assets only, and the repository stays private. The questions were:
 
 - the art direction: stylised low-poly (fits what exists, most CC0) or
   realistic (mostly paid, heavier);

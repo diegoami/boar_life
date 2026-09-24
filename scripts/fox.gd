@@ -14,6 +14,9 @@ enum State { CALM, WARY }
 @export var settle_distance := 13.0
 @export var walk_speed := 0.8
 @export var gallop_speed := 5.6
+## A boar moving faster than this is running: faster than its walk (2.2 m/s),
+## slower than its run (4.4 m/s).
+@export var quick_boar_speed := 3.0
 @export var turn_speed := 8.0
 ## Calm spots stay this far from the wood's centre, inside the trees.
 @export var roam_radius := 43.0
@@ -27,12 +30,11 @@ enum State { CALM, WARY }
 ## How fast the feet travel along the ground in the pack's clips at a playback
 ## speed of 1, in model units per second, measured from the IK foot targets in
 ## Fox.gltf. The fox moves faster than its clips, so they play faster, up to
-## MAX_PLAYBACK; past that the feet slide a little.
+## MAX_PLAYBACK; past that the feet slide. At a 5.6 m/s gallop they travel
+## about 3.0 m/s, so nearly half the motion is slide.
 const WALK_FOOT_SPEED := 2.3
 const GALLOP_FOOT_SPEED := 7.1
 const MAX_PLAYBACK := 2.5
-## Faster than the boar's walk (2.2 m/s), slower than its run (4.4 m/s).
-const BOAR_QUICK := 3.0
 const CALM_ANIMATIONS: Array[StringName] = [&"Idle", &"Idle_2_HeadLow", &"Eating", &"Walk"]
 const LOOPING_ANIMATIONS: Array[StringName] = [&"Idle", &"Idle_2_HeadLow", &"Eating", &"Walk", &"Gallop"]
 const STEER_DIRECTIONS := 16
@@ -92,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO
 	var speed := 0.0
 	if state == State.WARY:
-		if boar_distance < bolt_distance or boar_speed > BOAR_QUICK:
+		if boar_distance < bolt_distance or boar_speed > quick_boar_speed:
 			galloping = true
 		steer_time -= delta
 		if steer_time <= 0.0 or steer == Vector3.ZERO:
@@ -160,7 +162,7 @@ func _start_walk() -> bool:
 		var angle := rng.randf_range(0.0, TAU)
 		var spot := global_position + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(4.0, 12.0)
 		spot.y = 0.0
-		if not _is_open_ground(spot):
+		if _flat(spot).length() > roam_radius or _crosses_place(global_position, spot):
 			continue
 		if boar != null and _flat(spot - boar.global_position).length() < comfort_distance + 3.0:
 			continue
@@ -175,14 +177,15 @@ func _start_walk() -> bool:
 	return false
 
 
-## True inside the fox's roaming ground and outside every place.
-func _is_open_ground(spot: Vector3) -> bool:
-	if _flat(spot).length() > roam_radius:
-		return false
+## True if the straight way from one spot to another passes through a place
+## or ends in one.
+func _crosses_place(from: Vector3, to: Vector3) -> bool:
 	for place in places:
-		if _flat(place.global_position - spot).length() < place.clear_radius:
-			return false
-	return true
+		var centre := _flat(place.global_position)
+		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to))
+		if closest.distance_to(centre) < place.clear_radius:
+			return true
+	return false
 
 
 # --- Wary ----------------------------------------------------------------------
