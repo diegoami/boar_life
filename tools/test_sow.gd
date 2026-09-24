@@ -44,12 +44,32 @@ const CHASE_COVERED := 0.7
 const ATTACK_FROM := 7.0
 ## Once the boar has stopped, she is calm again within this.
 const SETTLE_FRAMES := 480
-const RETURN_FRAMES := 9000
+## Where a chase can leave her far from home: east of the clearing, and the
+## spots where the first build left her stranded (review 007, round 01),
+## behind Beech Hollow, the Stone Circle and the Old Oak from the Wallow, and
+## pressed against a trunk on the homeward side.
+const HOMECOMINGS: Array[Vector3] = [
+	Vector3(30.0, 0.0, -5.0), Vector3(-20.0, 0.0, -38.0), Vector3(34.0, 0.0, -20.0),
+	Vector3(28.0, 0.0, 28.0), Vector3(28.4, 0.0, 33.7), Vector3(33.7, 0.0, 28.4),
+	Vector3(28.8, 0.0, -3.4), Vector3(-13.9, 0.0, -14.7),
+]
+## She is home from each within this: about twice the time a 70 m walk takes
+## at her pace with her stops.
+const HOME_WITHIN := 180 * 60
+## Going round something on the way home, a calm walk ends at most this much
+## farther from home than where she stands.
+const DETOUR_SLACK := 6.0
+## Her coat against his: at least this much lighter, and at most this share
+## of his colour, on average over the colours his model shows.
+const COAT_LIGHTER := 1.2
+const COAT_GREYER := 0.6
 ## A boar still coming towards her at this speed or more has not stopped
 ## following her: half its walk. Her own threshold may be lower, never higher.
 const COMING_ON := 1.0
 ## CORNER is a walking chase that drives her into the bank where the trees
-## leave her no room, so that she must run.
+## leave her no room, so that she must run. Both starts cornered her in all
+## five runs with the start moved 0.5 m each way; the first choice, (0, 43),
+## cornered her in only half of twelve seeds (review 007, round 01).
 enum Mode { WALK, RUN, ATTACK, CORNER }
 const MODE_WORDS := ["walking", "running", "walking and attacking", "walking her into the bank"]
 ## Each chase after the first: where she starts, the way from her to the boar,
@@ -57,7 +77,8 @@ const MODE_WORDS := ["walking", "running", "walking and attacking", "walking her
 const CHASES := [
 	[Vector3(-28.0, 0.0, 10.0), Vector3(-1.0, 0.0, 0.2), Mode.WALK],
 	[Vector3(-40.0, 0.0, 8.0), Vector3(1.0, 0.0, 0.1), Mode.WALK],
-	[Vector3(0.0, 0.0, 43.0), Vector3(0.0, 0.0, -1.0), Mode.CORNER],
+	[Vector3(-42.5, 0.0, 11.4), Vector3(0.966, 0.0, -0.259), Mode.CORNER],
+	[Vector3(31.1, 0.0, -31.1), Vector3(-0.707, 0.0, 0.707), Mode.CORNER],
 	[Vector3(-28.0, 0.0, 6.0), Vector3(0.0, 0.0, -1.0), Mode.RUN],
 	[Vector3(-28.0, 0.0, 10.0), Vector3(1.0, 0.0, 1.0), Mode.RUN],
 	[Vector3(-37.0, 0.0, 21.0), Vector3(1.0, 0.0, -0.3), Mode.RUN],
@@ -194,6 +215,50 @@ func _check_spawn(places: Array[Node]) -> void:
 	var boar_mesh := boar_visual.find_child("Mesh", true, false) as MeshInstance3D
 	_check(sow.coat != null and mesh.get_active_material(0) == sow.coat and boar_mesh.get_active_material(0) != sow.coat,
 		"the sow wears her own coat and the boar keeps his (the boar's is '%s')" % boar_mesh.get_active_material(0).resource_name)
+	_check_coat(mesh)
+
+
+## Her coat against his, colour by colour: the boar's texture at each of the
+## model's UVs, as his material shows it and as her coat's shader turns it. She
+## must come out clearly lighter and greyer. The check models the shader's
+## ALBEDO line, so it first finds that line in the shader's code.
+func _check_coat(mesh: MeshInstance3D) -> void:
+	var coat := sow.coat as ShaderMaterial
+	if coat == null or coat.shader == null:
+		_check(false, "her coat is a shader material (it is %s)" % sow.coat)
+		return
+	var modelled := coat.shader.code.contains("ALBEDO = clamp(mix(colour, vec3(luma), greyness) * lightness * tint, 0.0, 1.0);")
+	var texture: Texture2D = coat.get_shader_parameter(&"coat")
+	var greyness: float = coat.get_shader_parameter(&"greyness")
+	var lightness: float = coat.get_shader_parameter(&"lightness")
+	var tint_value: Vector3 = coat.get_shader_parameter(&"tint")
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var weights := Vector3(0.2126, 0.7152, 0.0722)
+	var his := Vector2.ZERO
+	var hers := Vector2.ZERO
+	var count := 0
+	var uvs: PackedVector2Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	for uv in uvs:
+		var texel := Vector2i(posmod(int(uv.x * image.get_width()), image.get_width()), posmod(int(uv.y * image.get_height()), image.get_height()))
+		var pixel := image.get_pixelv(texel).srgb_to_linear()
+		var colour := Vector3(pixel.r, pixel.g, pixel.b)
+		var luma := colour.dot(weights)
+		var turned := (colour.lerp(Vector3.ONE * luma, greyness) * lightness * tint_value).clamp(Vector3.ZERO, Vector3.ONE)
+		his += Vector2(luma, _saturation(colour))
+		hers += Vector2(turned.dot(weights), _saturation(turned))
+		count += 1
+	his /= count
+	hers /= count
+	_check(modelled and hers.x >= his.x * COAT_LIGHTER and hers.y <= his.y * COAT_GREYER,
+		"her coat is clearly lighter and greyer than his, over the %d colours the model shows: luminance %.3f against %.3f (at least ×%.2f), saturation %.2f against %.2f (at most ×%.2f)%s"
+			% [count, hers.x, his.x, COAT_LIGHTER, hers.y, his.y, COAT_GREYER, "" if modelled else "; the shader is not the one this check models"])
+
+
+func _saturation(colour: Vector3) -> float:
+	var most := maxf(colour.x, maxf(colour.y, colour.z))
+	return (most - minf(colour.x, minf(colour.y, colour.z))) / most if most > 0.0 else 0.0
 
 
 ## The boar stands still in the clearing, 30 m off; she goes about her business.
@@ -249,9 +314,13 @@ func _places_never_see_her(places: Array[Node]) -> void:
 ## Stands her at spots about the Wallow and far from it, and in the middle of
 ## every other place, and has her choose calm walks there. Every spot must give
 ## her somewhere to walk; at home every walk ends within her home range, away
-## from it every walk leads her nearer home; none ends outside the wood, or in
-## or across another place's area (from inside one, it ends outside it). With
-## the boar standing near, none takes her within her comfort distance of it.
+## from it no walk ends more than DETOUR_SLACK farther from home, and where
+## the way home is open, as from the spots 22–34 m off, three in four lead her
+## nearer (the rest go round what stands in a narrow way); from the spots in
+## HOMECOMINGS, where a place or a trunk stands across the way home, walks are
+## found all the same; none ends outside the wood, or in or across
+## another place's area (from inside one, it ends outside it). With the boar
+## standing near, none takes her within her comfort distance of it.
 func _calm_walks(places: Array[Node]) -> void:
 	var at_home: Array[Vector3] = [home.global_position]
 	for index in range(8):
@@ -267,15 +336,24 @@ func _calm_walks(places: Array[Node]) -> void:
 	for place: Place in places:
 		if place != home:
 			away.append(place.global_position)
+	# The boar out of the wood; walks beside a boar standing near come after.
+	var boar_was := boar.global_position
+	boar.global_position = Vector3(0.0, 0.05, 2.0) - _flat(home.global_position).normalized() * 400.0 + Vector3.DOWN * 50.0
+	boar.velocity = Vector3.ZERO
 	var walks := 0
 	var faults: Array[String] = []
-	for start in at_home + away:
+	for start in at_home + away + HOMECOMINGS.slice(1):
 		var starts_home := at_home.has(start)
+		var stranded := HOMECOMINGS.has(start)
 		_teleport_sow(start)
 		await _physics_frames(2)
 		var from := _flat(sow.global_position)
 		var from_here := 0
+		var homeward := 0
 		for sample in range(WALK_SAMPLES):
+			# Where a way home is open, each sample starts with no detour under way.
+			if not stranded:
+				sow.set(&"detour_side", 0.0)
 			if not sow._start_walk():
 				continue
 			from_here += 1
@@ -283,16 +361,21 @@ func _calm_walks(places: Array[Node]) -> void:
 			var fault := _stray_walk(from, to, places)
 			if fault == "" and starts_home and to.distance_to(_flat(home.global_position)) > HOME_RANGE:
 				fault = "(%.1f, %.1f) is %.1f m from the Wallow" % [to.x, to.z, to.distance_to(_flat(home.global_position))]
-			if fault == "" and not starts_home and to.distance_to(_flat(home.global_position)) >= from.distance_to(_flat(home.global_position)):
-				fault = "(%.1f, %.1f) to (%.1f, %.1f) leads away from home" % [from.x, from.z, to.x, to.z]
+			var nearer := from.distance_to(_flat(home.global_position)) - to.distance_to(_flat(home.global_position))
+			if nearer > 0.0:
+				homeward += 1
+			if fault == "" and not starts_home and nearer < -DETOUR_SLACK:
+				fault = "(%.1f, %.1f) to (%.1f, %.1f) goes %.1f m farther from home" % [from.x, from.z, to.x, to.z, -nearer]
 			if fault != "" and faults.size() < 4:
 				faults.append(fault)
 		walks += from_here
 		if from_here < WALK_SAMPLES / 4:
 			faults.append("%d walks from (%.1f, %.1f)" % [from_here, from.x, from.z])
+		elif not starts_home and not stranded and homeward < from_here * 3 / 4:
+			faults.append("only %d of %d walks from (%.1f, %.1f) lead nearer home" % [homeward, from_here, from.x, from.z])
 	# With the boar standing just outside her comfort distance, on four sides:
 	# walks away are found, and none takes her within that distance of it.
-	var boar_start := boar.global_position
+	var boar_start := boar_was
 	for index in range(4):
 		var bearing := TAU * float(index) / 4.0 + 0.2
 		_teleport_sow(home.global_position)
@@ -316,8 +399,8 @@ func _calm_walks(places: Array[Node]) -> void:
 	boar.velocity = Vector3.ZERO
 	sow._start_stationary(&"Idle")
 	_check(faults.is_empty(),
-		"the calm sow finds walks everywhere, within %.0f m of the Wallow at home and homeward away from it, in the wood, out of the other places and clear of a boar standing near (%d walks from %d spots%s)"
-			% [HOME_RANGE, walks, at_home.size() + away.size() + 4, "; " + "; ".join(faults) if not faults.is_empty() else ""])
+		"the calm sow finds walks everywhere, within %.0f m of the Wallow at home, homeward away from it or round what stands in the way, in the wood, out of the other places and clear of a boar standing near (%d walks from %d spots%s)"
+			% [HOME_RANGE, walks, at_home.size() + away.size() + HOMECOMINGS.size() - 1 + 4, "; " + "; ".join(faults) if not faults.is_empty() else ""])
 
 
 ## Why a walk strays, or "" if it does not. A walk that starts inside a place
@@ -343,6 +426,9 @@ func _stray_walk(from: Vector3, to: Vector3, places: Array[Node]) -> String:
 ## stops.
 func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String) -> void:
 	_teleport_sow(sow_start)
+	# She grazes where she stands until the boar comes, so that where each chase
+	# begins does not hang on how long her first idle happens to last.
+	sow.activity_time_left = 30.0
 	boar.global_position = sow.global_position + _flat(towards_boar).normalized() * CHASE_START + Vector3.UP * 0.05
 	boar.velocity = Vector3.ZERO
 	await _physics_frames(4)
@@ -464,21 +550,28 @@ func _standing_attack(distance: float, attack: StringName, runs: bool) -> void:
 				% [label, sow.alarm_distance, "reacted after %d frame(s)" % reacted_at if reacted_at >= 0 else "calm"])
 
 
-## Chased far from the Wallow, with the boar out of the way, she walks home.
+## Left far from the Wallow, with the boar out of the way, she walks home from
+## every spot in HOMECOMINGS within HOME_WITHIN.
 func _goes_home() -> void:
-	var start := Vector3(30.0, 0.0, -5.0)
-	_teleport_sow(start)
-	boar.global_position = Vector3(10.0, 0.05, 40.0)
-	boar.velocity = Vector3.ZERO
-	var home_at := -1
-	for frame in range(RETURN_FRAMES):
-		await physics_frame
-		if _flat(sow.global_position - home.global_position).length() <= HOME_RANGE:
-			home_at = frame
-			break
-	_check(home_at >= 0, "left at (%d, %d), %.0f m from the Wallow, she walks back within %.0f m of it (%s)"
-		% [start.x, start.z, _flat(start - home.global_position).length(), HOME_RANGE,
-			"in %.0f s" % (home_at / 60.0) if home_at >= 0 else "not in %d s; at (%.1f, %.1f)" % [RETURN_FRAMES / 60, sow.global_position.x, sow.global_position.z]])
+	var late: Array[String] = []
+	var slowest := 0.0
+	for start: Vector3 in HOMECOMINGS:
+		_teleport_sow(start)
+		boar.global_position = Vector3(0.0, 0.05, 2.0) - _flat(home.global_position).normalized() * 400.0 + Vector3.DOWN * 50.0
+		boar.velocity = Vector3.ZERO
+		var home_at := -1
+		for frame in range(HOME_WITHIN):
+			await physics_frame
+			if _flat(sow.global_position - home.global_position).length() <= HOME_RANGE:
+				home_at = frame
+				break
+		if home_at < 0:
+			late.append("from (%.1f, %.1f) not in %d s, at (%.1f, %.1f)"
+				% [start.x, start.z, HOME_WITHIN / 60, sow.global_position.x, sow.global_position.z])
+		else:
+			slowest = maxf(slowest, home_at / 60.0)
+	_check(late.is_empty(), "left at %d spots 29–69 m from the Wallow, behind places and against trunks, she walks back within %.0f m of it (%s)"
+		% [HOMECOMINGS.size(), HOME_RANGE, "slowest %.0f s" % slowest if late.is_empty() else "; ".join(late)])
 
 
 ## Runs before every physics frame: steers the chasing boar and keeps the
@@ -590,6 +683,7 @@ func _teleport_sow(spot: Vector3) -> void:
 	sow.state = Sow.State.CALM
 	sow.running = false
 	sow.steer = Vector3.ZERO
+	sow.set(&"detour_side", 0.0)
 	sow._start_stationary(&"Idle")
 	last_state = Sow.State.CALM
 	recent.clear()

@@ -39,12 +39,13 @@ var rng := RandomNumberGenerator.new()
 ## The places its walks and its steering keep out of.
 var places: Array[Place] = []
 ## The sphere swept ahead to see whether the body fits through a gap; each
-## animal sets its radius, and the height of its middle.
+## animal sets its radius, and the height of its middle, in its _ready.
 var body_probe := SphereShape3D.new()
-var probe_height := 0.3
+var probe_height := 0.0
 ## How much the steering shuns a way the body cannot travel far: a fully
 ## blocked way loses this much against the best way away, which scores 1.
-var blocked_weight := 1.5
+## Each animal sets its own in its _ready.
+var blocked_weight := 0.0
 
 
 func _ready() -> void:

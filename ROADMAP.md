@@ -289,7 +289,10 @@
     the scene;
   - **her home:** she starts on the Wallow's mud; her calm walks, 3–10 m
     long at 1.2 m/s, stay within 15 m of its middle, and away from it they
-    lead her back;
+    lead her back; where a place or a trunk stands across the way home, she
+    goes round it in 3–8 m steps turned 0.7–2.4 rad to one side, keeping to
+    that side until she is 3 m nearer home and never going more than 6 m
+    farther (review 007, round 01);
   - **her wariness:** she walks off at 2.4 m/s, a little faster than the
     boar's 2.2 m/s walk, when it comes within 5 m (the fox moves off at
     8 m); she runs at 5.2 m/s, faster than its 4.4 m/s run, when it comes
@@ -302,17 +305,20 @@
     size and capped at 1.6: 0.64 for her calm walk, 1.28 walking off, 1.39
     running.
 - **Done-when, extended in building** (the reason recorded, nothing
-  weakened): the boar comes at her in nine chases from different sides of
+  weakened): the boar comes at her in ten chases from different sides of
   the Wallow and near the bank, walking, running, and walking while
-  attacking, one of them walking her into the bank until she must run, each checking that the chase happened (the boar covers 70% of
-  the way it could) and that she reacts at her own settings within 0.5 m
-  either way, so a still boar, a stalled chase or a sow that reacts late or
-  early fails, as F-2's review taught; the boar also attacks standing 6 and
-  8 m from her, where she must run, and 10 and 11 m, where she must not, so
-  "near" is measured on both sides; every settle must come with the boar
-  beyond her settle distance and no longer coming on; her calm walks are
-  sampled at home, away from it, in every other place and beside a boar
-  standing near; and left 60 m away, she must walk home.
+  attacking, two of them walking her into the bank until she must run, each
+  checking that the chase happened (the boar covers 70% of the way it could)
+  and that she reacts at her own settings within 0.5 m either way, so a
+  still boar, a stalled chase or a sow that reacts late or early fails, as
+  F-2's review taught; the boar also attacks standing 6 and 8 m from her,
+  where she must run, and 10 and 11 m, where she must not, so "near" is
+  measured on both sides; every settle must come with the boar beyond her
+  settle distance and no longer coming on; her calm walks are sampled at
+  home, away from it, in every other place and beside a boar standing near;
+  left at eight spots far from home, behind places and against trunks, she
+  must walk home; and her coat must come out clearly lighter and greyer
+  than his over the colours the model shows.
 
 ### F-4 — Look around
 

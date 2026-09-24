@@ -59,10 +59,19 @@ const PROBE_HEIGHT := 0.62
 ## of trunks by the bank, she turns out of it past the boar rather than press
 ## on into the trees.
 const BLOCKED_WEIGHT := 3.0
+## Going round something on the way home: she keeps to one side until she is
+## this much nearer home than where she began, and goes no more than
+## DETOUR_REACH farther.
+const DETOUR_PROGRESS := 3.0
+const DETOUR_REACH := 6.0
 
 var running := false
 ## How long the boar has kept its distance while she is wary.
 var kept_distance_for := 0.0
+## While she goes round something on the way home: the side she keeps to (1 or
+## -1; 0 when she is not), and how far from home she was when she began.
+var detour_side := 0.0
+var detour_from := 0.0
 
 
 func _ready() -> void:
@@ -143,12 +152,18 @@ func _at_home() -> bool:
 
 ## Picks a spot with nothing in the way: at home, a few metres off and still
 ## within her home range; away from it, one that brings her at least 3 m
-## nearer. Either way it stays inside the wood, out of the other places and
-## away from the boar. False if none is found, and she stays put this time.
+## nearer. When a place or a trunk stands across every way home, she goes
+## round it instead (_start_detour). Either way the spot stays inside the
+## wood, out of the other places and away from the boar. False if none is
+## found, and she stays put this time.
 func _start_walk() -> bool:
 	var centre := _flat(home.global_position) if home != null else _flat(global_position)
 	var from := _flat(global_position)
 	var from_home := from.distance_to(centre)
+	if _at_home():
+		detour_side = 0.0
+	elif detour_side != 0.0 and from_home < detour_from - DETOUR_PROGRESS:
+		detour_side = 0.0
 	for any_way_out in [false, true]:
 		for attempt in range(12):
 			var spot: Vector3
@@ -162,15 +177,45 @@ func _start_walk() -> bool:
 				spot = from + way * rng.randf_range(5.0, 12.0)
 				if spot.distance_to(centre) > from_home - 3.0:
 					continue
-			if spot.length() > roam_radius or _crosses_place(from, spot, any_way_out):
-				continue
-			if boar != null and _nears_boar(from, spot):
-				continue
-			if _blocked(spot - from):
-				continue
-			_walk_to(spot, calm_walk_speed)
-			return true
+			if _open_way(from, spot, any_way_out):
+				_walk_to(spot, calm_walk_speed)
+				return true
+	return not _at_home() and _start_detour(from, centre, from_home)
+
+
+## Away from home with no way home open: a short step to one side of the way
+## home, turned 0.7–2.4 rad from it, as when walking round a place's clear
+## ground or stepping back from a trunk. She keeps to one side until she is
+## DETOUR_PROGRESS nearer home than where the detour began, so she goes round
+## rather than back and forth, and never goes more than DETOUR_REACH farther
+## than that. If that side is shut too, she tries the other.
+func _start_detour(from: Vector3, centre: Vector3, from_home: float) -> bool:
+	if detour_side == 0.0:
+		detour_side = 1.0 if rng.randf() < 0.5 else -1.0
+		detour_from = from_home
+	var home_way := (centre - from).normalized()
+	for side in range(2):
+		for any_way_out in [false, true]:
+			for attempt in range(16):
+				var way := home_way.rotated(Vector3.UP, detour_side * rng.randf_range(0.7, 2.4))
+				var spot := from + way * rng.randf_range(3.0, 8.0)
+				if spot.distance_to(centre) > detour_from + DETOUR_REACH:
+					continue
+				if _open_way(from, spot, any_way_out):
+					_walk_to(spot, calm_walk_speed)
+					return true
+		detour_side = -detour_side
 	return false
+
+
+## True if she can walk straight from one spot to the other: inside the wood,
+## out of the other places, away from the boar, and with nothing in the way.
+func _open_way(from: Vector3, spot: Vector3, any_way_out: bool) -> bool:
+	if spot.length() > roam_radius or _crosses_place(from, spot, any_way_out):
+		return false
+	if boar != null and _nears_boar(from, spot):
+		return false
+	return not _blocked(spot - from)
 
 
 ## True if a walk ends within 3 m beyond her comfort distance of the boar, or

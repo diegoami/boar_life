@@ -26,8 +26,12 @@ const GALLOP_FOOT_SPEED := 7.1
 const MAX_PLAYBACK := 2.5
 const CALM_ANIMATIONS: Array[StringName] = [&"Idle", &"Idle_2_HeadLow", &"Eating", &"Walk"]
 const LOOPING_ANIMATIONS: Array[StringName] = [&"Idle", &"Idle_2_HeadLow", &"Eating", &"Walk", &"Gallop"]
-## The sphere swept ahead to see whether the fox's body fits through a gap.
+## The sphere swept ahead to see whether the fox's body fits through a gap,
+## and the height of its middle.
 const BODY_RADIUS := 0.2
+const PROBE_HEIGHT := 0.3
+## How strongly its steering turns from a way it cannot travel far.
+const BLOCKED_WEIGHT := 1.5
 
 var galloping := false
 
@@ -36,6 +40,8 @@ func _ready() -> void:
 	visual = $FoxVisual
 	animation_player = $FoxVisual/AnimationPlayer
 	body_probe.radius = BODY_RADIUS
+	probe_height = PROBE_HEIGHT
+	blocked_weight = BLOCKED_WEIGHT
 	super()
 	for animation_name in LOOPING_ANIMATIONS:
 		animation_player.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
