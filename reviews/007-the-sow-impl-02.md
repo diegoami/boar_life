@@ -294,3 +294,34 @@ Recommended default: adopt it.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+F-3's first slice, "The sow at the Wallow", landed on `main` as `585ddd1`
+(merge of pull request #7 at `db48176`), merged by the owner's instruction
+("merge it when the review is clean"), 2026-09-24. Tagged `f3-the-sow`, at
+the commit that adds this note, so the landed state can be returned to.
+
+| done-when item | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames, the discovery, fox, camera and sow tests without errors (2 warning line(s))`, the two lines being Jolt's intermittent job-system warning; `smoke` passed on `db48176`: actions run 36047557127 |
+| a new headless test, made to fail first, added to the gate and the gates table | `tools/test_sow.gd`, 69 checks, run by `tools/gates.sh`; the `sow` row in `CLAUDE.md`; 36 of 38 breaks red, run one at a time on fresh copies, the two green ones recorded in the pull request description |
+| she spawns at the Wallow, inside the wood | `the sow starts at the Wallow, inside the wood (2.8 m from its middle, 28.6 m from the wood's centre)` |
+| while calm she plays only `Idle` or `Walk`, moves after a while, and stays within her home range | `saw [Idle, Walk]`; `farthest 10.0 m from where she started in 60 s`; `stays within 15 m of the Wallow (farthest 10.3 m)`; away from home she walks back from eight spots 29–69 m out, slowest 97 s |
+| a boar walking slowly up to her gets closer than the fox allows before she moves off, but never within a distance floor | she walks off at 5.0 m, against the fox's 8.0 m; walking chases closest 5.0 / 5.0 / 4.1 m, and 3.2 / 3.2 m when he corners her against the bank, where she runs; the floor is 2.5 m |
+| a boar running at her, or attacking near her, makes her run, and she never lets it within the floor | running: she runs at 9.0–9.1 m, closest 9.0 / 9.1 / 7.3 m; walking and attacking: she runs at 7.0 m, closest 6.9 m; standing and attacking at 8 m and 6 m: she runs at once; at 10 m and 11 m she stays calm |
+| she settles again once the boar stops following | calm 1.0–2.1 s after the boar stopped, in every chase |
+| she never leaves the wood or walks through the bank, and never counts as finding a place | `farthest 45.5 m from the centre, heights -0.15 to 0.05 m`; `the sow in every place finds none (counter 'Places found 0 / 5', 0 found)` |
+| the fox test and the discovery test still pass | both in the gate on `main`; the fox test's output unchanged from before the refactor |
+| the frames gate shows her beside the boar, side-on at the same depth, and at the Wallow | frames taken by the builder and examined in review round 01, where she reads "clearly smaller and a pale grey-beige against his rust brown" |
+| the owner plays it, tells her from the boar at a glance, and can walk up to her closer than to the fox | **not met: the owner has not played it** and asked for the merge once the review was clean, 2026-09-24. Recorded as an owner **waiver** of this item (`PRINCIPLES.md`); it is not a pass. The tag `f3-the-sow` marks this state. |
+
+Left open, for later changes, from round 02:
+- the test reaches `detour_side` by name;
+- the coat check takes "his" colours from her shader's own texture setting;
+- the `CLAUDE.md` `sow` row is behind the test: the 7 m drift bound, and the break count and list;
+- the reviewer's suggestion to record the one-Godot-at-a-time rule in `CLAUDE.md`, for the owner to decide.
+
+F-3's second slice, the courtship, is shaped next.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
