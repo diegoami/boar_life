@@ -91,7 +91,7 @@ signal bonded_with_boar
 ## he moves, and when he has stood still this long she wanders within
 ## wander_range of him.
 @export var companion_behind := 2.6
-@export var companion_aside := 1.4
+@export var companion_aside := 1.8
 @export var wander_after := 1.2
 @export var wander_range := 6.0
 
@@ -177,6 +177,8 @@ var nudge_missed_time_left := 0.0
 ## As a couple: how long the boar has stood still, and the side of him she keeps to.
 var boar_still_for := 0.0
 var companion_side := 1.0
+## As a couple: whether she is stepping out of his way.
+var giving_way := false
 var head_gesture := HeadGesture.new()
 ## The flick shown over her head, for players who cannot see her ears move.
 var ear_marker := Label3D.new()
@@ -518,9 +520,11 @@ func _boar_distance() -> float:
 func _walk_with_boar(from_boar: Vector3, boar_distance: float, boar_speed: float, delta: float) -> void:
 	state = State.CALM
 	running = false
-	boar_still_for = 0.0 if boar_speed > 0.3 else boar_still_for + delta
-	var boar_forward := _flat(-boar.global_basis.z).normalized()
-	var boar_right := _flat(boar.global_basis.x).normalized()
+	var moving := boar_speed > 0.3
+	boar_still_for = 0.0 if moving else boar_still_for + delta
+	# His way is where he moves; turning, he may still face where he was.
+	var boar_forward := _flat(boar.velocity).normalized() if moving else _flat(-boar.global_basis.z).normalized()
+	var boar_right := boar_forward.cross(Vector3.UP)
 	var ahead := from_boar.dot(boar_forward)
 	var aside := from_boar.dot(boar_right)
 	if absf(aside) > 0.3:
@@ -530,14 +534,20 @@ func _walk_with_boar(from_boar: Vector3, boar_distance: float, boar_speed: float
 	if boar_still_for < wander_after or boar_distance > wander_range:
 		var to_spot := _flat(boar.global_position) - boar_forward * companion_behind \
 			+ boar_right * companion_side * companion_aside - _flat(global_position)
-		if boar_speed > 0.3 and ahead > -0.5 and ahead < 5.0 and absf(aside) < AWAY_FROM_HIS_WAY:
+		var in_his_way := moving and ahead > -0.5 and ahead < 6.0 and absf(aside) < AWAY_FROM_HIS_WAY
+		if in_his_way:
 			# Ahead of him and near his way, as when he turns back towards her:
-			# straight out to her side first, then round to behind him.
+			# straight out to her side first, then round to behind him; at a
+			# run when he is close, and turning at once.
 			to_spot = boar_right * companion_side * (AWAY_FROM_HIS_WAY + 0.4 - absf(aside))
+			if not giving_way:
+				steer_time = 0.0
+		giving_way = in_his_way
 		var gap := to_spot.length()
 		if gap > 0.3:
-			speed = run_speed if gap > 6.0 or boar_speed > quick_boar_speed else walk_speed
-			speed = minf(speed, maxf(gap * 2.0, boar_speed))
+			speed = run_speed if gap > 6.0 or boar_speed > quick_boar_speed or (in_his_way and ahead < 3.5) else walk_speed
+			if not in_his_way:
+				speed = minf(speed, maxf(gap * 2.0, boar_speed))
 			direction = _steer_towards(to_spot, delta)
 		# When he stops she stands a moment before wandering.
 		_pause(0.6)

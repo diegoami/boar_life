@@ -68,6 +68,13 @@ const IDLE_SLICES := 140
 const FEW_METRES := 7.0
 const WANDER_NEAR := 7.0
 const COUPLE_WALK := 60.0
+## She may be in his way, within 1 m ahead of his snout the way he walks, for
+## no longer than this at a time: when he walks straight at her, as from
+## resting his head on her or turning back on himself, she steps aside.
+const GIVE_WAY_FRAMES := 15
+## After the walk about the wood he walks out and back on himself this many
+## times, 3 s each way, so that each time he turns he walks at her.
+const TURN_BACKS := 4
 ## His way about the wood as a couple: out of the Wallow, across the clearing,
 ## down the trail, back up it towards her, and round the clearing's edge.
 const ROUTE: Array[Vector3] = [
@@ -501,20 +508,32 @@ func _the_bond() -> void:
 # --- The couple ----------------------------------------------------------------
 
 ## He walks about the wood for a minute, down the trail and back up it
-## towards her: she stays within a few metres, never in his way, and in the
-## wood. Then he stands, and she wanders near him.
+## towards her, then out and back on himself: she stays within a few metres,
+## never stays in his way, and stays in the wood. Then he stands, and she
+## wanders near him.
 func _as_a_couple() -> void:
 	var index := 0
 	var farthest := 0.0
 	var in_way := 0
+	var longest := 0
 	var travel := 0.0
 	var last := boar.global_position
-	for frame in range(int(COUPLE_WALK * 60)):
-		var target: Vector3 = ROUTE[index % ROUTE.size()]
-		if _flat(target - boar.global_position).length() < 1.5:
-			index += 1
-			target = ROUTE[index % ROUTE.size()]
-		_drive(_flat(target - boar.global_position), true)
+	var turn_back := Vector3.ZERO
+	var walk_frames := int(COUPLE_WALK * 60)
+	for frame in range(walk_frames + TURN_BACKS * 2 * 180):
+		var way: Vector3
+		if frame < walk_frames:
+			var target: Vector3 = ROUTE[index % ROUTE.size()]
+			if _flat(target - boar.global_position).length() < 1.5:
+				index += 1
+				target = ROUTE[index % ROUTE.size()]
+			way = _flat(target - boar.global_position)
+		else:
+			# Out and back along the way he faces towards the clearing.
+			if turn_back == Vector3.ZERO:
+				turn_back = -_flat(boar.global_position).normalized().rotated(Vector3.UP, 0.5)
+			way = turn_back if ((frame - walk_frames) / 180) % 2 == 0 else -turn_back
+		_drive(way, true)
 		await physics_frame
 		travel += _flat(boar.global_position - last).length()
 		last = boar.global_position
@@ -525,15 +544,19 @@ func _as_a_couple() -> void:
 		var from_boar := _flat(sow.global_position - boar.global_position)
 		if _flat(boar.velocity).length() > 1.0 and from_boar.dot(ahead) > 0.0 and from_boar.dot(ahead) < SNOUT + 1.0 and absf(from_boar.dot(ahead.cross(Vector3.UP))) < 0.8:
 			in_way += 1
+			longest = maxi(longest, in_way)
+		else:
+			in_way = 0
 		if frame == 20 * 60:
 			await _shot("couple_walking")
 	_drive(Vector3.ZERO, false)
-	var possible := 2.2 * COUPLE_WALK
+	var possible := 2.2 * (COUPLE_WALK + TURN_BACKS * 6.0)
 	_check(travel >= possible * 0.8 and index >= 4,
-		"as a couple, the boar walks about the wood: %.0f m of %.0f m, past %d turns" % [travel, possible, index])
+		"as a couple, the boar walks about the wood and out and back on himself %d times: %.0f m of %.0f m, past %d turns of the way" % [TURN_BACKS, travel, possible, index])
 	_check(farthest <= FEW_METRES,
-		"while he walks for %.0f s, she stays within %.0f m of him (farthest %.1f m)" % [COUPLE_WALK, FEW_METRES, farthest])
-	_check(in_way == 0, "she never stands in his way, within 1 m ahead of his snout the way he walks (%d frames)" % in_way)
+		"while he walks for %.0f s, she stays within %.0f m of him (farthest %.1f m)" % [COUPLE_WALK + TURN_BACKS * 6.0, FEW_METRES, farthest])
+	_check(longest <= GIVE_WAY_FRAMES,
+		"she never stays in his way: within 1 m ahead of his snout the way he walks, she is out of it within %.2f s (longest %.2f s)" % [GIVE_WAY_FRAMES / 60.0, longest / 60.0])
 	var her_travel := 0.0
 	var her_last := sow.global_position
 	var near := 0.0
