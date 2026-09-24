@@ -1,6 +1,6 @@
 # Boar Life
 
-An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
+An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
-The gates (encoding check, headless import, script parse, a 300-frame run and the discovery test):
+The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test and the fox test):
 
 ```bash
 bash tools/gates.sh
@@ -41,8 +41,10 @@ scenes/main.tscn           main scene (environment, boar, places, camera, HUD)
 scripts/main_world.gd      the wood, bank, landmarks, trail, grass; camera; discovery HUD
 scripts/boar_controller.gd movement and animation state
 scripts/place.gd           a named place the boar discovers
-tools/gates.sh             the gates; tools/test_discovery.gd, the discovery test
+scripts/fox.gd             the fox: calm activities, keeping its distance, steering
+tools/gates.sh             the gates; tools/test_discovery.gd and tools/test_fox.gd, the tests
 assets/wild_boar/          boar model (GLB) and its extracted texture
+assets/fox/                fox model (glTF), scaled to about 1 m long in the scene
 docs/assets/               converting Unity assets; where to find more animals
 ```
 
@@ -51,7 +53,7 @@ docs/assets/               converting Unity assets; where to find more animals
 | asset | source | licence | notes |
 | --- | --- | --- | --- |
 | `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). |
-| `assets/fox/Fox.gltf` | Fox from the [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) by Quaternius; the pack's glTF folder on Google Drive, linked from that page, downloaded 2026-09-24 | CC0 1.0 (the pack's `License.txt`) | Unchanged, self-contained glTF (embedded buffer, flat-colour materials, no textures), about 1,850 triangles. Animations: `Attack`, `Death`, `Eating`, `Gallop`, `Gallop_Jump`, `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Idle_HitReact1`, `Idle_HitReact2`, `Jump_ToIdle`, `Walk`. Imports about 5.9 m long and 2.7 m tall, so F-2 scales it to about 1 m long. |
+| `assets/fox/Fox.gltf` | Fox from the [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) by Quaternius; the pack's glTF folder on Google Drive, linked from that page, downloaded 2026-09-24 | CC0 1.0 (the pack's `License.txt`) | Unchanged, self-contained glTF (embedded buffer, flat-colour materials, no textures), about 1,850 triangles. Animations: `Attack`, `Death`, `Eating`, `Gallop`, `Gallop_Jump`, `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Idle_HitReact1`, `Idle_HitReact2`, `Jump_ToIdle`, `Walk`. Imports about 5.9 m long and 2.7 m tall; the scene scales it by 0.17 to about 1 m long. The fox uses `Idle`, `Idle_2_HeadLow`, `Eating`, `Walk` and `Gallop`. |
 
 - How the boar was converted, and how to convert the next Unity animal: [docs/assets/unity-to-godot.md](docs/assets/unity-to-godot.md). The Unity `.anim` clips must be baked with Unity's FBX Exporter; after that Godot can import the FBX directly.
 - Where to find more animals, and the licence checks before adding one: [docs/assets/sourcing.md](docs/assets/sourcing.md).

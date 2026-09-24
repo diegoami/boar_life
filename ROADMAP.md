@@ -9,7 +9,7 @@
 | id | request | status | iteration | notes |
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
-| F-2 | "I would like to add more animals in the world" | accepted | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
+| F-2 | "I would like to add more animals in the world" | in review | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
 
 ## Accepted requests
 
@@ -128,7 +128,19 @@
      player a reason to move slowly and watch, which suits exploring.
 - **Invented under artistic license** (reversible): the slice's name,
   "Neighbours"; the fox's comfort distance and the distance floor, to be tuned
-  by playing.
+  by playing. As built: the fox moves off when the boar is within 8 m,
+  gallops when it is within 5.5 m or running, and goes back to its business
+  beyond 13 m; it walks at 0.8 m/s and gallops at 5.6 m/s, faster than the
+  boar's 4.4 m/s run; the clips play up to 2.5× faster to match, so the feet
+  slide a little at a gallop. The distance floor is 3 m, centre to centre. All
+  are exports on `scripts/fox.gd` except the floor, which is in
+  `tools/test_fox.gd`.
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the boar both walks and runs at the fox, in five chases on
+  different sides of the wood, each driving the fox towards the bank; the
+  chasing boar sidesteps when a tree holds it up, because a chase stalled on
+  a tree passed without testing anything; each chase also checks that the fox
+  moved off at all; and the fox must not fall through the ground.
 
 ## Statuses
 
