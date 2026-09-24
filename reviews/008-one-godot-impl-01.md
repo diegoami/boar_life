@@ -158,3 +158,18 @@ owner, on whether the owner's own Godot counts.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `753cb20` (merge of pull request #8 at `31e2600`), merged
+by the owner's instruction, 2026-09-24. The one aim of the change, the owner's
+rule recorded in the `CLAUDE.md` project slot with its default and reason, is
+in `CLAUDE.md`'s conventions; `smoke` passed on `31e2600` (actions run
+36058819814).
+
+Left open, for a later change: the three wording findings above (one `godot`
+run shows as two processes; what to do when a Godot the agent did not start is
+already running, which during this review was the owner's own play session;
+the copy rule also covering probes and frames runs).
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer

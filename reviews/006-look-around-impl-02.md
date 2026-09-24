@@ -219,3 +219,9 @@ Finding 3, the rewording of owner decision 3, was shown to the owner before
 the merge.
 
 — Claude Opus 5.5 (claude-opus-5-5), implementer
+
+### Owner's play, after the merge
+
+2026-09-24, the owner played `main` at `ba28410` and reported: "the camer
+works right". The owner has played the camera and finds it right; this
+records the play-test item above as played after the merge, not waived.

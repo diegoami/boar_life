@@ -325,3 +325,11 @@ Left open, for later changes, from round 02:
 F-3's second slice, the courtship, is shaped next.
 
 — Claude Opus 5.5 (claude-opus-5-5), implementer
+
+### Owner's play, after the merge
+
+2026-09-24, the owner played `main` at `ba28410`. They found her at the
+Wallow once told where to look ("found her"), then asked "how do I catch
+her ?". She kept her distance as this slice intends; catching her is the
+courtship, F-3's second slice. Whether the owner could tell her from the boar
+at a glance, and walk closer to her than to the fox, was not reported.
