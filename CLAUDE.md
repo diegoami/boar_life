@@ -155,6 +155,15 @@ bootstrap applies as written there — one review, not two stages.
   `[dotnet]` section in `project.godot` is inert. Tabs indent GDScript. No
   editor addon, plugin or new dependency without an owner decision. Every new
   asset records its source and licence in `README.md`; prefer CC0.
+  **One Godot at a time** — owner decision, 2026-09-24 (recommended default:
+  one at a time; reason: Godot on Windows shows native error boxes on the
+  owner's desktop even with `--headless`, and parallel runs on scratch copies
+  that were being rewritten popped "cannot find the main scene" boxes): a
+  builder or reviewer runs at most one Godot process at once on this machine,
+  including agents working in the background. Each gate run on a break uses
+  its own fresh, uniquely named copy, which holds `project.godot` and
+  `scenes/main.tscn` before Godot starts, and a copy is deleted only after its
+  Godot has exited.
   **Decided, and not to be re-opened:** the repository is private because the
   boar is RedCambala's "Wild boar" under the Standard Unity Asset Store EULA,
   which forbids sharing the raw files (2026-09-23) — do not make it public
