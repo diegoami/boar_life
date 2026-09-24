@@ -264,13 +264,13 @@
   6. **Owner decision:** the piglets are the prize, in the third slice.
      Recommended default: that. Reason: they are what the real courtship
      leads to, and they make the couple visible in the wood.
-- **Open questions:**
-  1. **Owner decision, needed before the third slice is shaped:** the
-     piglets' model. Recommended default: the existing boar model scaled
-     down, with a striped texture variant painted from its texture. Reason:
-     it keeps one style and rig, and no new licence. The alternative is the
-     paid Unity "Boar family" pack, which has real piglets, but from a
-     different publisher, in a different style, under the same EULA.
+  7. **Owner decision** (2026-09-24, "I answered with the default"): the
+     piglets are made from the existing boar model scaled down, with a
+     striped texture variant painted from its texture. Recommended default:
+     that. Reason: it keeps one style and rig, and no new licence. The
+     alternative was the paid Unity "Boar family" pack, which has real
+     piglets, but from a different publisher, in a different style, under
+     the same EULA.
 - **Invented under artistic license** (reversible): the slice's name, "The
   sow at the Wallow"; her home at the Wallow, since wild boar wallow; her
   size, about 0.85 of the boar's, and her coat colour; her home range, about
