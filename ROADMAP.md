@@ -75,61 +75,60 @@
 ### F-2 — Neighbours
 
 - **Original request:** "I would like to add more animals in the world"
-- **Player value:** the wood is empty apart from the boar. Animals that graze,
-  wander and bolt when the boar comes close make it feel alive, and give the
-  player something to watch and to approach carefully.
+- **Player value:** the wood is empty apart from the boar. A fox that goes
+  about its business and keeps its distance makes the wood feel lived in, and
+  gives the player something to watch and to approach carefully.
 - **Scope:** this request can keep growing (more species, predators, herds),
   so this block shapes its **first slice**; the rest is under out of scope for
   the owner to request.
-  - **Five animals of three species** from the Quaternius Ultimate Animated
-    Animal Pack (CC0): two deer, one stag, two foxes. Each is scaled to real
-    proportions against the boar: a deer about 1.8 m to the top of its head, a
-    stag about 2.2 m to the tips of its antlers, a fox about 1 m long with its
-    tail.
-  - **Calm behaviour:** each animal idles, grazes (`Eating`), and walks
-    (`Walk`) to a new spot on open ground now and then, staying inside the
-    wood and out of the five places.
-  - **Shy behaviour:** when the boar comes within a species' flee distance, the
-    animal gallops (`Gallop`) away from it, then calms down again once the boar
-    is far enough away.
-  - The animals are on their own physics layer: they collide with the trees
-    and the bank, and the places never see them.
+  - **One fox** from the Quaternius Ultimate Animated Animal Pack (CC0),
+    scaled to real proportions against the boar: about 1 m long with its tail
+    (the pack's fox is 5.9 m long as imported).
+  - **Doing its thing:** it idles, sniffs (`Idle_2_HeadLow`), eats (`Eating`),
+    and walks (`Walk`) to a new spot on open ground now and then, staying inside
+    the wood and out of the five places.
+  - **Keeping its distance:** when the boar comes closer than the fox's comfort
+    distance, the fox moves away from it (`Walk`, or `Gallop` if the boar is
+    close or quick), then goes back to its business once it is far enough
+    away. It never lets the boar reach it.
+  - The fox is on its own physics layer: it collides with the trees and the
+    bank, and the places never see it.
   - The asset's provenance row goes in `README.md`.
 - **Done when:**
   - `bash tools/gates.sh` is green, locally and in CI;
   - a new headless test, made to fail first and added to the gate and the
     gates table, checks that:
-    - five animals of the three species spawn inside the wood and outside
-      every place;
-    - each plays `Idle`, `Eating` or `Walk` while calm, and has moved after a
-      while;
-    - none leaves the wood or walks through the bank;
-    - one approached by the boar gallops away (its distance from the boar
-      grows) and calms down again once the boar leaves;
-    - no animal ever counts as finding a place;
-  - the frames gate shows each species in the wood next to the boar, for scale;
-  - the owner plays it and sees the animals graze, wander and run away.
-- **Out of scope:** wolves and any predator or threat to the boar, the boar
+    - the fox spawns inside the wood and outside every place;
+    - while calm it plays `Idle`, `Idle_2_HeadLow`, `Eating` or `Walk`, and has
+      moved after a while;
+    - it never leaves the wood or walks through the bank;
+    - when the boar walks straight at it, the distance between them never
+      drops below a floor, and the fox goes back to calm once the boar stops
+      following;
+    - it never counts as finding a place;
+  - the frames gate shows the fox in the wood next to the boar, for scale;
+  - the owner plays it and sees the fox go about its business and keep its
+    distance.
+- **Out of scope:** the deer, the stag and the other Quaternius animals;
+  wolves and any predator or threat to the boar, the boar
   attacking or being attacked, herds and group behaviour, sounds, a
-  navigation mesh (the animals steer simply and pick a new spot when blocked),
-  the other Quaternius animals, an animal journal or counter, and saving.
+  navigation mesh (the fox steers simply and picks a new spot when blocked),
+  an animal journal or counter, and saving.
 - **Depends on:** F-1 (the wood, the bank and the places).
 - **Owner decisions** (2026-09-24):
   1. **Owner decision:** low-poly art. Reason: it fits the boar and the wood,
      and most free animated animals are low-poly.
   2. **Owner decision:** free assets only.
   3. **Owner decision:** the repository stays private.
-- **Open questions:**
-  1. **Owner decision:** which animals. Recommended default: deer, stag and
-     fox; reason: they belong in a wood and are calm, so the slice stays about
-     wildlife, not danger. The wolf is the natural next request, as a threat.
-  2. **Owner decision:** how they react to the boar. Recommended default: shy;
-     they run when it comes close. Reason: it gives the player a reason to
-     move slowly and watch, which suits exploring. The alternative is
-     indifferent.
+  4. **Owner decision:** one animal, a fox (recommended default was deer, stag
+     and fox). The owner's words: "a fox, it does its thing but avoids being
+     close to the boar".
+  5. **Owner decision:** it keeps its distance from the boar (recommended
+     default: shy, running when the boar comes close). Reason: it gives the
+     player a reason to move slowly and watch, which suits exploring.
 - **Invented under artistic license** (reversible): the slice's name,
-  "Neighbours"; the numbers (two deer, one stag, two foxes); each species'
-  flee distance, to be tuned by playing.
+  "Neighbours"; the fox's comfort distance and the distance floor, to be tuned
+  by playing.
 
 ## Statuses
 
