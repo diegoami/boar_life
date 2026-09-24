@@ -156,39 +156,45 @@ func _start_stationary(animation_name: StringName) -> void:
 
 
 ## Picks a spot on open ground a few metres off, with nothing in the way; false
-## if none is found, and the fox stays put this time.
+## if none is found, and the fox stays put this time. A fox in a place's clear
+## ground that finds no way out leading away from the middle, as on the bank
+## side of the Fern Bank, then takes any way out that ends outside it.
 func _start_walk() -> bool:
-	for attempt in range(12):
-		var angle := rng.randf_range(0.0, TAU)
-		var spot := global_position + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(4.0, 12.0)
-		spot.y = 0.0
-		if _flat(spot).length() > roam_radius or _crosses_place(global_position, spot):
-			continue
-		if boar != null and _flat(spot - boar.global_position).length() < comfort_distance + 3.0:
-			continue
-		if _blocked(_flat(spot - global_position)):
-			continue
-		activity = &"Walk"
-		target = spot
-		activity_time_left = _flat(spot - global_position).length() / walk_speed + 3.0
-		stationary_in_a_row = 0
-		stuck_time = 0.0
-		return true
+	for any_way_out in [false, true]:
+		for attempt in range(12):
+			var angle := rng.randf_range(0.0, TAU)
+			var spot := global_position + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(4.0, 12.0)
+			spot.y = 0.0
+			if _flat(spot).length() > roam_radius or _crosses_place(global_position, spot, any_way_out):
+				continue
+			if boar != null and _flat(spot - boar.global_position).length() < comfort_distance + 3.0:
+				continue
+			if _blocked(_flat(spot - global_position)):
+				continue
+			activity = &"Walk"
+			target = spot
+			activity_time_left = _flat(spot - global_position).length() / walk_speed + 3.0
+			stationary_in_a_row = 0
+			stuck_time = 0.0
+			return true
 	return false
 
 
 ## True if the straight way from one spot to another passes through a place
 ## or ends in one. A fox already in a place's clear ground, after moving off
-## from the boar, walks out: never nearer the middle, and ending outside it.
-func _crosses_place(from: Vector3, to: Vector3) -> bool:
+## from the boar, walks out, ending outside it and never nearer the middle;
+## with `any_way_out`, it only has to end outside.
+func _crosses_place(from: Vector3, to: Vector3, any_way_out := false) -> bool:
 	for place in places:
 		var centre := _flat(place.global_position)
-		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to))
+		var closest := Geometry3D.get_closest_point_to_segment(centre, _flat(from), _flat(to)).distance_to(centre)
 		var start := _flat(from).distance_to(centre)
 		if start < place.clear_radius:
-			if _flat(to).distance_to(centre) < place.clear_radius or closest.distance_to(centre) < start - 0.01:
+			if _flat(to).distance_to(centre) < place.clear_radius:
 				return true
-		elif closest.distance_to(centre) < place.clear_radius:
+			if not any_way_out and closest < start - 0.01:
+				return true
+		elif closest < place.clear_radius:
 			return true
 	return false
 
