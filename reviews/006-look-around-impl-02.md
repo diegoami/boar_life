@@ -193,3 +193,29 @@ All five of the PR's breaks that I redid behave as its table says.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `6be2919` (merge of pull request #6 at `b2c83b1`), merged
+by the owner's instruction, 2026-09-24. Tagged `f4-look-around`, at the
+commit that adds this note, so the landed state can be returned to.
+
+| done-when item | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames, the discovery, fox and camera tests without errors (0 warning line(s))`; `smoke` passed on `b2c83b1`: actions run 35995485869 |
+| a new headless test, made to fail first, added to the gate and the gates table | `tools/test_camera.gd`, run by `tools/gates.sh`; the `camera` row in `CLAUDE.md`; 18 breaks, each red, in the pull request description |
+| free look held and forward held, turning the camera to face the boar keeps it walking the same way, towards the camera and facing it | `the camera swings 181° and the boar keeps its way (strays 0.0°)`; `walks on: 5.39 m in 2.5 s, never slower than 2.20 m/s`; `walks towards the camera (2.6° off) and faces it (2.6° off)`; the stick run with forward and right: `strays 0.0°` |
+| after release, forward walks away from the camera again | `holding forward walks relative to the camera again (0.0° off, facing 0.2° off)`, and for forward and right on the stick |
+| the tilt stops at its new bounds and goes no further | stick: `69.9° then 69.9°`, `3.0° then 3.0°`; mouse, in the windowed run (review round 02): 69.9° and 3.0° |
+| the zoom changes the distance and stays between its bounds | wheel and D-pad: `12.00 m … ten more take it no further`, `3.00 m … ten more take it no further`; `the zoom never leaves 3–12 m` |
+| the discovery test and the fox test still pass | both in the gate on `main` |
+| the frames gate shows the boar walking towards the camera, a low view along the ground, and the widest zoom | six frames from the windowed run, examined by the builder and in review rounds 01 and 02 |
+| the owner plays it and can watch the boar walk towards the camera | **not met: the owner will play it later** ("I'll play later") and merged anyway, 2026-09-24. Recorded as an owner **waiver** of this item (`PRINCIPLES.md`); it is not a pass. The tag `f4-look-around` marks this state. |
+
+Left open, for later changes: round-02 findings 1 (the stick check brackets
+the deadzone only between 0.1 and 0.3, and tests only the horizontal axis) and
+2 (the `camera` row in `CLAUDE.md` says the test drives only `move_forward`).
+Finding 3, the rewording of owner decision 3, was shown to the owner before
+the merge.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
