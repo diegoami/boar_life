@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | in review | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (shaped), then the courtship minigame, then the piglets |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -148,6 +149,178 @@
   fox must not fall through the ground. Round 01 of the review found the
   first version could not tell a fox that reacts late from one that does not.
 
+### F-3 — The sow at the Wallow
+
+- **Original request:** "Think about adding a female boar, either finding
+  another model or modifying our existing one, and they need to be a couple
+  at some point"
+- **The owner's later words** (2026-09-24, quoted verbatim): "We must create a
+  minigame where the boar tries to couple with the sow, btw how does it work ?
+  Does he have to dance or fight ? And the prize would be the little boars."
+  Then, choosing: "Courtship and piglets at first".
+- **Player value:** the boar is alone in the wood, and the fox only ever
+  keeps away. A sow gives the boar someone of its own kind, and a reason to
+  come back to one part of the wood. Winning her over by approaching gently
+  turns what the fox teaches, moving slowly and watching, into the game's
+  first bond, played as a courtship minigame; the piglets that follow are
+  the prize. After this slice she lives at the Wallow and can be approached;
+  the second slice makes them a couple, and the third brings the piglets.
+- **Scope:** this request is three iterations (owner decision 4), so this
+  block shapes its **first slice**. The second, the courtship, and the third,
+  the piglets, are under out of scope, and each is shaped when the one
+  before it lands.
+  - **A sow made from the existing boar model** (owner decision 1): a second
+    instance of `assets/wild_boar/wild_boar.glb` in `scenes/main.tscn`, about
+    0.85 of the boar's size and a little narrower, with a lighter, greyer
+    coat from a material override set in the scene. No new asset and no
+    change to the GLB. She has the boar's twelve clips; she uses `Idle`,
+    `Walk` and `Run`.
+  - **Her home at the Wallow:** while calm she idles and walks to new spots
+    within about 15 m of the Wallow, inside the wood. The Wallow's place may
+    hold her; places never see her.
+  - **Gently wary:** a walking boar may come closer to her than to the fox.
+    She moves off (`Walk`) when it comes within her comfort distance, and
+    runs (`Run`) when the boar runs at her or attacks near her. She settles
+    again once it keeps its distance, and never lets it reach her. She may
+    share steering and calm-activity code with `scripts/fox.gd`.
+  - She is on her own physics layer: she collides with the trees and the bank,
+    and the places never see her.
+  - The fox and the sow ignore each other in this slice.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, checks that:
+    - she spawns at the Wallow, inside the wood;
+    - while calm she plays only `Idle` or `Walk`, moves after a while, and
+      stays within her home range;
+    - a boar walking slowly up to her gets closer than the fox allows before
+      she moves off, but never within a distance floor;
+    - a boar running at her, or attacking near her, makes her run, and she
+      never lets it within the floor;
+    - she settles again once the boar stops following;
+    - she never leaves the wood or walks through the bank, and never counts as
+      finding a place;
+  - the fox test and the discovery test still pass;
+  - the frames gate shows her beside the boar, side-on at the same depth, for
+    size and colour, and at the Wallow;
+  - the owner plays it, tells her from the boar at a glance, and can walk up
+    to her closer than to the fox.
+- **Out of scope:**
+  - **The courtship minigame and the couple, F-3's second slice** (owner
+    decisions 2 and 3), after the real wild boar courtship: the boar follows
+    her at her pace, and crowding her sends her off while falling behind
+    loses her interest; when she pauses he grunts in rhythm with her, cued on
+    screen, then nudges her flank; last, he rests his head on her back, and
+    if he has been patient she stands still for him and they are a couple,
+    with a card; if he rushes, she trots off and the courtship starts again.
+    After it she follows the boar and wanders with it instead of keeping
+    away.
+  - **The piglets, F-3's third slice** (owner decision 6): after the pairing
+    the sow builds a nest at the Wallow; after a short wait, the real 115
+    days shortened, four to six striped piglets follow her, and follow the
+    boar when she is with him.
+  - Smaller tusks: they are part of the one mesh, so shrinking them means a
+    derived GLB edited in Blender from the same package; the owner can ask
+    for it after seeing the frames.
+  - **A rival male and a shoving fight for the sow** (owner decision 5): not
+    in F-3; the owner can request it later. Also other boars, the rut and
+    seasons.
+  - Sounds, saving (without it, a later couple is formed again each run), and
+    the fox and the sow reacting to each other.
+- **Depends on:** F-1 (the wood, the bank, the Wallow); F-2 (the fox's
+  wariness and steering, which she builds on).
+- **Owner decisions** (2026-09-24; the owner took the recommended default on
+  1–3; decisions 2, 4, 5 and 6 were refined or added by the owner's later
+  words above):
+  1. **Owner decision:** make the sow from the existing boar model, rescaled
+     and recoloured in the scene. Recommended default: that. Reason: she
+     matches the boar's style, rig and twelve animations exactly, with no new
+     licence. The alternatives were a dedicated sow model (paid, under the
+     same EULA, from a different publisher whose style and rig will not
+     match) or a free model (few are animated, fewer are sows, none match).
+  2. **Owner decision:** they become a couple by the boar's gentle approach,
+     earned over time. Recommended default: that. Reason: it extends what the
+     fox teaches, approaching carefully, and makes it the reward. The
+     alternatives were a scripted moment (for example, after all five places
+     are found) or both. **Refined by the owner:** the approach is played as
+     a courtship minigame, after the real ritual: follow, grunt in rhythm,
+     nudge, and she stands. Recommended default: the ritual alone, with no
+     fight; the owner chose "Courtship … at first". Reason: a wild boar
+     courts the sow and fights only rival males; courting her fits the calm
+     game and the gentle approach.
+  3. **Owner decision:** as a couple, she follows the boar and wanders with
+     it. Recommended default: that. Reason: a companion changes how the
+     whole wood feels without new systems. The alternative was a home place
+     the boar returns to.
+  4. **Owner decision:** three slices: the sow, then the courtship, then the
+     piglets. Recommended default: that (first two slices, then three once
+     the owner added the piglets). Reason: each fits one iteration, her look
+     and wariness must be right before the courtship is built on them, and
+     the couple must exist before the piglets.
+  5. **Owner decision:** no rival male or fight in F-3 ("Courtship and
+     piglets at first"). Recommended default: leave it out for now. Reason:
+     it would be the game's first fighting, which F-1 and F-2 kept out; it
+     can be requested later, and the boar's attack, hit and stun clips are
+     ready for it.
+  6. **Owner decision:** the piglets are the prize, in the third slice.
+     Recommended default: that. Reason: they are what the real courtship
+     leads to, and they make the couple visible in the wood.
+  7. **Owner decision** (2026-09-24, "I answered with the default"): the
+     piglets are made from the existing boar model scaled down, with a
+     striped texture variant painted from its texture. Recommended default:
+     that. Reason: it keeps one style and rig, and no new licence. The
+     alternative was the paid Unity "Boar family" pack, which has real
+     piglets, but from a different publisher, in a different style, under
+     the same EULA.
+- **Invented under artistic license** (reversible): the slice's name, "The
+  sow at the Wallow"; her home at the Wallow, since wild boar wallow; her
+  size, about 0.85 of the boar's, and her coat colour; her home range, about
+  15 m; her comfort distance and the distance floor, to be tuned by playing;
+  the bond card the second slice may use, "She walks with you now."; the
+  courtship's cues (her ear flicks marking the grunt rhythm, which is shown
+  on screen while sounds are out of scope); the nest at the Wallow; four to
+  six piglets; the shortened wait.
+  As built in the first slice, all exports on `scripts/sow.gd` except the
+  floor, which is in `tools/test_sow.gd`, and the look, which is in
+  `scenes/main.tscn`:
+  - **her look:** 0.85 of the boar's size and 0.92 of that in width (0.78);
+    her coat is the boar's texture turned 85% of the way to grey, lightened
+    1.4 times and cooled a little (0.92, 0.97, 1.06), by a shader material in
+    the scene;
+  - **her home:** she starts on the Wallow's mud; her calm walks, 3–10 m
+    long at 1.2 m/s, stay within 15 m of its middle, and away from it they
+    lead her back; where a place or a trunk stands across the way home, she
+    goes round it in 3–8 m steps turned 0.7–2.4 rad to one side, keeping to
+    that side until she is 3 m nearer home and never going more than 6 m
+    farther (review 007, round 01);
+  - **her wariness:** she walks off at 2.4 m/s, a little faster than the
+    boar's 2.2 m/s walk, when it comes within 5 m (the fox moves off at
+    8 m); she runs at 5.2 m/s, faster than its 4.4 m/s run, when it comes
+    on at more than 3 m/s or attacks within 9 m, or when a walking boar
+    corners her within 3.2 m; she settles once it has stayed beyond 8 m and
+    stopped coming on (under 0.5 m/s) for 1 s, or is beyond 16 m; the floor
+    is 2.5 m, centre to centre;
+  - **her steps:** her clips play at her speed over the boar's own pairing
+    (`Walk` at 2.2 m/s, `Run` at 4.4 m/s, at playback 1), scaled to her
+    size and capped at 1.6: 0.64 for her calm walk, 1.28 walking off, 1.39
+    running.
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the boar comes at her in ten chases from different sides of
+  the Wallow and near the bank, walking, running, and walking while
+  attacking, two of them walking her into the bank until she must run, each
+  checking that the chase happened (the boar covers 70% of the way it could)
+  and that she reacts at her own settings within 0.5 m either way, so a
+  still boar, a stalled chase or a sow that reacts late or early fails, as
+  F-2's review taught; the boar also attacks standing 6 and 8 m from her,
+  where she must run, and 10 and 11 m, where she must not, so "near" is
+  measured on both sides; every settle must come with the boar beyond her
+  settle distance and no longer coming on; her calm walks are sampled at
+  home, away from it, in every other place and beside a boar standing near;
+  left at eight spots far from home, behind places and against trunks, she
+  must walk home, and also when carried off in the middle of going round
+  something; and her coat must come out clearly lighter and greyer
+  than his over the colours the model shows.
+
 ### F-4 — Look around
 
 - **Original request:** "Also I am not sure about the camera, you cannot move
@@ -207,11 +380,9 @@
      default: leave it for later. Reason: it matters most once the player
      follows animals through the trees, and it is independent of the other
      three options.
-  3. **Owner decision:** F-4 is built before the owner's next animal
-     request, which is shaped separately and joins this table when it
-     lands ("build F-4 first").
+  3. **Owner decision:** F-4 is built before F-3 ("build F-4 first").
      Recommended default: that. Reason: it is small, and free look makes
-     watching the animals much easier.
+     watching the sow and the courtship much easier.
 - **Invented under artistic license** (reversible): the slice's name, "Look
   around"; the bindings (right mouse button, right stick pressed, mouse
   wheel, D-pad up and down); the tilt range, about 3° to 70°; the zoom
