@@ -14,7 +14,7 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
-The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test and the fox test):
+The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test and the camera test):
 
 ```bash
 bash tools/gates.sh
@@ -26,6 +26,8 @@ bash tools/gates.sh
 | --- | --- | --- |
 | Move | WASD | Left stick |
 | Camera | Mouse | Right stick |
+| Free look: turn the camera, keep walking the same way | Hold the right button | Hold the right stick pressed in |
+| Zoom | Wheel | D-pad up / down |
 | Run | 3 (toggle) | RT (hold) |
 | Idle / Walk | 1 / 2 | A (reset) |
 | Attack | 4 / Shift+4 | LT / RB |
@@ -42,7 +44,7 @@ scripts/main_world.gd      the wood, bank, landmarks, trail, grass; camera; disc
 scripts/boar_controller.gd movement and animation state
 scripts/place.gd           a named place the boar discovers
 scripts/fox.gd             the fox: calm activities, keeping its distance, steering
-tools/gates.sh             the gates; tools/test_discovery.gd and tools/test_fox.gd, the tests
+tools/gates.sh             the gates; tools/test_discovery.gd, tools/test_fox.gd and tools/test_camera.gd, the tests
 assets/wild_boar/          boar model (GLB) and its extracted texture
 assets/fox/                fox model (glTF), scaled to about 1 m long in the scene
 docs/assets/               converting Unity assets; where to find more animals

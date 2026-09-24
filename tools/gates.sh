@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The smoke gate: check every text file is UTF-8, import every asset headless,
 # parse every .gd file, run the main scene for FRAMES frames, then run the
-# discovery test and the fox test. Fails on a bad encoding, a non-zero exit, any
-# engine or script error line, or if either test does not report PASS.
+# discovery test, the fox test and the camera test. Fails on a bad encoding, a
+# non-zero exit, any engine or script error line, or if any test does not
+# report PASS.
 # Godot exits 0 even after a SCRIPT ERROR, so the log is the evidence.
 set -uo pipefail
 
@@ -84,6 +85,7 @@ done < <(cd "$PROJECT" && find . -name '*.gd' -not -path './.godot/*' | sort)
 run --quit-after "$FRAMES"
 run --fixed-fps 60 --script res://tools/test_discovery.gd
 run --fixed-fps 60 --script res://tools/test_fox.gd
+run --fixed-fps 60 --script res://tools/test_camera.gd
 
 # Colour codes may precede the tag, so the pattern is not anchored.
 errors=$(grep -E "(SCRIPT ERROR|USER ERROR|ERROR|Parse Error):" "$log")
@@ -92,11 +94,11 @@ if [ -n "$errors" ]; then
 	echo "gates: FAIL — $(printf '%s\n' "$errors" | wc -l) error line(s)"
 	exit 1
 fi
-for test in discovery fox; do
+for test in discovery fox camera; do
 	if ! grep -q "test_$test: PASS" "$log"; then
 		cat "$log"
 		echo "gates: FAIL — the $test test did not report PASS"
 		exit 1
 	fi
 done
-echo "gates: PASS — import clean, scripts parse, $FRAMES frames, the discovery test and the fox test without errors ($(grep -c "WARNING:" "$log") warning line(s))"
+echo "gates: PASS — import clean, scripts parse, $FRAMES frames, the discovery, fox and camera tests without errors ($(grep -c "WARNING:" "$log") warning line(s))"

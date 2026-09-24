@@ -279,7 +279,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -500.0
-offset_top = -126.0
+offset_top = -150.0
 offset_right = 500.0
 offset_bottom = -22.0
 grow_horizontal = 2
@@ -287,7 +287,7 @@ grow_vertical = 0
 theme_override_styles/panel = SubResource("PanelStyle")
 
 [node name="Hint" type="Label" parent="Interface/HintPanel"]
-text = "WASD / LEFT STICK  move    •    MOUSE / RIGHT STICK  camera    •    ESC  cursor\n1 Idle  •  2 Walk  •  3 Run  •  4 / Shift+4 Attacks  •  5–8 Reactions  •  9 Stun  •  Space Reset\nPAD: RT Run  •  LT / RB Attacks  •  X / Y Hit  •  D-pad Left / Right Death  •  LB Stun  •  A Reset"
+text = "WASD / LEFT STICK  move    •    MOUSE / RIGHT STICK  camera    •    ESC  cursor\nHOLD RIGHT MOUSE / RIGHT STICK IN  free look, keep walking the same way    •    WHEEL / D-PAD UP·DOWN  zoom\n1 Idle  •  2 Walk  •  3 Run  •  4 / Shift+4 Attacks  •  5–8 Reactions  •  9 Stun  •  Space Reset\nPAD: RT Run  •  LT / RB Attacks  •  X / Y Hit  •  D-pad Left / Right Death  •  LB Stun  •  A Reset"
 label_settings = SubResource("HintSettings")
 horizontal_alignment = 1
 vertical_alignment = 1
