@@ -59,6 +59,10 @@ const HOME_WITHIN := 180 * 60
 ## Going round something on the way home, a calm walk ends at most this much
 ## farther from home than where she stands.
 const DETOUR_SLACK := 6.0
+## On her whole way home, going round what stands in the way, she never gets
+## more than this much farther from home than where she was left: her 6 m
+## detour reach and 1 m for her body and steering.
+const DRIFT_LIMIT := 7.0
 ## Her coat against his: at least this much lighter, and at most this share
 ## of his colour, on average over the colours his model shows.
 const COAT_LIGHTER := 1.2
@@ -551,20 +555,30 @@ func _standing_attack(distance: float, attack: StringName, runs: bool) -> void:
 
 
 ## Left far from the Wallow, with the boar out of the way, she walks home from
-## every spot in HOMECOMINGS within HOME_WITHIN.
+## every spot in HOMECOMINGS within HOME_WITHIN, never drifting more than
+## DRIFT_LIMIT farther out than where she was left.
 func _goes_home() -> void:
 	var late: Array[String] = []
 	var slowest := 0.0
+	var drifts: Array[String] = []
+	var widest := 0.0
 	for start: Vector3 in HOMECOMINGS:
 		_teleport_sow(start)
 		boar.global_position = Vector3(0.0, 0.05, 2.0) - _flat(home.global_position).normalized() * 400.0 + Vector3.DOWN * 50.0
 		boar.velocity = Vector3.ZERO
+		var left_at := _flat(start - home.global_position).length()
+		var farthest := left_at
 		var home_at := -1
 		for frame in range(HOME_WITHIN):
 			await physics_frame
-			if _flat(sow.global_position - home.global_position).length() <= HOME_RANGE:
+			var from_home := _flat(sow.global_position - home.global_position).length()
+			farthest = maxf(farthest, from_home)
+			if from_home <= HOME_RANGE:
 				home_at = frame
 				break
+		widest = maxf(widest, farthest - left_at)
+		if farthest - left_at > DRIFT_LIMIT:
+			drifts.append("from (%.1f, %.1f) she got %.1f m farther out" % [start.x, start.z, farthest - left_at])
 		if home_at < 0:
 			late.append("from (%.1f, %.1f) not in %d s, at (%.1f, %.1f)"
 				% [start.x, start.z, HOME_WITHIN / 60, sow.global_position.x, sow.global_position.z])
@@ -572,6 +586,8 @@ func _goes_home() -> void:
 			slowest = maxf(slowest, home_at / 60.0)
 	_check(late.is_empty(), "left at %d spots 29–69 m from the Wallow, behind places and against trunks, she walks back within %.0f m of it (%s)"
 		% [HOMECOMINGS.size(), HOME_RANGE, "slowest %.0f s" % slowest if late.is_empty() else "; ".join(late)])
+	_check(drifts.is_empty(), "on her way home she never gets more than %.0f m farther out than where she was left (at most %.1f m%s)"
+		% [DRIFT_LIMIT, widest, "; " + "; ".join(drifts) if not drifts.is_empty() else ""])
 	# A chase can carry her off while she is going round something: she starts
 	# round the trunk at (-13.9, -14.7), 33 m from home, and is carried to
 	# (34, -20), 69 m out behind the Old Oak, with her detour still under way.
