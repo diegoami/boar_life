@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; shaped as its first slice, "The sow at the Wallow"; the couple is its second slice |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (shaped), then the courtship minigame, then the piglets |
 
 ## Accepted requests
 
@@ -153,15 +153,21 @@
 - **Original request:** "Think about adding a female boar, either finding
   another model or modifying our existing one, and they need to be a couple
   at some point"
+- **The owner's later words** (2026-09-24, quoted verbatim): "We must create a
+  minigame where the boar tries to couple with the sow, btw how does it work ?
+  Does he have to dance or fight ? And the prize would be the little boars."
+  Then, choosing: "Courtship and piglets at first".
 - **Player value:** the boar is alone in the wood, and the fox only ever
   keeps away. A sow gives the boar someone of its own kind, and a reason to
   come back to one part of the wood. Winning her over by approaching gently
   turns what the fox teaches, moving slowly and watching, into the game's
-  first bond. After this slice she lives at the Wallow and can be
-  approached; the next slice makes them a couple.
-- **Scope:** this request is two iterations (owner decision 4), so this block
-  shapes its **first slice**; the second, the courtship, is under out of scope
-  and is shaped when this one lands.
+  first bond, played as a courtship minigame; the piglets that follow are
+  the prize. After this slice she lives at the Wallow and can be approached;
+  the second slice makes them a couple, and the third brings the piglets.
+- **Scope:** this request is three iterations (owner decision 4), so this
+  block shapes its **first slice**. The second, the courtship, and the third,
+  the piglets, are under out of scope, and each is shaped when the one
+  before it lands.
   - **A sow made from the existing boar model** (owner decision 1): a second
     instance of `assets/wild_boar/wild_boar.glb` in `scenes/main.tscn`, about
     0.85 of the boar's size and a little narrower, with a lighter, greyer
@@ -199,21 +205,32 @@
   - the owner plays it, tells her from the boar at a glance, and can walk up
     to her closer than to the fox.
 - **Out of scope:**
-  - **The courtship and the couple, F-3's second slice** (owner decisions 2
-    and 3): trust that builds while the boar stays calmly near her, walking
-    beside her, resting when she rests, wallowing at the Wallow with her; a
-    card when the bond is made; after it she follows the boar and wanders
-    with it instead of keeping away.
+  - **The courtship minigame and the couple, F-3's second slice** (owner
+    decisions 2 and 3), after the real wild boar courtship: the boar follows
+    her at her pace, and crowding her sends her off while falling behind
+    loses her interest; when she pauses he grunts in rhythm with her, cued on
+    screen, then nudges her flank; last, he rests his head on her back, and
+    if he has been patient she stands still for him and they are a couple,
+    with a card; if he rushes, she trots off and the courtship starts again.
+    After it she follows the boar and wanders with it instead of keeping
+    away.
+  - **The piglets, F-3's third slice** (owner decision 6): after the pairing
+    the sow builds a nest at the Wallow; after a short wait, the real 115
+    days shortened, four to six striped piglets follow her, and follow the
+    boar when she is with him.
   - Smaller tusks: they are part of the one mesh, so shrinking them means a
     derived GLB edited in Blender from the same package; the owner can ask
     for it after seeing the frames.
-  - Piglets, a nest or shared home, other boars, rivals, the rut and seasons.
+  - **A rival male and a shoving fight for the sow** (owner decision 5): not
+    in F-3; the owner can request it later. Also other boars, the rut and
+    seasons.
   - Sounds, saving (without it, a later couple is formed again each run), and
     the fox and the sow reacting to each other.
 - **Depends on:** F-1 (the wood, the bank, the Wallow); F-2 (the fox's
   wariness and steering, which she builds on).
 - **Owner decisions** (2026-09-24; the owner took the recommended default on
-  all four):
+  1–3; decisions 2, 4, 5 and 6 were refined or added by the owner's later
+  words above):
   1. **Owner decision:** make the sow from the existing boar model, rescaled
      and recoloured in the scene. Recommended default: that. Reason: she
      matches the boar's style, rig and twelve animations exactly, with no new
@@ -224,19 +241,44 @@
      earned over time. Recommended default: that. Reason: it extends what the
      fox teaches, approaching carefully, and makes it the reward. The
      alternatives were a scripted moment (for example, after all five places
-     are found) or both.
+     are found) or both. **Refined by the owner:** the approach is played as
+     a courtship minigame, after the real ritual: follow, grunt in rhythm,
+     nudge, and she stands. Recommended default: the ritual alone, with no
+     fight; the owner chose "Courtship … at first". Reason: a wild boar
+     courts the sow and fights only rival males; courting her fits the calm
+     game and the gentle approach.
   3. **Owner decision:** as a couple, she follows the boar and wanders with
      it. Recommended default: that. Reason: a companion changes how the
      whole wood feels without new systems. The alternative was a home place
      the boar returns to.
-  4. **Owner decision:** two slices, the sow first and the courtship second.
-     Recommended default: that. Reason: each fits one iteration, and her look
-     and her wariness must be right before trust is built on them.
+  4. **Owner decision:** three slices: the sow, then the courtship, then the
+     piglets. Recommended default: that (first two slices, then three once
+     the owner added the piglets). Reason: each fits one iteration, her look
+     and wariness must be right before the courtship is built on them, and
+     the couple must exist before the piglets.
+  5. **Owner decision:** no rival male or fight in F-3 ("Courtship and
+     piglets at first"). Recommended default: leave it out for now. Reason:
+     it would be the game's first fighting, which F-1 and F-2 kept out; it
+     can be requested later, and the boar's attack, hit and stun clips are
+     ready for it.
+  6. **Owner decision:** the piglets are the prize, in the third slice.
+     Recommended default: that. Reason: they are what the real courtship
+     leads to, and they make the couple visible in the wood.
+- **Open questions:**
+  1. **Owner decision, needed before the third slice is shaped:** the
+     piglets' model. Recommended default: the existing boar model scaled
+     down, with a striped texture variant painted from its texture. Reason:
+     it keeps one style and rig, and no new licence. The alternative is the
+     paid Unity "Boar family" pack, which has real piglets, but from a
+     different publisher, in a different style, under the same EULA.
 - **Invented under artistic license** (reversible): the slice's name, "The
   sow at the Wallow"; her home at the Wallow, since wild boar wallow; her
   size, about 0.85 of the boar's, and her coat colour; her home range, about
   15 m; her comfort distance and the distance floor, to be tuned by playing;
-  the bond card the second slice may use, "She walks with you now."
+  the bond card the second slice may use, "She walks with you now."; the
+  courtship's cues (her ear flicks marking the grunt rhythm, which is shown
+  on screen while sounds are out of scope); the nest at the Wallow; four to
+  six piglets; the shortened wait.
 
 ## Statuses
 
