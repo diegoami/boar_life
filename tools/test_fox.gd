@@ -57,8 +57,10 @@ var sidestep_sign := 1.0
 var min_distance := INF
 var galloped := false
 var turned_wary := false
-var wary_at := INF
-var galloped_at := INF
+## The boar's distance when the fox first moved off and first galloped; -1 if
+## it never did, which fails the checks.
+var wary_at := -1.0
+var galloped_at := -1.0
 var max_radius := 0.0
 var max_height := -INF
 var min_height := INF
@@ -200,8 +202,8 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	min_distance = INF
 	galloped = false
 	turned_wary = false
-	wary_at = INF
-	galloped_at = INF
+	wary_at = -1.0
+	galloped_at = -1.0
 	chasing = true
 	Input.action_press("move_forward")
 	for frame in range(CHASE_FRAMES):
@@ -212,14 +214,14 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	chasing = false
 	boar._set_locomotion(&"Idle")
 	_check(wary_at >= fox.comfort_distance - REACTION_SLACK,
-		"%s, the fox moves off when the boar comes within its comfort distance of %.1f m (at %.1f m)"
-			% [label, fox.comfort_distance, wary_at])
+		"%s, the fox moves off when the boar comes within its comfort distance of %.1f m (%s)"
+			% [label, fox.comfort_distance, _at(wary_at)])
 	_check(min_distance >= DISTANCE_FLOOR, "%s, the boar never gets within %.1f m of the fox (closest %.1f m)" % [label, DISTANCE_FLOOR, min_distance])
 	# A running boar is quick, so the fox bolts as soon as it moves off; a
 	# walking boar gains on the walking fox until it is within bolt distance.
 	var bolt_at: float = fox.comfort_distance if running else fox.bolt_distance
 	_check(galloped_at >= bolt_at - REACTION_SLACK,
-		"%s, the fox gallops away by %.1f m (at %.1f m)" % [label, bolt_at, galloped_at])
+		"%s, the fox gallops away by %.1f m (%s)" % [label, bolt_at, _at(galloped_at)])
 
 	var settled_at := -1
 	for frame in range(SETTLE_FRAMES):
@@ -284,6 +286,10 @@ func _aim_camera(way: Vector3) -> void:
 	world.camera.global_position = look + Vector3(sin(world.orbit_yaw) * across,
 		sin(world.orbit_pitch) * world.camera_distance, cos(world.orbit_yaw) * across)
 	world.camera.look_at(look, Vector3.UP)
+
+
+func _at(distance: float) -> String:
+	return "at %.1f m" % distance if distance >= 0.0 else "never"
 
 
 func _teleport_fox(spot: Vector3) -> void:
