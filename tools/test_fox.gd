@@ -25,6 +25,8 @@ const BANK_CLEAR := WOOD_RADIUS
 const WALK_SAMPLES := 40
 ## A calm walk ends at least 2 m inside where the trees stop.
 const CALM_REACH := WOOD_RADIUS - 2.0
+## As far out as the fox gets, moving off from the boar towards the bank.
+const FOX_REACH := 45.5
 ## The ground is flat at 0 inside the wood; only the bank rises.
 const GROUND_HIGH := 0.5
 const GROUND_LOW := -0.2
@@ -146,15 +148,22 @@ func _places_never_see_it(places: Array[Node]) -> void:
 
 
 ## Stands the fox beside each place, in its middle, just inside its clear
-## ground, and near the bank on four sides, and has it choose calm walks there.
-## Every spot must give it somewhere to walk; no walk may end in or cross a
-## place, or lead towards the bank, and from inside a place it walks out.
+## ground on the inward side and on the bank side (where the wood leaves room),
+## and near the bank on four sides, and has it choose calm walks there. Every
+## spot must give it somewhere to walk; no walk may end in or cross a place, or
+## lead towards the bank, and from inside a place it walks out.
 func _calm_walks(places: Array[Node]) -> void:
 	var starts: Array[Vector3] = []
 	for place: Place in places:
 		var inward := -_flat(place.global_position).normalized()
 		for offset in [place.clear_radius + 1.0, 0.0, place.clear_radius - 1.5]:
 			starts.append(place.global_position + inward * offset)
+		# The bank side: the Fern Bank's middle is 8 m from the bank, so there
+		# a fox in the place has nowhere to go that leads away from the middle.
+		for offset in [2.0, place.clear_radius - 0.2]:
+			var spot: Vector3 = place.global_position - inward * offset
+			if _flat(spot).length() <= FOX_REACH:
+				starts.append(spot)
 	for index in range(4):
 		var bearing := TAU * float(index) / 4.0 + 0.3
 		starts.append(Vector3(cos(bearing), 0.0, sin(bearing)) * 42.0)
@@ -234,6 +243,12 @@ func _chase(fox_start: Vector3, running: bool, label: String) -> void:
 	_check(absf(galloped_at - bolt_at) <= REACTION_SLACK,
 		"%s, the fox gallops away when the boar comes within %.1f m (%s)" % [label, bolt_at, _at(galloped_at)])
 
+	# The boar coasts a few frames after the key is let go, and may still come
+	# within the fox's comfort distance; settling is timed from when it stops.
+	for frame in range(30):
+		if _flat(boar.velocity).length() < 0.05:
+			break
+		await physics_frame
 	var settled_at := -1
 	for frame in range(SETTLE_FRAMES):
 		await physics_frame
