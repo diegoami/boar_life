@@ -377,6 +377,17 @@ func _step_two() -> void:
 	_check(sow.courtship_step == 2 and two_misses.y == 2 and then_hit == Vector2i(1, 0),
 		"two grunts off the beat are two misses and leave her in step 2, and one on the beat clears them (%s, then %s)" % [two_misses, then_hit])
 	await _shot("step2_grunt_miss")
+	# Two grunts on one flick, 0.05 s apart: the first is on the beat, the
+	# second a miss that breaks the row.
+	await _grunt_on_beat()
+	await _physics_frames(3)
+	var first := _tally()
+	_key_tap(KEY_E)
+	await _physics_frames(3)
+	var second := _tally()
+	_check(first == Vector2i(2, 0) and second == Vector2i(0, 1),
+		"a second grunt on the same flick counts as a miss, not a second beat (%s, then %s)" % [first, second])
+	await _grunt_on_beat()
 	for miss in range(MISSES):
 		await _grunt_off_beat()
 	await _physics_frames(3)
@@ -400,6 +411,8 @@ func _step_two() -> void:
 func _step_three() -> void:
 	await _walk_up("the third courtship")
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
+	# Mashing from a flick on, so that the first grunts land on the beat.
+	await _next_flick()
 	var reached_three := false
 	for frame in range(3 * 60):
 		if frame % 3 == 0:
@@ -407,23 +420,30 @@ func _step_three() -> void:
 		await physics_frame
 		reached_three = reached_three or sow.courtship_step >= 3
 	_check(not reached_three and sow.courtship_step == 1,
-		"mashing the grunt key, three times a second on no beat, never finishes step 2 and sends her back to step 1 (step %d)" % sow.courtship_step)
+		"mashing the grunt key twenty times a second, from a flick on, never finishes step 2 and sends her back to step 1 (step %d)" % sow.courtship_step)
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
 	_says("step 3: the panel says to nudge her flank, with the keys", ["Courtship 3 of 4", "nudge her flank", "F / pad Y", "Come closer"])
+	# Beside her middle and facing her, but out of reach.
+	await _come_to(_beside_flank(5.0), 20.0, 0.1)
+	await _close_in(2.6, 10.0)
+	var out_of_reach := _snout()
 	_key_tap(KEY_F)
 	await _physics_frames(3)
-	_check(sow.courtship_step == 3 and panel.text().contains("Out of reach"),
-		"a nudge from %.1f m, out of reach of her flank, does nothing, and the panel says so (step %d)" % [_distance(), sow.courtship_step])
+	_check(sow.courtship_step == 3 and out_of_reach.y > NUDGE_REACH and absf(out_of_reach.x) <= MIDDLE and out_of_reach.z > 0.8
+			and panel.text().contains("Out of reach"),
+		"a nudge beside her middle and facing her, but with his snout %.1f m from her flank, out of reach, does nothing, and the panel says so (step %d; %.1f m along her, facing %.2f; the panel: '%s')"
+			% [out_of_reach.y, sow.courtship_step, out_of_reach.x, out_of_reach.z, panel.status.text])
+	# At her head, facing her.
 	await _come_to(_beside_head(), 20.0)
-	await _close_in(1.9, 10.0)
+	await _close_to(1.9, 10.0)
+	var at_head := _snout()
 	_key_tap(KEY_F)
 	await _physics_frames(3)
-	var at_head := _snout()
-	_check(sow.courtship_step == 3 and absf(at_head.x) > MIDDLE,
-		"a nudge at her head, %.1f m along her from her middle, does nothing (step %d)" % [at_head.x, sow.courtship_step])
+	_check(sow.courtship_step == 3 and absf(at_head.x) > MIDDLE and at_head.z > 0.8,
+		"a nudge at her head, facing her, %.1f m along her from her middle, does nothing (step %d)" % [at_head.x, sow.courtship_step])
 	_key(KEY_F, true)
-	await _come_to(_beside_flank(3.2), 20.0)
+	await _come_to(_beside_flank(3.2), 20.0, 0.1)
 	var close := await _close_in(0.7, 10.0)
 	await _physics_frames(10)
 	_key(KEY_F, false)
@@ -709,7 +729,7 @@ func _to_step_four(label: String) -> void:
 	await _walk_up(label)
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
-	await _come_to(_beside_flank(3.2), 20.0)
+	await _come_to(_beside_flank(3.2), 20.0, 0.1)
 	await _close_in(0.7, 10.0)
 	await _physics_frames(10)
 	var snout := _snout()
@@ -723,11 +743,12 @@ func _to_step_four(label: String) -> void:
 	_check(pushed >= HEAD_PUSH, "a nudge pushes the boar's head forward: %.2f m beyond where the Idle clip holds it" % pushed)
 
 
-## Walks the boar to `spot`, re-aimed every frame, sidestepping trees.
-func _come_to(spot: Vector3, seconds: float) -> bool:
+## Walks the boar to within `near` of `spot`, re-aimed every frame,
+## sidestepping trees.
+func _come_to(spot: Vector3, seconds: float, near := 0.35) -> bool:
 	for frame in range(int(seconds * 60)):
 		var way := _flat(spot - boar.global_position)
-		if way.length() < 0.35:
+		if way.length() < near:
 			_drive(Vector3.ZERO, false)
 			await _physics_frames(5)
 			return true
@@ -741,7 +762,7 @@ func _come_to(spot: Vector3, seconds: float) -> bool:
 ## her flank by the test's measure.
 func _close_in(reach: float, seconds: float) -> bool:
 	for frame in range(int(seconds * 60)):
-		if _snout().y <= reach or _distance() <= 1.9 and reach > 1.0:
+		if _snout().y <= reach:
 			_drive(Vector3.ZERO, false)
 			await _physics_frames(5)
 			return true
@@ -751,11 +772,43 @@ func _close_in(reach: float, seconds: float) -> bool:
 	return false
 
 
+## Walks the boar straight at her middle until it is within `distance` of her.
+func _close_to(distance: float, seconds: float) -> bool:
+	for frame in range(int(seconds * 60)):
+		if _distance() <= distance:
+			_drive(Vector3.ZERO, false)
+			await _physics_frames(5)
+			return true
+		_drive(_to_sow(), true)
+		await physics_frame
+	_drive(Vector3.ZERO, false)
+	return false
+
+
+## A spot `out` from her middle, square to her flank: on the boar's side
+## unless a tree or stone stands on the spot or on the way from it to her.
 func _beside_flank(out: float) -> Vector3:
 	var side := _flat(sow.global_basis.x).normalized()
 	if _flat(boar.global_position - sow.global_position).dot(side) < 0.0:
 		side = -side
+	for way in [side, -side]:
+		var spot: Vector3 = sow.global_position + way * out
+		if _clear_between(spot, sow.global_position + way * 1.0):
+			return spot
 	return sow.global_position + side * out
+
+
+## True if a sphere the boar's width passes from `from` to `to` with no tree
+## or stone in the way.
+func _clear_between(from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var probe := SphereShape3D.new()
+	probe.radius = 0.6
+	query.shape = probe
+	query.collision_mask = 1
+	query.transform = Transform3D(Basis(), _flat(from) + Vector3.UP * 0.8)
+	query.motion = _flat(to - from)
+	return world.get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
 func _beside_head() -> Vector3:
