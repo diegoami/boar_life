@@ -37,6 +37,7 @@ so; the exception is recorded, never improvised.
 |---|---|---|---|---|---|---|---|
 | 0 | adopt the harness (build order 0; not a roadmap request) | `ADOPT.md` §6 holds; `bash tools/gates.sh` green locally and the `check` workflow green on the pull request | the game itself; any change to `README.md` or the game's code | Claude | none (Claude mode) | medium | a fresh-context Claude session |
 | 1 | F-1, "We want to create an exploration game for a boar" | the F-1 block in `ROADMAP.md`, once shaped | the requests after F-1 | Claude | none (Claude mode) | shaped with F-1 | a fresh-context Claude session |
+| 2 | F-2, "I would like to add more animals in the world" | the F-2 block in `ROADMAP.md` | the requests after F-2; F-2's later slices | Claude | none (Claude mode) | shaped with F-2 | a fresh-context Claude session |
 
 ## The owner's part
 

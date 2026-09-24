@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://dhw5uor1ebu4g" path="res://scripts/boar_controller.gd" id="2_boar"]
 [ext_resource type="PackedScene" uid="uid://byyoxa5kjnu5a" path="res://assets/wild_boar/wild_boar.glb" id="3_model"]
 [ext_resource type="Script" uid="uid://c3ok1wk4bl164" path="res://scripts/place.gd" id="4_place"]
+[ext_resource type="Script" uid="uid://b57inhewtiy76" path="res://scripts/fox.gd" id="5_fox"]
+[ext_resource type="PackedScene" uid="uid://5edpcbrpq6rc" path="res://assets/fox/Fox.gltf" id="6_fox_model"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.11, 0.2, 0.31, 1)
@@ -48,6 +50,10 @@ size = Vector3(140, 0.2, 140)
 [sub_resource type="CapsuleShape3D" id="BoarShape"]
 radius = 0.5
 height = 1.7
+
+[sub_resource type="CapsuleShape3D" id="FoxShape"]
+radius = 0.17
+height = 0.72
 
 [sub_resource type="CylinderShape3D" id="PlaceShape"]
 height = 4.0
@@ -208,6 +214,21 @@ landmark = "ferns"
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Places/FernBank"]
 position = Vector3(0, 2, 0)
 shape = SubResource("FernBankShape")
+
+[node name="Fox" type="CharacterBody3D" parent="." node_paths=PackedStringArray("boar", "places_root")]
+position = Vector3(-8, 0.03, -9)
+collision_layer = 4
+script = ExtResource("5_fox")
+boar = NodePath("../Boar")
+places_root = NodePath("../Places")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Fox"]
+position = Vector3(0, 0.17, -0.12)
+rotation_degrees = Vector3(90, 0, 0)
+shape = SubResource("FoxShape")
+
+[node name="FoxVisual" parent="Fox" instance=ExtResource("6_fox_model")]
+transform = Transform3D(-0.17, 0, 0, 0, 0.17, 0, 0, 0, -0.17, 0, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 position = Vector3(0, 3.8, 9.5)

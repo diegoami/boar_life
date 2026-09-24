@@ -9,7 +9,7 @@
 | id | request | status | iteration | notes |
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
-| F-2 | "I would like to add more animals in the world" | requested | | owner, 2026-09-24; needs assets: see `docs/assets/sourcing.md` and its owner decisions |
+| F-2 | "I would like to add more animals in the world" | in review | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
 
 ## Accepted requests
 
@@ -71,6 +71,81 @@
   with pale trunks), **The Stone Circle** (mossy standing stones), and **The
   Fern Bank** (a slope of tall ferns at the wood's edge); the closing card,
   "The wood knows you now."
+
+### F-2 — Neighbours
+
+- **Original request:** "I would like to add more animals in the world"
+- **Player value:** the wood is empty apart from the boar. A fox that goes
+  about its business and keeps its distance makes the wood feel lived in, and
+  gives the player something to watch and to approach carefully.
+- **Scope:** this request can keep growing (more species, predators, herds),
+  so this block shapes its **first slice**; the rest is under out of scope for
+  the owner to request.
+  - **One fox** from the Quaternius Ultimate Animated Animal Pack (CC0),
+    scaled to real proportions against the boar: about 1 m long with its tail
+    (the pack's fox is 5.9 m long as imported).
+  - **Doing its thing:** it idles, sniffs (`Idle_2_HeadLow`), eats (`Eating`),
+    and walks (`Walk`) to a new spot on open ground now and then, staying inside
+    the wood and out of the five places.
+  - **Keeping its distance:** when the boar comes closer than the fox's comfort
+    distance, the fox moves away from it (`Walk`, or `Gallop` if the boar is
+    close or quick), then goes back to its business once it is far enough
+    away. It never lets the boar reach it.
+  - The fox is on its own physics layer: it collides with the trees and the
+    bank, and the places never see it.
+  - The asset's provenance row goes in `README.md`.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, checks that:
+    - the fox spawns inside the wood and outside every place;
+    - while calm it plays `Idle`, `Idle_2_HeadLow`, `Eating` or `Walk`, and has
+      moved after a while;
+    - it never leaves the wood or walks through the bank;
+    - when the boar walks straight at it, the distance between them never
+      drops below a floor, and the fox goes back to calm once the boar stops
+      following;
+    - it never counts as finding a place;
+  - the frames gate shows the fox in the wood next to the boar, for scale;
+  - the owner plays it and sees the fox go about its business and keep its
+    distance.
+- **Out of scope:** the deer, the stag and the other Quaternius animals;
+  wolves and any predator or threat to the boar, the boar
+  attacking or being attacked, herds and group behaviour, sounds, a
+  navigation mesh (the fox steers simply and picks a new spot when blocked),
+  an animal journal or counter, and saving.
+- **Depends on:** F-1 (the wood, the bank and the places).
+- **Owner decisions** (2026-09-24):
+  1. **Owner decision:** low-poly art. Reason: it fits the boar and the wood,
+     and most free animated animals are low-poly.
+  2. **Owner decision:** free assets only.
+  3. **Owner decision:** the repository stays private.
+  4. **Owner decision:** one animal, a fox (recommended default was deer, stag
+     and fox). The owner's words: "a fox, it does its thing but avoids being
+     close to the boar".
+  5. **Owner decision:** it keeps its distance from the boar (recommended
+     default: shy, running when the boar comes close). Reason: it gives the
+     player a reason to move slowly and watch, which suits exploring.
+- **Invented under artistic license** (reversible): the slice's name,
+  "Neighbours"; the fox's comfort distance and the distance floor, to be tuned
+  by playing. As built: the fox moves off when the boar is within 8 m,
+  gallops when it is within 5.5 m or the boar is faster than 3 m/s (running),
+  and goes back to its business beyond 13 m; it walks at 0.8 m/s and gallops
+  at 5.6 m/s, faster than the boar's 4.4 m/s run. The clips play up to 2.5×
+  faster to match, which is enough for the walk; at a gallop the feet travel
+  about 3.0 m/s against 5.6 m/s, so nearly half the motion is slide — for the
+  owner to judge in play (the levers are a higher cap, or a gallop nearer
+  4.5 m/s). The distance floor is 3 m, centre to centre. All are exports on
+  `scripts/fox.gd` except the floor, which is in `tools/test_fox.gd`.
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the boar both walks and runs at the fox, in five chases on
+  different sides of the wood, each driving the fox towards the bank; the
+  chasing boar sidesteps when a tree holds it up, because a chase stalled on
+  a tree passed without testing anything; each chase also checks that the fox
+  moved off by its comfort distance and bolted by its bolt distance; the
+  fox's calm walks are sampled beside every place and near the bank; and the
+  fox must not fall through the ground. Round 01 of the review found the
+  first version could not tell a fox that reacts late from one that does not.
 
 ## Statuses
 
