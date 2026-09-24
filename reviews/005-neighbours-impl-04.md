@@ -182,3 +182,27 @@ them.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `8b76f37` (merge of pull request #5 at `5878378`), merged
+by the owner's instruction, 2026-09-24. Tagged `f2-neighbours`, at the
+commit that adds this note, so the landed state can be returned to.
+
+| done-when item | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames, the discovery test and the fox test without errors (0 warning line(s))`; `smoke` passed on `5878378`: actions run 35985961255 |
+| a new headless test, made to fail first, added to the gate and the gates table | `tools/test_fox.gd`, 31 checks, run by `tools/gates.sh`; the `fox` row in `CLAUDE.md`; 19 breaks, each red, in the pull request description |
+| the fox spawns inside the wood and outside every place | `the fox starts inside the wood (12.0 m from the centre)`, and outside each of the five places |
+| while calm it plays `Idle`, `Idle_2_HeadLow`, `Eating` or `Walk`, and has moved after a while | `saw [Idle, Walk, Eating]`; `farthest 6.3 m from where it started in 30 s` |
+| it never leaves the wood or walks through the bank | `farthest 45.0 m from the centre, heights -0.00 to 0.03 m` |
+| the boar walking straight at it never gets within the floor, and the fox goes back to calm once the boar stops | five chases, closest 5.5 / 5.5 / 6.7 / 7.2 / 6.1 m against a 3 m floor; calm again and steady in every chase |
+| it never counts as finding a place | `the fox in every place finds none (counter 'Places found 0 / 5', 0 found)` |
+| the frames gate shows the fox next to the boar, for scale | `fox_beside_boar` (side-on, same depth), `fox_calm`, `fox_bolting` and `fox_settled`, examined in the implementation and in review rounds 01–02 |
+| the owner plays it and sees the fox go about its business and keep its distance | **not met: the owner could not play it before merging** ("I cannot play it now") and merged anyway, 2026-09-24. Recorded as an owner **waiver** of this item (`PRINCIPLES.md`); it is not a pass. The tag `f2-neighbours` marks this state, so the change can be reverted after the owner plays it. |
+
+Left open, for later changes: finding 10 (the `CLAUDE.md` fox row claims more
+than the calm-walk check covers) and finding 5 (the recommended defaults and
+reasons of F-2's owner decisions 1–4, which only the owner can supply).
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer

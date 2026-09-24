@@ -9,7 +9,7 @@
 | id | request | status | iteration | notes |
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
-| F-2 | "I would like to add more animals in the world" | in review | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
+| F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
 
 ## Accepted requests
 
