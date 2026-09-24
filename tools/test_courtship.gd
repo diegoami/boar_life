@@ -592,6 +592,28 @@ func _as_a_couple() -> void:
 			clips.append(clip)
 	_check(near <= WANDER_NEAR and her_travel > 1.0 and clips.all(func(clip: StringName) -> bool: return clip in [&"Idle", &"Walk"]),
 		"when he stands for 20 s she wanders near him: within %.0f m (farthest %.1f m), moving %.1f m, playing %s" % [WANDER_NEAR, near, her_travel, clips])
+	# He stands while she wanders, then walks straight through where she
+	# stands, three times: each time she steps out of his way.
+	longest = 0
+	var closest_start := INF
+	for approach in range(3):
+		await _physics_frames(150)
+		var way := _to_sow()
+		closest_start = minf(closest_start, way.length())
+		in_way = 0
+		for frame in range(150):
+			_drive(way, true)
+			await physics_frame
+			var ahead := _flat(boar.velocity).normalized()
+			var from_boar := _flat(sow.global_position - boar.global_position)
+			if _flat(boar.velocity).length() > 1.0 and from_boar.dot(ahead) > 0.0 and from_boar.dot(ahead) < SNOUT + 1.0 and absf(from_boar.dot(ahead.cross(Vector3.UP))) < 0.8:
+				in_way += 1
+				longest = maxi(longest, in_way)
+			else:
+				in_way = 0
+		_drive(Vector3.ZERO, false)
+	_check(longest <= GIVE_WAY_FRAMES,
+		"he walks straight through where she stands three times, from %.1f m at the nearest: each time she is out of his way within %.2f s (longest %.2f s)" % [closest_start, GIVE_WAY_FRAMES / 60.0, longest / 60.0])
 	_says("as a couple, the panel still says she walks with him", ["She walks with you now"])
 
 

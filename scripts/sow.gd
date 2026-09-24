@@ -247,7 +247,9 @@ func _physics_process(delta: float) -> void:
 	if courtship_step > 0 and boar_distance < alarm_distance and (boar_speed > quick_boar_speed or attacking):
 		_rush()
 		alarmed = true
-	if courtship_step == 0 and state == State.CALM and boar_distance < comfort_distance and not alarmed:
+	# A boar that walks up to her, not one that runs or attacks, begins it.
+	if courtship_step == 0 and state == State.CALM and boar_distance < comfort_distance and not alarmed \
+			and boar_speed <= quick_boar_speed and not attacking:
 		_begin_courtship()
 	if courtship_step == 2 and boar_distance < COURT_NEAR:
 		_back_to_following()
