@@ -141,6 +141,12 @@ font_color = Color(0.97, 0.86, 0.6, 1)
 outline_size = 4
 outline_color = Color(0.03, 0.04, 0.03, 0.8)
 
+[sub_resource type="LabelSettings" id="WarningSettings"]
+font_size = 19
+font_color = Color(1, 0.62, 0.3, 1)
+outline_size = 4
+outline_color = Color(0.03, 0.04, 0.03, 0.8)
+
 [sub_resource type="LabelSettings" id="FlickSettings"]
 font_size = 22
 font_color = Color(1, 1, 1, 1)
@@ -370,6 +376,12 @@ sow = NodePath("../../Sow")
 [node name="Rows" type="VBoxContainer" parent="Interface/HintPanel"]
 theme_override_constants/separation = 5
 alignment = 1
+
+[node name="Warning" type="Label" parent="Interface/HintPanel/Rows"]
+visible = false
+text = "You are running: she runs from a running boar. Press Space (or let go of RT) to walk."
+label_settings = SubResource("WarningSettings")
+horizontal_alignment = 1
 
 [node name="Heading" type="Label" parent="Interface/HintPanel/Rows"]
 text = "Explore the wood"

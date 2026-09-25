@@ -108,6 +108,13 @@ var band_time := 0.0
 ## Once some band time is had, the time out of the band, too far or with her
 ## moving off, when the sow's progress may drain.
 var out_time := 0.0
+## The longest she has stood still in step 1, calm, with the follower in the
+## band, and where; she should always be leading him on.
+var still_leading := 0.0
+var longest_still := 0.0
+var still_at := Vector3.ZERO
+## She may pause this long in step 1 when no way on is open.
+const LEAD_STILL := 2.0
 ## Over the whole test: the nearest the boar came while she was in the
 ## courtship's first two steps, the nearest in steps 3 and 4, how far she
 ## went from the centre, and frames an attack clip played with no attack key
@@ -160,6 +167,7 @@ func _run() -> void:
 	await _physics_frames(30)
 	await _exploring_and_sight()
 	await _running_up_is_no_courtship()
+	await _approaching_again()
 	await _standing_still_and_crowding()
 	await _step_one()
 	await _step_two()
@@ -167,6 +175,9 @@ func _run() -> void:
 	await _step_four()
 	await _the_bond()
 	await _as_a_couple()
+	_check(longest_still <= LEAD_STILL,
+		"in step 1 she always leads him on: with him in the band she never stands still longer than %.0f s (longest %.1f s, at (%.0f, %.0f), %.0f m from the Wallow)"
+			% [LEAD_STILL, longest_still, still_at.x, still_at.z, _flat(still_at - sow.home.global_position).length()])
 	_check(nearest_early >= FLOOR,
 		"in the courtship's first two steps she keeps the first slice's floor: the boar never within %.1f m (nearest %.1f m)" % [FLOOR, nearest_early])
 	_check(nearest_late < FLOOR,
@@ -228,6 +239,71 @@ func _running_up_is_no_courtship() -> void:
 	_key_tap(KEY_SPACE)
 	_check(ran and began < 0 and panel.mode != &"follow",
 		"a boar running up to her makes her run, and no courtship begins (%s, %s)" % ["she ran" if ran else "she never ran", "no step" if began < 0 else "a step began after %d frames" % began])
+	await _let_her_settle()
+
+
+## The owner's play (2026-09-25): "after spooking the sow once, it was not
+## possible for me to approach her again". Spooked by the boar in run mode,
+## she keeps away from a boar that stays in run mode, and from one that keeps
+## walking after her, as the first slice has her do; the panel must say so
+## and say what to press. Once he stops and she settles, the panel says she
+## is calm, and walking up begins the courtship again.
+func _approaching_again() -> void:
+	await _stand_off(12.0)
+	_key_tap(KEY_3)
+	for frame in range(240):
+		_drive(_to_sow(), true)
+		await physics_frame
+	_says("spooked by the boar in run mode, the panel warns that he is running and names the keys that walk", ["You are running", "Space", "let go of RT"])
+	_says("spooked, the panel names her wary state and says to stop following her and stay back", ["She is wary", "Stop following her", "stay back"])
+	await _shot("panel_wary_running")
+	# Still in run mode, at her for 10 s more.
+	var began := false
+	var warned := true
+	for frame in range(600):
+		_drive(_to_sow(), true)
+		await physics_frame
+		began = began or sow.courtship_step != 0
+		warned = warned and panel.text().contains("You are running")
+	_check(not began and warned,
+		"still in run mode and at her for 10 s more, no courtship begins, and the panel warns all the while that he is running (%s, %s)"
+			% ["none began" if not began else "one began", "warned" if warned else "the warning went"])
+	# Walking after her for 10 s.
+	_key_tap(KEY_SPACE)
+	began = false
+	var said_following := false
+	for frame in range(600):
+		_drive(_to_sow(), true)
+		await physics_frame
+		began = began or sow.courtship_step != 0
+		said_following = said_following or panel.text().contains("You are following her")
+	var text := panel.text()
+	_check(not began and sow.state == WaryAnimal.State.WARY and said_following and not text.contains("You are running")
+			and text.contains("She is wary"),
+		"walking after her for 10 s, she stays wary and no courtship begins; the panel says he is following her, and no longer that he is running (%s)"
+			% text.replace("\n", " / "))
+	await _shot("panel_wary_following")
+	# He stops: the panel says she is calm once she has settled.
+	_drive(Vector3.ZERO, false)
+	var calm_at := -1
+	for frame in range(30 * 60):
+		await physics_frame
+		if panel.text().contains("She is calm"):
+			calm_at = frame
+			break
+	_check(calm_at >= 0 and sow.state == WaryAnimal.State.CALM,
+		"once he stops, the panel says she is calm and to walk up (%s)" % ("after %.1f s" % (calm_at / 60.0) if calm_at >= 0 else "not in 30 s"))
+	await _shot("panel_calm_again")
+	var at := -1.0
+	for frame in range(40 * 60):
+		_drive(_to_sow(), true)
+		await physics_frame
+		if sow.courtship_step == 1:
+			at = _distance()
+			break
+	_drive(Vector3.ZERO, false)
+	_check(at >= 0.0 and absf(at - COMFORT) <= REACTION_SLACK,
+		"then walking up to her begins the courtship again, at her comfort distance of %.0f m (%s)" % [COMFORT, "at %.1f m" % at if at >= 0.0 else "never"])
 	await _let_her_settle()
 
 
@@ -654,7 +730,8 @@ func _rushed(label: String, step: int, how: String, ran_at: int) -> void:
 	_check(step >= 1 and ran_at >= 0 and ran_at <= 20 and sow.courtship_step == 0,
 		"in %s (it was step %d), %s makes her run%s, and the courtship is over (step %d)"
 			% [label, step, how, " after %d frames" % ran_at if ran_at >= 0 else " — she never ran", sow.courtship_step])
-	_says("after a rush in %s, the panel says why she left and that it starts again" % label, ["You rushed her", "frightened her", "starts again from step 1", "walk up to her gently"])
+	_says("after a rush in %s, the panel says why she left, that it starts again, and to stop following her and stay back" % label,
+		["You rushed her", "she is wary", "frightened her", "starts again from step 1", "Stop following her", "stay back", "walk up to her gently"])
 	if label == "step 1":
 		await _shot("rushed")
 
@@ -726,6 +803,13 @@ func _follow_until(done: Callable, seconds: float) -> bool:
 		await physics_frame
 		var pace := _flat(sow.velocity).length()
 		distance = _distance()
+		if sow.courtship_step == 1 and sow.state == WaryAnimal.State.CALM and pace < 0.1 and distance >= COMFORT and distance <= FOLLOW_FAR:
+			still_leading += 1.0 / 60.0
+			if still_leading > longest_still:
+				longest_still = still_leading
+				still_at = sow.global_position
+		else:
+			still_leading = 0.0
 		if pace > LEAD_SLOW and pace < LEAD_FAST and distance >= COMFORT and distance <= FOLLOW_FAR:
 			band_time += 1.0 / 60.0
 		elif band_time > 0.0 and (distance > FOLLOW_FAR or pace >= LEAD_FAST):

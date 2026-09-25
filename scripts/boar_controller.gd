@@ -38,6 +38,8 @@ var left_trigger_was_pressed := false
 ## look was pressed, so the camera can swing round without turning its way.
 var view_held := false
 var held_view := Basis.IDENTITY
+## Whether the pad's RT is held, which runs.
+var run_held := false
 var head_gesture := HeadGesture.new()
 var grunt_time_left := 0.0
 var nudge_time_left := 0.0
@@ -110,6 +112,7 @@ func _handle_joypad_button(button: JoyButton) -> void:
 
 func _physics_process(delta: float) -> void:
 	var controller_running := _update_controller_triggers()
+	run_held = controller_running
 	var movement_input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var controller_input := _get_controller_movement()
 	if controller_input.length() > movement_input.length():
@@ -159,6 +162,12 @@ func _physics_process(delta: float) -> void:
 ## True while the boar plays one of its attacks; the sow runs from it.
 func is_attacking() -> bool:
 	return one_shot_active and current_animation in [&"Attack1", &"Attack2"]
+
+
+## True while the boar is set to run: run mode on (key 3, until Space, 1 or
+## 2) or RT held. It runs whenever it moves.
+func is_run_mode() -> bool:
+	return locomotion_mode == &"Run" or run_held
 
 
 ## True while the nudge key is held: the boar rests its head, on the sow's back

@@ -85,8 +85,8 @@ signal bonded_with_boar
 ## Step 4: he holds the nudge key this long, beside her and standing still.
 @export var rest_time := 3.0
 ## Rushing her: running (faster than her quick_boar_speed) or attacking within
-## her alarm distance. The panel says why she left for this long.
-@export var rush_notice_time := 6.0
+## her alarm distance. She is frightened until she settles again, and the
+## panel says why she left.
 ## As a couple: she keeps this far behind him and this far to one side while
 ## he moves, and when he has stood still this long she wanders within
 ## wander_range of him.
@@ -167,9 +167,10 @@ var misses_in_a_row := 0
 var away_time := 0.0
 ## Step 4: seconds of rest held.
 var rest_progress := 0.0
-## Counting down: the panel's notice that he rushed her, her ear flick, and
-## the last grunt's verdict ("hit" or "miss") and a nudge out of reach.
-var rush_time_left := 0.0
+## Since a rush, until she settles again.
+var frightened := false
+## Counting down: her ear flick, and the last grunt's verdict ("hit" or
+## "miss") and a nudge out of reach.
 var flick_time_left := 0.0
 var grunt_verdict: StringName = &""
 var grunt_verdict_time_left := 0.0
@@ -294,6 +295,7 @@ func _physics_process(delta: float) -> void:
 ## walks on at once, leading him.
 func _settle() -> void:
 	super()
+	frightened = false
 	if courtship_step == 1:
 		activity_time_left = 0.0
 
@@ -302,7 +304,7 @@ func _settle() -> void:
 
 func _begin_courtship() -> void:
 	_set_step(1)
-	rush_time_left = 0.0
+	frightened = false
 	activity_time_left = 0.0
 
 
@@ -426,7 +428,7 @@ func _back_to_following() -> void:
 
 func _rush() -> void:
 	_end_courtship()
-	rush_time_left = rush_notice_time
+	frightened = true
 
 
 func _end_courtship() -> void:
@@ -462,20 +464,27 @@ func _set_step(step: int) -> void:
 ## A walk on through her home in the courtship's first step: 4–8 m, ending
 ## farther from the boar than she is, so she leads him on; failing that, any
 ## way that ends no nearer him. Within her home range, or nearer home when
-## away from it, out of the other places and with nothing in the way.
+## away from it, out of the other places and with nothing in the way. When
+## no such way is open, as with the boar between her and home far from it,
+## any way that ends no nearer him and no more than DETOUR_REACH farther
+## from home (the owner's play, 2026-09-25: without it she stood still for
+## good and the step's bar never filled).
 func _start_lead_walk() -> bool:
 	var from := _flat(global_position)
 	var at := _flat(boar.global_position) if boar != null else from + _flat(global_basis.z)
 	var away := (from - at).normalized() if from.distance_to(at) > 0.01 else _flat(-global_basis.z).normalized()
 	var centre := _flat(home.global_position) if home != null else from
 	var at_home := _at_home()
-	for pass_index in range(2):
+	for pass_index in range(3):
 		for attempt in range(16):
 			var spread := 1.2 if pass_index == 0 else PI
 			var spot := from + away.rotated(Vector3.UP, rng.randf_range(-spread, spread)) * rng.randf_range(4.0, 8.0)
-			if at_home and spot.distance_to(centre) > home_range:
+			if pass_index == 2:
+				if spot.distance_to(centre) > maxf(home_range, from.distance_to(centre) + DETOUR_REACH):
+					continue
+			elif at_home and spot.distance_to(centre) > home_range:
 				continue
-			if not at_home and spot.distance_to(centre) > from.distance_to(centre):
+			elif not at_home and spot.distance_to(centre) > from.distance_to(centre):
 				continue
 			var lead := 1.0 if pass_index == 0 else -0.5
 			if spot.distance_to(at) < from.distance_to(at) + lead:
@@ -497,7 +506,6 @@ func _pause(seconds: float) -> void:
 
 
 func _count_down(delta: float) -> void:
-	rush_time_left = maxf(rush_time_left - delta, 0.0)
 	flick_time_left = maxf(flick_time_left - delta, 0.0)
 	grunt_verdict_time_left = maxf(grunt_verdict_time_left - delta, 0.0)
 	nudge_missed_time_left = maxf(nudge_missed_time_left - delta, 0.0)

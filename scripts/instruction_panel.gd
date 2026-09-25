@@ -2,8 +2,10 @@ class_name InstructionPanel
 extends PanelContainer
 ## The panel at the bottom of the screen says what to do now, how, and which
 ## key does it, on the keyboard and on the pad: exploring; the sow in sight;
-## each step of the courtship, with its progress; why she left after a rush;
-## and the couple. While F1 is held it lists the debug animation keys instead.
+## each step of the courtship, with its progress; while she is wary, why, and
+## to stop following her and stay back until she is calm; and the couple.
+## While the boar is set to run near her, a warning over it all says so and
+## which key walks. While F1 is held it lists the debug animation keys.
 
 ## The sow is in sight within this of the boar, and out of it again beyond
 ## SIGHT_LOST, so the panel does not flicker at the edge.
@@ -19,6 +21,10 @@ const DIM := Color(0.9, 0.92, 0.85, 0.7)
 @export var boar: CharacterBody3D
 @export var sow: Sow
 
+## The keys that stop the boar and stop it running.
+const STOP_KEYS := "Let go of WASD / left stick  stop   •   Space / let go of RT  walk, not run"
+
+@onready var warning: Label = $Rows/Warning
 @onready var heading: Label = $Rows/Heading
 @onready var hint: Label = $Rows/Hint
 @onready var status: Label = $Rows/Status
@@ -27,8 +33,8 @@ const DIM := Color(0.9, 0.92, 0.85, 0.7)
 @onready var reading: Label = $Rows/Meter/Reading
 @onready var flick: Label = $Rows/Meter/Flick
 
-## What the panel shows: explore, sow, follow, grunt, nudge, rest, rushed,
-## couple or debug.
+## What the panel shows: explore, sow, wary, follow, grunt, nudge, rest,
+## rushed, couple or debug.
 var mode: StringName = &""
 var sow_in_sight := false
 var flick_glow := 0.0
@@ -48,6 +54,8 @@ func _process(delta: float) -> void:
 ## The panel's whole text, heading first, as a player reads it.
 func text() -> String:
 	var lines: Array[String] = [heading.text, hint.text]
+	if warning.visible:
+		lines.push_front(warning.text)
 	if status.visible:
 		lines.append(status.text)
 	if meter.visible:
@@ -113,21 +121,26 @@ func _update() -> void:
 			_rest_status()
 			_meter(sow.rest_progress, sow.rest_time)
 		&"rushed":
-			_show("You rushed her",
-				"Running or attacking near her frightened her, and she ran off.\n"
-				+ "The courtship starts again from step 1: let her settle, then walk up to her gently.")
-			_status("Space / let go of RT  walk, not run", WARN)
+			_show("You rushed her — she is wary",
+				"Running or attacking near her frightened her. The courtship starts again from step 1.\n"
+				+ _stay_back() + "\n" + STOP_KEYS)
+			_wary_status(distance)
+		&"wary":
+			_show("She is wary of you",
+				_stay_back() + "\n" + STOP_KEYS)
+			_wary_status(distance)
 		&"sow":
 			_show("A sow — court her",
 				"Walk, don't run: running or attacking near her frightens her away.\n"
 				+ "Walk up to her, within about %.0f m, and the courtship begins.\n" % sow.comfort_distance
 				+ "WASD / left stick  walk   •   Space / let go of RT  walk, not run")
-			_status("She is %.0f m away." % distance, DIM)
+			_status("She is calm: walk up to her slowly. She is %.0f m away." % distance, GOOD)
 		_:
 			_show("Explore the wood",
 				"Find the wood's five places.   WASD / left stick  walk   •   3 / hold RT  run   •   Space  walk again\n"
 				+ "Mouse / right stick  camera   •   hold right mouse / right stick in  free look   •   wheel / D-pad up·down  zoom")
 			_status("Hold F1 for the debug animation keys   •   Esc frees the cursor", DIM)
+	_warn_if_running()
 
 
 func _mode() -> StringName:
@@ -146,11 +159,36 @@ func _mode() -> StringName:
 			return &"nudge"
 		4:
 			return &"rest"
-	if sow.rush_time_left > 0.0:
-		return &"rushed"
-	if sow_in_sight:
-		return &"sow"
-	return &"explore"
+	if not sow_in_sight:
+		return &"explore"
+	if sow.state == WaryAnimal.State.WARY:
+		return &"rushed" if sow.frightened else &"wary"
+	return &"sow"
+
+
+## What to do while she is wary: the first slice's settle rule, in words.
+func _stay_back() -> String:
+	return "Stop following her and stay back, more than %.0f m off, until she calms down; then walk up to her gently." % sow.settle_distance
+
+
+## Why she is still wary, from what the boar is doing now.
+func _wary_status(distance: float) -> void:
+	var to_her := Vector2(sow.global_position.x - boar.global_position.x, sow.global_position.z - boar.global_position.z)
+	var coming := Vector2(boar.velocity.x, boar.velocity.z).dot(to_her.normalized()) if to_her.length() > 0.01 else 0.0
+	if coming >= sow.following_speed:
+		_status("You are following her: stop, or she keeps moving off.", WARN)
+	elif distance <= sow.settle_distance:
+		_status("Too close: back off to more than %.0f m, and wait." % sow.settle_distance, WARN)
+	else:
+		_status("Stay still: she is calming down.", PLAIN)
+
+
+## The running warning, over everything else while the boar is set to run
+## with the sow in sight and not yet his.
+func _warn_if_running() -> void:
+	var running: bool = boar != null and boar.has_method(&"is_run_mode") and boar.is_run_mode()
+	warning.visible = running and sow != null and not sow.bonded and sow_in_sight and mode != &"debug"
+	warning.text = "You are running: she runs from a running boar. Press Space (or let go of RT) to walk."
 
 
 func _show(title: String, body: String) -> void:
