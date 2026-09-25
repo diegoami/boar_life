@@ -157,6 +157,30 @@ const EDGE_OUT := 39.0
 ## check stands him there on every seed.
 const CORNER := Vector3(-30.7, 0.0, -21.0)
 const CORNER_BOAR := Vector3(-34.3, 0.0, -17.4)
+## Pockets at the edge, where she stood still for good on every seed, each
+## with the boar standing 5.7 m off: her spot, his, and whether only the
+## sweep's second round, which alone ends a walk farther out than she stands
+## beyond 45 m, can take her on.
+## - Review 012, finding 3: 42.9 m out, just inside her roam radius, a trunk
+##   1–2 m off on one side and the boar almost due west on the other; every
+##   random pick of a way on failed.
+## - Review 013, finding 1: 45.0 m out, the boar on her inward side, trunks
+##   on both sides; only the way along the edge was open.
+const EDGE_POCKETS: Array[Array] = [
+	[Vector3(31.4, 0.0, -29.2), Vector3(25.8, 0.0, -28.2), false],
+	[Vector3(-39.0, 0.0, 22.5), Vector3(-35.0, 0.0, 18.5), true],
+]
+## Spots against a trunk at the edge where the only ways on are narrow or
+## short (review 013, round 02, finding 1), as the census placed them: a
+## bearing, a distance from the centre, the boar 5.7 m off at a bearing from
+## her, and what only the sweep's grain opens there. Set there and left to
+## the physics, she was pushed about by the trunk differently on each seed,
+## so the test sets her there with no physics step and picks one walk, as
+## the census did.
+const SWEEP_SPOTS: Array[Array] = [
+	[20.0, 45.5, 225.0, "a way 1 m long"],
+	[180.0, 46.5, 45.0, "a way less than 5° wide"],
+]
 ## When the test's boar is held up again and again, it sidesteps farther out
 ## and for longer, and it tries the other way each time.
 var stuck_count := 0
@@ -212,6 +236,9 @@ func _run() -> void:
 	await _step_three()
 	await _step_four()
 	await _edge_courtships()
+	for pocket in EDGE_POCKETS:
+		await _edge_pocket(pocket[0], pocket[1], pocket[2])
+	await _sweep_grain()
 	await _the_bond()
 	await _as_a_couple()
 	_check(longest_still <= LEAD_STILL,
@@ -996,6 +1023,80 @@ func _edge_courtships() -> void:
 	_place_sow(sow.home.global_position)
 	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
 	await _physics_frames(20)
+
+
+## In a pocket at the edge, with the boar standing just outside her comfort
+## distance where no walk-up would put him, the courtship begun there: her
+## first walk is the sweep's (and, where only its second round can take her
+## on, ends farther out than she stands); step 1 is done with the test's
+## follower; and she never stands still with him in the band.
+func _edge_pocket(spot: Vector3, him: Vector3, round_two: bool) -> void:
+	_place_sow(spot)
+	_teleport_boar(him)
+	await _physics_frames(3)
+	var standing_out := _flat(sow.global_position).length()
+	var swept_before := _swept_walks()
+	sow._begin_courtship()
+	var first_end := -1.0
+	for frame in range(30):
+		await physics_frame
+		if sow.activity == &"Walk":
+			first_end = _flat(sow.target).length()
+			break
+	var swept := _swept_walks() - swept_before
+	_check(first_end >= 0.0 and swept == 1 and (not round_two or first_end > standing_out),
+		"in the pocket at (%.1f, %.1f), %.2f m out, her first walk is her last pass's sweep%s (%s, %d swept)"
+			% [spot.x, spot.z, standing_out, ", its second round, ending farther out than she stands" if round_two else "",
+				"ending %.3f m out" % first_end if first_end >= 0.0 else "no walk in 0.5 s", swept])
+	band_time = 0.0
+	out_time = 0.0
+	var still_before := longest_still
+	var still_at_before := still_at
+	still_leading = 0.0
+	longest_still = 0.0
+	still_at = Vector3.ZERO
+	var done := await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
+	_check(done and longest_still <= LEAD_STILL,
+		"in the pocket at the edge, at (%.1f, %.1f) with trunks by her and the boar %.1f m off, she walks on: step 1 is done (%s) and she never stands still with him in the band longer than %.0f s (longest %.1f s, at (%.1f, %.1f), %.1f m from the centre)"
+			% [spot.x, spot.z, spot.distance_to(him), "after %.1f s of leading" % band_time if done else "not in 90 s", LEAD_STILL, longest_still, still_at.x, still_at.z, _flat(still_at).length()])
+	if still_before >= longest_still:
+		longest_still = still_before
+		still_at = still_at_before
+	_place_sow(sow.home.global_position)
+	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
+	await _physics_frames(20)
+
+
+## At each of the sweep's spots, one pick of a walk on in step 1, with her
+## random draws set and then put back: the sweep finds one.
+func _sweep_grain() -> void:
+	var state := sow.rng.state
+	for spot_case in SWEEP_SPOTS:
+		var bearing := deg_to_rad(spot_case[0])
+		var spot := Vector3(cos(bearing), 0.0, sin(bearing)) * float(spot_case[1])
+		var side := deg_to_rad(spot_case[2])
+		var him := spot + Vector3(cos(side), 0.0, sin(side)) * 5.7
+		_place_sow(spot)
+		_teleport_boar(him)
+		sow._set_step(1)
+		sow.rng.seed = 1
+		var swept_before := _swept_walks()
+		var found := sow._start_lead_walk()
+		var length := _flat(sow.target - spot).length() if found else 0.0
+		_check(found and _swept_walks() - swept_before == 1,
+			"at (%.2f, %.2f), %.1f m out against a trunk with the boar 5.7 m off, her last pass's sweep finds %s (%s)"
+				% [spot.x, spot.z, spot.length(), spot_case[3], "a walk of %.2f m" % length if found else "no walk"])
+	sow.rng.state = state
+	_place_sow(sow.home.global_position)
+	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
+	await _physics_frames(20)
+
+
+## The sow's count of walks her last pass's sweep has picked; 0 on a sow that
+## has none, so that the test runs, and fails, against one from before it.
+func _swept_walks() -> int:
+	var count: Variant = sow.get(&"swept_walks")
+	return count if count != null else 0
 
 
 ## Puts her at `spot`, calm, with no courtship under way, as the sow test does.
