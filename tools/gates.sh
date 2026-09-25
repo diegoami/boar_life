@@ -45,16 +45,19 @@ fi
 # and the parse step both use this list, so neither reads what git ignores,
 # such as another session's worktree under .claude/worktrees/, a checkout of
 # its own whose scripts clash with these (review 011, finding 6).
-if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+# Git's list is trusted only when the project is the top of its own work tree:
+# a copy inside another repository may be ignored by it, whole or in part, and
+# git would then leave its files out (review 014, round 01, finding 3).
+if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+		&& [ -z "$(git -C "$PROJECT" rev-parse --show-prefix 2>/dev/null)" ]; then
 	mapfile -d '' candidates < <(git -C "$PROJECT" ls-files -z --cached --others --exclude-standard)
 else
 	mapfile -d '' candidates < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git -o -path ./.claude \) -prune \
 		-o -type f -print0)
 fi
-# A list without this script, or without any script, is the wrong list: a
-# copy inside a folder that an enclosing repository ignores is inside a work
-# tree, yet git lists none of its files, and every check below would pass on
-# nothing.
+# A list without this script, or without any script, is the wrong list, and
+# every check below would pass on nothing: a safety net under the rule above
+# (a copy that an enclosing repository ignored whole once listed no file).
 listed_gate=false
 listed_scripts=0
 for file in "${candidates[@]}"; do

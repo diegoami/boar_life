@@ -76,6 +76,10 @@ const RIM := 7.0
 const RIM_BEARINGS := 8
 const RIM_PICKS := 40
 const RIM_INSIDE := 0.95
+## Standing this far beyond him, outside the Wallow, after a 0.6 s pause she
+## must set off inward within COME_IN_FRAMES.
+const RIM_OUTSIDE := 2.5
+const COME_IN_FRAMES := 60
 ## "In his way": within 1 m ahead of his snout, the way he moves, and within
 ## 0.8 m of that way, for no longer than this (a quarter of a second).
 const SNOUT := 0.9
@@ -284,6 +288,30 @@ func _rim_of_the_wallow() -> void:
 			farthest = maxf(farthest, end)
 			if end > HOME_REACH - DISTANCE_SLACK:
 				outside += 1
+	# She comes in at once: standing just outside with him home, as when she
+	# has followed him there, she sets off on her next choice, with no chance
+	# of standing on (review 014, round 01, finding 2).
+	var set_off := 0
+	var stood_on: Array[String] = []
+	for bearing_index in range(RIM_BEARINGS):
+		var out := Vector3(cos(TAU * bearing_index / RIM_BEARINGS), 0.0, sin(TAU * bearing_index / RIM_BEARINGS))
+		_teleport_boar(_free_spot(middle + out * RIM))
+		_teleport_sow(_free_spot(middle + out * (RIM + RIM_OUTSIDE)))
+		sow.boar_still_for = 2.0
+		sow._pause(0.6)
+		var walked := false
+		for frame in range(COME_IN_FRAMES):
+			await physics_frame
+			if sow.activity == &"Walk" and _flat(sow.target).distance_to(middle) < _from_home(sow):
+				walked = true
+				break
+		if walked:
+			set_off += 1
+		else:
+			stood_on.append("%.0f°" % rad_to_deg(TAU * bearing_index / RIM_BEARINGS))
+	_check(set_off == RIM_BEARINGS,
+		"with him standing %.0f m from the Wallow's middle and her standing %.1f m out beyond him, she sets off inward within %.0f s of her pause, from all %d bearings (%d%s)"
+			% [RIM, RIM + RIM_OUTSIDE, COME_IN_FRAMES / 60.0, RIM_BEARINGS, set_off, "; stood on at " + ", ".join(stood_on) if not stood_on.is_empty() else ""])
 	sow.rng.state = state
 	_check(picked >= RIM_BEARINGS * RIM_PICKS / 2 and outside <= picked * (1.0 - RIM_INSIDE),
 		"at the Wallow's rim, with the boar standing %.0f m from its middle on %d bearings, at least %.0f%% of the walks she picks near him end within %.1f m of it (%d of %d picks beyond; farthest %.1f m)"
@@ -493,8 +521,10 @@ func _the_birth() -> void:
 			carded = true
 			break
 	_check(carded, "the card shows '%s' (it reads '%s')" % [BIRTH_CARD % word, card.text])
-	await _shot("birth_card")
+	# Read before the shot: a windowed run waits for a drawn frame, and the
+	# game plays on meanwhile (review 014, round 01, finding 4).
 	_says("at the birth, the panel says the piglets are born, and how many", ["The piglets are born", word, "Walk on"])
+	await _shot("birth_card")
 	var boar_visual: Node3D = boar.get_node("BoarVisual")
 	var sow_visual: Node3D = sow.get_node("SowVisual")
 	var sizes: Array[String] = []
