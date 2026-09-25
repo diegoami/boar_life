@@ -98,13 +98,19 @@ const CHASES := [
 	[Vector3(-24.0, 0.0, 14.0), Vector3(0.0, 0.0, 1.0), Mode.ATTACK],
 ]
 ## The boar attacks standing still this far from her calm self, with this
-## attack; she runs within her alarm distance and not beyond it.
+## attack; she runs within her alarm distance and not beyond it. The last
+## attacks in run mode (key 3): the scare switches run mode off without
+## cutting the attack short (review 010, finding 1).
 const STANDING_ATTACKS := [
 	[8.0, &"Attack1", true],
 	[6.0, &"Attack2", true],
 	[10.0, &"Attack2", false],
 	[11.0, &"Attack1", false],
+	[8.0, &"Attack1", true, true],
 ]
+## Frames after she takes fright at an attack made in run mode at which the
+## attack clip must still play, run mode already off.
+const ATTACK_GOES_ON := 6
 
 var world: Node3D
 var boar: CharacterBody3D
@@ -162,6 +168,11 @@ func _initialize() -> void:
 	fox.rng_seed = SEED
 	root.add_child(world)
 	boar = world.get_node("Boar")
+	# The running chases keep the boar in run mode by setting it before each
+	# physics frame; the sow's scare switches it off in her own physics, so
+	# she must come after him in the frame. Stated here, not left to the
+	# scene's node order (review 010, finding 2); the chases check it held.
+	sow.process_physics_priority = boar.process_physics_priority + 1
 	home = world.get_node("Places/Wallow")
 	counter = world.get_node("Interface/PlaceCounter")
 	card = world.get_node("Interface/PlaceCard")
@@ -186,7 +197,7 @@ func _run() -> void:
 		var mode: Mode = chase[2]
 		await _chase(start, chase[1], mode, "%s from (%d, %d)" % [MODE_WORDS[mode], start.x, start.z])
 	for attack in STANDING_ATTACKS:
-		await _standing_attack(attack[0], attack[1], attack[2])
+		await _standing_attack(attack[0], attack[1], attack[2], attack.size() > 3)
 	await _goes_home()
 	_check(settles >= CHASES.size() + 1 and early_settles.is_empty(),
 		"she settles only once the boar keeps its distance: beyond %.1f m and no longer coming on at %.1f m/s for %.1f s, or beyond %.1f m (%d settles%s)"
@@ -231,38 +242,45 @@ func _check_spawn(places: Array[Node]) -> void:
 	var boar_mesh := boar_visual.find_child("Mesh", true, false) as MeshInstance3D
 	_check(sow.coat != null and mesh.get_active_material(0) == sow.coat and boar_mesh.get_active_material(0) != sow.coat,
 		"the sow wears her own coat and the boar keeps his (the boar's is '%s')" % boar_mesh.get_active_material(0).resource_name)
-	_check_coat(mesh)
+	_check_coat(mesh, boar_mesh)
 
 
-## Her coat against his, colour by colour: the boar's texture at each of the
-## model's UVs, as his material shows it and as her coat's shader turns it. She
-## must come out clearly lighter and greyer. The check models the shader's
-## ALBEDO line, so it first finds that line in the shader's code.
-func _check_coat(mesh: MeshInstance3D) -> void:
+## Her coat against his, colour by colour, at each of the model's UVs: his as
+## his own material shows it, its texture times its colour, and hers as her
+## coat's shader turns its own texture. She must come out clearly lighter and
+## greyer. His colours come from his material, not from her coat's texture
+## setting, so a change to that setting cannot compare her with herself
+## (review 007, round 02, finding 1). The check models the shader's ALBEDO
+## line, so it first finds that line in the shader's code.
+func _check_coat(mesh: MeshInstance3D, boar_mesh: MeshInstance3D) -> void:
 	var coat := sow.coat as ShaderMaterial
 	if coat == null or coat.shader == null:
 		_check(false, "her coat is a shader material (it is %s)" % sow.coat)
 		return
+	var his_material := boar_mesh.get_active_material(0) as BaseMaterial3D
+	if his_material == null or his_material.albedo_texture == null:
+		_check(false, "his coat is a material with a texture (it is %s)" % boar_mesh.get_active_material(0))
+		return
 	var modelled := coat.shader.code.contains("ALBEDO = clamp(mix(colour, vec3(luma), greyness) * lightness * tint, 0.0, 1.0);")
-	var texture: Texture2D = coat.get_shader_parameter(&"coat")
 	var greyness: float = coat.get_shader_parameter(&"greyness")
 	var lightness: float = coat.get_shader_parameter(&"lightness")
 	var tint_value: Vector3 = coat.get_shader_parameter(&"tint")
-	var image := texture.get_image()
-	if image.is_compressed():
-		image.decompress()
+	var her_image := _image(coat.get_shader_parameter(&"coat"))
+	var his_image := _image(his_material.albedo_texture)
+	var his_tint := his_material.albedo_color.srgb_to_linear()
 	var weights := Vector3(0.2126, 0.7152, 0.0722)
 	var his := Vector2.ZERO
 	var hers := Vector2.ZERO
 	var count := 0
 	var uvs: PackedVector2Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 	for uv in uvs:
-		var texel := Vector2i(posmod(int(uv.x * image.get_width()), image.get_width()), posmod(int(uv.y * image.get_height()), image.get_height()))
-		var pixel := image.get_pixelv(texel).srgb_to_linear()
-		var colour := Vector3(pixel.r, pixel.g, pixel.b)
+		var his_pixel := his_image.get_pixelv(_texel(his_image, uv)).srgb_to_linear() * his_tint
+		var his_colour := Vector3(his_pixel.r, his_pixel.g, his_pixel.b)
+		var her_pixel := her_image.get_pixelv(_texel(her_image, uv)).srgb_to_linear()
+		var colour := Vector3(her_pixel.r, her_pixel.g, her_pixel.b)
 		var luma := colour.dot(weights)
 		var turned := (colour.lerp(Vector3.ONE * luma, greyness) * lightness * tint_value).clamp(Vector3.ZERO, Vector3.ONE)
-		his += Vector2(luma, _saturation(colour))
+		his += Vector2(his_colour.dot(weights), _saturation(his_colour))
 		hers += Vector2(turned.dot(weights), _saturation(turned))
 		count += 1
 	his /= count
@@ -270,6 +288,17 @@ func _check_coat(mesh: MeshInstance3D) -> void:
 	_check(modelled and hers.x >= his.x * COAT_LIGHTER and hers.y <= his.y * COAT_GREYER,
 		"her coat is clearly lighter and greyer than his, over the %d colours the model shows: luminance %.3f against %.3f (at least ×%.2f), saturation %.2f against %.2f (at most ×%.2f)%s"
 			% [count, hers.x, his.x, COAT_LIGHTER, hers.y, his.y, COAT_GREYER, "" if modelled else "; the shader is not the one this check models"])
+
+
+func _image(texture: Texture2D) -> Image:
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image
+
+
+func _texel(image: Image, uv: Vector2) -> Vector2i:
+	return Vector2i(posmod(int(uv.x * image.get_width()), image.get_width()), posmod(int(uv.y * image.get_height()), image.get_height()))
 
 
 func _saturation(colour: Vector3) -> float:
@@ -369,7 +398,7 @@ func _calm_walks(places: Array[Node]) -> void:
 		for sample in range(WALK_SAMPLES):
 			# Where a way home is open, each sample starts with no detour under way.
 			if not stranded:
-				sow.set(&"detour_side", 0.0)
+				sow.detour_side = 0.0
 			if not sow._start_walk():
 				continue
 			from_here += 1
@@ -462,10 +491,14 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 	step_at_wary = -1
 	furthest_step = 0
 	attack_at = -1.0
+	var not_running := 0
 	chasing = true
 	Input.action_press("move_forward")
 	for frame in range(CHASE_FRAMES):
 		await physics_frame
+		# The clip the boar played in the frame just run: `Run` while he runs.
+		if mode == Mode.RUN and StringName(boar.animation_player.current_animation) != &"Run":
+			not_running += 1
 		# A scare switches key 3's run mode off (owner decision 3 of the
 		# courtship slice, 2026-09-25); the running boar keeps on running, as a
 		# player holding RT does. Set before the boar's physics this frame, and
@@ -488,6 +521,9 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 	var possible := chase_speed * CHASE_FRAMES / 60.0
 	_check(boar_travel >= possible * CHASE_COVERED,
 		"%s, the chase happens: the boar covers %.0f m of %.0f m" % [label, boar_travel, possible])
+	if mode == Mode.RUN:
+		_check(not_running == 0,
+			"%s, the boar runs all the way, playing `Run` in every frame of the chase (%d frames not)" % [label, not_running])
 	match mode:
 		Mode.WALK, Mode.CORNER:
 			_check(absf(wary_at - sow.comfort_distance) <= REACTION_SLACK and wary_at < fox.comfort_distance and not ran_first,
@@ -549,25 +585,40 @@ func _settles(label: String) -> void:
 
 ## The boar stands still and attacks once; she runs within her alarm distance,
 ## and not beyond it.
-func _standing_attack(distance: float, attack: StringName, runs: bool) -> void:
+func _standing_attack(distance: float, attack: StringName, runs: bool, in_run_mode := false) -> void:
 	_teleport_sow(home.global_position)
 	var way := Vector3(1.0, 0.0, 0.3).normalized()
 	boar.global_position = sow.global_position + way * distance + Vector3.UP * 0.05
 	boar.velocity = Vector3.ZERO
 	boar._set_locomotion(&"Idle")
 	await _physics_frames(10)
-	var label := "the boar standing %.0f m off and attacking (%s)" % [distance, attack]
+	var label := "the boar standing %.0f m off and attacking (%s)%s" % [distance, attack, " in run mode" if in_run_mode else ""]
+	if in_run_mode:
+		# Key 3, standing: a standing boar in run mode does not frighten her.
+		_key_tap(KEY_3)
+		await _physics_frames(2)
+	var was_run_mode: bool = boar.is_run_mode()
 	var calm_before := sow.state == Sow.State.CALM
 	_press_attack(attack)
 	var reacted_at := -1
 	var ran := false
 	var closest := INF
+	var run_mode_after := true
+	var clip_after := &""
 	for frame in range(120):
 		await physics_frame
 		closest = minf(closest, _distance())
 		ran = ran or sow.running
 		if reacted_at < 0 and sow.state == Sow.State.WARY:
 			reacted_at = frame
+		if reacted_at >= 0 and frame == reacted_at + ATTACK_GOES_ON:
+			run_mode_after = boar.is_run_mode()
+			clip_after = StringName(boar.animation_player.current_animation)
+	if in_run_mode:
+		_check(was_run_mode and reacted_at >= 0 and not run_mode_after and clip_after == attack,
+			"%s, the scare switches run mode off without cutting the attack short: %d frames after she takes fright, run mode is %s and '%s' plays (run mode was %s before)"
+				% [label, ATTACK_GOES_ON, "on" if run_mode_after else "off", clip_after, "on" if was_run_mode else "off"])
+		boar._set_locomotion(&"Idle")
 	if runs:
 		_check(calm_before and reacted_at >= 0 and reacted_at <= 3 and ran and closest >= DISTANCE_FLOOR,
 			"%s, she runs at once (%s, closest %.1f m)" % [label, "after %d frame(s)" % reacted_at if reacted_at >= 0 else "never", closest])
@@ -616,7 +667,7 @@ func _goes_home() -> void:
 	# round the trunk at (-13.9, -14.7), 33 m from home, and is carried to
 	# (34, -20), 69 m out behind the Old Oak, with her detour still under way.
 	_teleport_sow(HOMECOMINGS[7])
-	var detouring: bool = sow._start_walk() and sow.get(&"detour_side") != 0.0
+	var detouring: bool = sow._start_walk() and sow.detour_side != 0.0
 	_carry_sow(HOMECOMINGS[2])
 	var carried_home := -1
 	for frame in range(HOME_WITHIN):
@@ -712,6 +763,16 @@ func _press_attack(attack: StringName) -> void:
 		Input.parse_input_event(event)
 
 
+## Presses and lets go a key, as a player does.
+func _key_tap(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
 ## `spot`, moved round the Wallow until no tree or stone stands on it.
 func _free_spot(spot: Vector3) -> Vector3:
 	var probe := SphereShape3D.new()
@@ -742,7 +803,7 @@ func _teleport_sow(spot: Vector3) -> void:
 	sow.state = Sow.State.CALM
 	sow.running = false
 	sow.steer = Vector3.ZERO
-	sow.set(&"detour_side", 0.0)
+	sow.detour_side = 0.0
 	sow._start_stationary(&"Idle")
 	sow.courtship_step = 0
 	last_state = Sow.State.CALM

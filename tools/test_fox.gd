@@ -75,6 +75,10 @@ func _initialize() -> void:
 	world = load(MAIN_SCENE).instantiate()
 	fox = world.get_node("Fox")
 	fox.rng_seed = SEED
+	# The sow too: unseeded, she wandered near a running chase in some runs and
+	# her scare switched the boar's run mode off, so the fox saw a walking boar
+	# (review 011, finding 1).
+	world.get_node("Sow").rng_seed = SEED
 	root.add_child(world)
 	boar = world.get_node("Boar")
 	counter = world.get_node("Interface/PlaceCounter")

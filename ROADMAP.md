@@ -638,7 +638,12 @@
     walking through the Wallow does not begin a nest by accident — "take
     her home" means stopping there — and so that a couple formed at the
     Wallow, as the courtship test's is, walks on as a couple; the panel
-    says to stand still there;
+    says to stand still there. Before the nest, with him home at the
+    Wallow and her not yet 1 m inside its 8 m, she comes in at once rather
+    than standing a while, and her walks near him end inside it, falling
+    back to any spot near him only when none inside is open from where she
+    stands (review 011, finding 3: at its rim her walks often ended beyond
+    8 m, and the nest took up to 30 s to begin; iteration 7);
   - **the nest** (`scripts/nest.gd`): on the Wallow's dry side, 4.7 m from
     its middle (`scenes/main.tscn`), out of the mud and the pond; four
     stages of primitives, each shown once her gathering reaches it — a
@@ -683,10 +688,14 @@
     tries a way to one side for 0.4 s;
   - **the panel** (`scripts/instruction_panel.gd`): as a couple, "She walks
     with you now", to take her home to the Wallow and stand still there, and
-    how far it is; "She is making a nest — stay near", with the gathering's
-    bar; "Wait with her at the nest", with the wait's bar, and whether he is
-    near or has wandered off and should go back within 20 m; "The piglets
-    are born!" and how many, for 8 s; then "Your family follows you".
+    how far it is, or, once he is home and she is not, how far she is from
+    its middle; "She is making a nest — stay near", with the gathering's
+    bar, that she gathers wherever he is and that the wait after counts only
+    within 20 m, and, from farther off, that she gathers on without him
+    (review 011, findings 3 and 4; iteration 7); "Wait with her at the
+    nest", with the wait's bar, and whether he is near or has wandered off
+    and should go back within 20 m; "The piglets are born!" and how many,
+    for 8 s; then "Your family follows you".
 - **Done-when, extended in building** (the reason recorded, nothing
   weakened): the home rule is checked both ways — standing in the clearing
   and just outside the Wallow, and walking through it with her, begin no
@@ -702,7 +711,12 @@
   draws 1 m farther off, in 2 s while she walks more than 1.5 m with the
   boar more than 3 m off, since following her round a loop, stepping out
   of his way and back, and trailing out as her way straightens are not
-  stuck; and it passes on seeds 1–20 as well as its own.
+  stuck; or, since iteration 7, one that falls 1 m farther behind its place
+  in the line while getting less than half her way from where it was, as a
+  piglet circling on the spot does (review 011, finding 2), except while
+  the boar walks with its place in his way; the rim of the Wallow and the
+  panel far from the gathering are checked too (review 011, findings 3 and
+  4); and it passes on seeds 1–20 as well as its own.
 
 ### F-4 — Look around
 
