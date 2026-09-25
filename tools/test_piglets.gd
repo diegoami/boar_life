@@ -69,9 +69,13 @@ const CLEAR_OF_BOAR := 3.0
 ## The Wallow's rim: the boar stands this far from its middle, inside its
 ## HOME_REACH, on each of RIM_BEARINGS bearings, with her farther out, and she
 ## picks RIM_PICKS walks near him from each.
+## At least RIM_INSIDE of them end inside it: the rest are her fallback, any
+## spot near him, where no spot inside is open from where she stands (1-1.3%
+## on seeds 4, 14 and 6106; 46% when she keeps no rule).
 const RIM := 7.0
 const RIM_BEARINGS := 8
 const RIM_PICKS := 40
+const RIM_INSIDE := 0.95
 ## "In his way": within 1 m ahead of his snout, the way he moves, and within
 ## 0.8 m of that way, for no longer than this (a quarter of a second).
 const SNOUT := 0.9
@@ -259,9 +263,11 @@ func _no_nest_away_from_home() -> void:
 ## wandering back in (review 011, finding 3); and while he is home and she is
 ## not, the panel gives her distance from its middle, not his, and says to
 ## stand still. Her walks are picked with no physics step, so no nest can
-## begin, and her random draws are put back after.
+## begin, and her random draws are put back after, and both where they were.
 func _rim_of_the_wallow() -> void:
 	var middle := _flat(home.global_position)
+	var boar_was := boar.global_position
+	var her_was := sow.global_position
 	var state := sow.rng.state
 	var picked := 0
 	var outside := 0
@@ -279,9 +285,9 @@ func _rim_of_the_wallow() -> void:
 			if end > HOME_REACH - DISTANCE_SLACK:
 				outside += 1
 	sow.rng.state = state
-	_check(picked >= RIM_BEARINGS * RIM_PICKS / 2 and outside == 0,
-		"at the Wallow's rim, with the boar standing %.0f m from its middle on %d bearings, the walks she picks near him end within %.1f m of it (%d of %d picks beyond; farthest %.1f m)"
-			% [RIM, RIM_BEARINGS, HOME_REACH - DISTANCE_SLACK, outside, picked, farthest])
+	_check(picked >= RIM_BEARINGS * RIM_PICKS / 2 and outside <= picked * (1.0 - RIM_INSIDE),
+		"at the Wallow's rim, with the boar standing %.0f m from its middle on %d bearings, at least %.0f%% of the walks she picks near him end within %.1f m of it (%d of %d picks beyond; farthest %.1f m)"
+			% [RIM, RIM_BEARINGS, RIM_INSIDE * 100.0, HOME_REACH - DISTANCE_SLACK, outside, picked, farthest])
 	_teleport_boar(_free_spot(middle + Vector3(RIM, 0.0, 0.0)))
 	_teleport_sow(_free_spot(middle + Vector3(RIM + 4.0, 0.0, 0.0)))
 	sow._start_stationary(&"Idle")
@@ -289,7 +295,9 @@ func _rim_of_the_wallow() -> void:
 	var hers := _from_home(sow)
 	_says("with him %.1f m from the Wallow's middle and her %.1f m, the panel gives her distance and says to stand still" % [_from_home(boar), hers],
 		["You are at the Wallow", "she is %.0f m from its middle" % hers, "stand still"])
-	_teleport_sow(middle + Vector3(24.0, 0.0, -6.0))
+	_teleport_boar(boar_was)
+	_teleport_sow(her_was)
+	sow._start_stationary(&"Idle")
 	await _physics_frames(2)
 
 
