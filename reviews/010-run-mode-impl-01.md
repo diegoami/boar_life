@@ -245,3 +245,24 @@ in claims that are true today.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `39dde2a` (merge of pull request #10 at `55ece05`),
+merged by the owner's instruction ("merge it, then start the piglets"),
+2026-09-25.
+
+| aim of the change (owner decision 3 of the courtship slice) | evidence |
+|---|---|
+| run mode switches off on any scare, before or during a courtship | the courtship test's owner case: key 3, run at her from 12 m with no courtship, run mode off 0 frames after she takes fright, he never goes faster than 2.20 m/s after; the step-1 rush case likewise; the break restoring the rush-only rule goes red on the owner's case |
+| the panel stops warning and says he walks again; key 3 again brings the warning back | checked by the courtship test; breaks 2–4 each red |
+| a held RT and an attack clip under way are left alone | by reading the code, and the reviewer's probe for the attack; no test yet (open, below) |
+| the gates are green | `bash tools/gates.sh` on `main` after the merge: `gates: PASS … (0 warning line(s))`; `smoke` passed on `55ece05`: actions run 36131361643 |
+| the owner plays it | **not yet played**: recorded as an owner waiver (`PRINCIPLES.md`), not a pass |
+
+Left open, for later changes: the review's three findings (no check that a
+scare leaves an attack under way; the sow test's run-mode workaround relies
+on node order and does not check that the boar really ran; a held RT is
+testable only through an input action).
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
