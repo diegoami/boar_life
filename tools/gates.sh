@@ -51,6 +51,21 @@ else
 	mapfile -d '' candidates < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git -o -path ./.claude \) -prune \
 		-o -type f -print0)
 fi
+# A list without this script, or without any script, is the wrong list: a
+# copy inside a folder that an enclosing repository ignores is inside a work
+# tree, yet git lists none of its files, and every check below would pass on
+# nothing.
+listed_gate=false
+listed_scripts=0
+for file in "${candidates[@]}"; do
+	[[ ${file#./} == tools/gates.sh ]] && listed_gate=true
+	[[ $file == *.gd ]] && listed_scripts=$((listed_scripts + 1))
+done
+if ! $listed_gate || [ "$listed_scripts" -eq 0 ]; then
+	echo "gates: FAIL — the project's file list holds ${#candidates[@]} file(s), $listed_scripts script(s) and $($listed_gate && echo "tools/gates.sh" || echo "not tools/gates.sh"): is $PROJECT in a folder git ignores?"
+	exit 1
+fi
+
 # The text files: the list minus the patterns .gitattributes marks binary, so
 # the two lists cannot drift apart.
 mapfile -t binary_patterns < <(awk '$2 == "binary" { print $1 }' "$PROJECT/.gitattributes" 2>/dev/null)
