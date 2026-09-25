@@ -42,6 +42,7 @@ so; the exception is recorded, never improvised.
 | 4 | F-4, "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | the F-4 block in `ROADMAP.md` | camera collision; the requests after F-4 | Claude | none (Claude mode) | shaped with F-4 | a fresh-context Claude session |
 | 5 | F-3, second slice, the courtship (the owner's words in the F-3 block) | the "F-3, second slice — The courtship" block in `ROADMAP.md` | F-3's third slice, the piglets; sounds; saving | Claude | none (Claude mode) | shaped with F-3's second slice | a fresh-context Claude session |
 | 6 | F-3, third slice, the piglets (the owner's words in the F-3 block) | the "F-3, third slice — The piglets" block in `ROADMAP.md` | the piglets growing up; more litters; saving; sounds | Claude | none (Claude mode) | shaped with F-3's third slice | a fresh-context Claude session |
+| 8 | the courtship made playable (a defect from the owner's play of F-3's second slice; the owner's words in its block) | the "F-3, second slice, follow-up — The courtship made playable" block in `ROADMAP.md` | sounds; the nest's look and the piglets' coat; a practice mode; difficulty settings | Claude | none (Claude mode) | medium | a fresh-context Claude session |
 
 ## The owner's part
 

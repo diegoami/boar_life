@@ -550,6 +550,79 @@
   test's boar retries the head approach from her other end and, held up
   again and again, sidesteps longer and farther round (seeds 1–10 pass).
 
+### F-3, second slice, follow-up — The courtship made playable
+
+- **Status:** accepted — iteration 8, branch `courtship-playable`
+- **The owner's words** (2026-09-25, quoted verbatim), after playing `main`:
+  "well my problem is that I hardly manage to reproduce, I spook here and the
+  only time I got to phase 2 I was not able to understand when to tap on
+  rythm". This is the courtship's done-when item "the owner … can court her by
+  following the instructions alone", waived at the merge, failing in play: a
+  defect, fixed by this change (`PRINCIPLES.md`).
+- **Player value:** the courtship is the game's minigame and its prize (the
+  piglets) comes after it. Today a player scares her in step 1 and cannot read
+  the beat in step 2. After this change, walking behind her is enough to win
+  step 1, the beat is shown so it can be hit, and a scare costs time, not the
+  whole courtship.
+- **Scope:**
+  - **Step 1, much easier** (owner decision 1). While the boar walks, not
+    runs, within about 3–12 m of her, she keeps leading him on through her home
+    and the bar fills; she no longer walks off from a walking boar in that
+    band. Nearer than about 3 m she steps on ahead instead of taking fright; if
+    he stops, she waits and the bar holds. Only running or attacking near her
+    scares her. Near the edge and the places she keeps the ways on that #13
+    gave her, so she never stands still for good.
+  - **Step 2, a rhythm bar** (owner decision 2). The panel shows a bar with a
+    marker sliding to a target on every beat, and a large "GRUNT" flash on the
+    beat; the beat is slower, about 1.2 s, and the window wider, about a
+    quarter of a second each side. Her ear flicks stay, on the same beat. Four
+    good grunts in a row finish it; three misses in a row start the row again,
+    within step 2.
+  - **A scare keeps the step reached** (owner decision 3). Running at her or
+    attacking near her makes her run as now; once she settles and he walks up
+    again, the courtship resumes at the step it had reached, with that step's
+    own progress begun again.
+  - **Steps 3 and 4** keep their rules; the panel shows where to stand for the
+    nudge (her flank, her middle) plainly enough to be found without trying.
+  - **The panel** says what to do at every moment, in words a first-time player
+    follows; the deferred tidy-up findings on it are answered here (the opening
+    line on a fall back, the advice at (−46, 0)).
+  - **Deferred from the tidy-up, answered here:** courtship seed 42, the
+    untested last fallback walk if still true, and the stale lines in the
+    `CLAUDE.md` courtship row.
+- **Done when:**
+  - `bash tools/gates.sh` is green, on fresh copies and in CI;
+  - `tools/test_courtship.gd`, changed to the new rules and made to fail first
+    against the old ones, checks each step, each failure and each scare;
+  - **a scripted first-time player**, new in the test, that knows nothing but
+    the panel: it reads the panel's text each frame for what to do and which
+    key to press, and in step 2 presses on the rhythm bar's cue, and it courts
+    her to the couple from several starts and seeds; the test fails if it
+    cannot — so the panel is shown to be enough;
+  - courtship seeds 1–10 and 42 pass; the sow, fox, camera, discovery and
+    piglets tests still pass;
+  - the frames show each step's panel, the rhythm bar mid-beat and on the beat;
+  - **the owner plays it and courts her to the couple by following the panel.**
+- **Out of scope:** sounds (the grunt and the beat stay visual), the nest's
+  look and the piglets' coat, a practice mode, difficulty settings.
+- **Owner decisions** (2026-09-25, the owner took the recommended default on
+  all three):
+  1. **Owner decision:** step 1 much easier: walking within about 3–12 m fills
+     the bar and only running or attacking scares her. Recommended default:
+     that. Reason: the owner could hardly get past step 1; stop-and-go
+     following was the hard part. The alternatives were a slightly easier
+     stop-and-go, or leaving step 1 as it is.
+  2. **Owner decision:** a rhythm bar on the panel, a slower beat and a wider
+     window. Recommended default: that. Reason: the owner could not tell when
+     to grunt from her ear flicks. The alternative was only a slower beat and a
+     wider window, with the ears as the cue.
+  3. **Owner decision:** a scare keeps the step reached. Recommended default:
+     that. Reason: losing the whole courtship to one mistake made it feel
+     impossible. The alternative was starting again from step 1, as now.
+- **Invented under artistic license** (reversible): the 3–12 m band, the
+  1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
+  stepping ahead nearer than 3 m, the panel's wording.
+
 ### F-3, third slice — The piglets
 
 - **Status:** landed — 2026-09-25, pull request #11, tag `f3-piglets`
