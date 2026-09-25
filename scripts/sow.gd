@@ -67,6 +67,10 @@ signal bonded_with_boar
 ## (seconds lost a second); it does not reset at once.
 @export var follow_time := 15.0
 @export var follow_drain_rate := 1.0
+## A boar that has stood still this long is not following her: the bar does not
+## fill again until he walks (seed 5 of the courtship test: cornered near the
+## edge, her walks back past a boar who never moved filled 9.3 s of it).
+@export var follow_stand_time := 4.0
 ## With no progress left and the boar beyond the band this long while she
 ## leads, she loses interest and the courtship is over. In steps 2–4, a boar
 ## beyond the band this long sends her back to step 1.
@@ -140,6 +144,9 @@ const AWAY_FROM_HIS_WAY := 2.2
 const EDGE_CLEAR := 1.0
 ## Her short pause in step 1 when no way on is open.
 const LEAD_PAUSE := 0.5
+## In step 1, walking towards the boar this fast or faster (back past him, or
+## at him as he comes on), she is not leading him, and the bar does not fill.
+const LEAD_CLOSING := 0.5
 
 var running := false
 ## How long the boar has kept its distance while she is wary.
@@ -156,6 +163,10 @@ var bonded := false
 ## boar beyond the band.
 var follow_progress := 0.0
 var lapse_time := 0.0
+## How long the boar has stood still, and in the courtship how fast she walks
+## towards him (back past him, she is not leading him).
+var boar_still_time := 0.0
+var closing_on_boar := 0.0
 ## Step 2: seconds since it began, beats so far, the last beat a grunt was
 ## counted on, the last beat checked for a grunt, and the tallies.
 var beat_clock := 0.0
@@ -243,6 +254,7 @@ func _physics_process(delta: float) -> void:
 		if boar_distance > 0.001:
 			approach = _flat(boar.velocity).dot(from_boar / boar_distance)
 		attacking = boar.has_method(&"is_attacking") and boar.is_attacking()
+	boar_still_time = boar_still_time + delta if boar_speed < STILL_SPEED else 0.0
 	_count_down(delta)
 	if bonded:
 		_walk_with_boar(from_boar, boar_distance, boar_speed, delta)
@@ -278,7 +290,8 @@ func _physics_process(delta: float) -> void:
 			running = false
 			_settle()
 	if courtship_step > 0:
-		_court(boar_distance, boar_speed, delta)
+		closing_on_boar = _flat(velocity).dot(-from_boar / boar_distance) if boar_distance > 0.001 else 0.0
+		_court(boar_distance, boar_speed, closing_on_boar, delta)
 
 	var direction := Vector3.ZERO
 	var speed := 0.0
@@ -321,16 +334,19 @@ func _begin_courtship() -> void:
 
 
 ## Each step's progress, and what ends it, once a physics frame.
-func _court(boar_distance: float, boar_speed: float, delta: float) -> void:
+func _court(boar_distance: float, boar_speed: float, closing: float, delta: float) -> void:
 	var beyond_band := boar_distance > follow_far_distance
 	away_time = away_time + delta if beyond_band else 0.0
 	step_time += delta
 	match courtship_step:
 		1:
-			# Following well: she walks on, and he is within the band. Crowded,
-			# she has moved off; too far, she is losing interest. Either way
-			# the progress drains. While she pauses, it holds.
-			if state == State.CALM and activity == &"Walk" and boar_distance >= comfort_distance and not beyond_band:
+			# Following well: she walks on, leading him, not back towards
+			# him, and he is within the band and has not stood still too
+			# long. Crowded, she has moved off; too far, she is losing
+			# interest. Either way the progress drains. While she pauses,
+			# walks towards him, or he has stood too long, it holds.
+			if state == State.CALM and activity == &"Walk" and boar_distance >= comfort_distance and not beyond_band \
+					and closing < LEAD_CLOSING and boar_still_time <= follow_stand_time:
 				follow_progress += delta
 			elif state == State.WARY or beyond_band:
 				follow_progress = maxf(follow_progress - follow_drain_rate * delta, 0.0)

@@ -432,7 +432,14 @@
     so its 2.5 m floor and its 3.2 m cornered run still hold (2.5 m was the
     floor itself, and a band inside 3.2 m would make her run); she leads
     at 1.4 m/s, slower than the boar's 2.2 m/s walk, so he follows by
-    walking and stopping. 15 s in all, counted only while she walks on;
+    walking and stopping. 15 s in all, counted only while she walks on,
+    leading him — not walking towards him at 0.5 m/s or more, as back
+    past him — and he has not stood still (slower than 0.2 m/s) for more
+    than 4 s: a boar who stands is not following her. While the bar holds
+    for either, the panel says so (seed 5 of the courtship test,
+    2026-09-25: cornered near the edge with the boar on her homeward
+    side, her walks back past a boar who never moved filled 9.3 s of the
+    bar, and 11 s on the default seed);
     out of the band the progress drains 1 s a second; with none left and
     him beyond 9 m for 5 s while she leads, she loses interest and it is
     over;

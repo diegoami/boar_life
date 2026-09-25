@@ -229,6 +229,10 @@ func _follow_status(distance: float) -> void:
 		_status("Too far — she is losing interest. Catch up: the progress drains.", WARN)
 	elif distance < sow.comfort_distance:
 		_status("Close — stop now, or she moves off.", WARN)
+	elif sow.activity == &"Walk" and sow.closing_on_boar >= Sow.LEAD_CLOSING:
+		_status("She walks back past you — let her by, then follow when she walks on.", PLAIN)
+	elif sow.boar_still_time > sow.follow_stand_time:
+		_status("Standing still is not following — walk after her when she pulls ahead.", WARN)
 	else:
 		_status("Good — %.0f m behind her. Keep with her." % distance, GOOD)
 
