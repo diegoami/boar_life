@@ -22,6 +22,12 @@ const SEED := 5105
 const COMFORT := 5.0
 const FOLLOW_FAR := 9.0
 const FOLLOW_TIME := 15.0
+## A boar that has stood still this long is not following her, and the bar
+## fills no more until he walks.
+const FOLLOW_STAND := 4.0
+## Walking towards him this fast or faster, she is not leading him, and the
+## bar does not fill.
+const LEAD_CLOSING := 0.5
 const BEAT := 0.8
 const GRUNTS := 4
 const MISSES := 3
@@ -106,8 +112,20 @@ var stuck_check := Vector3.ZERO
 var sidestep_frames := 0
 var sidestep_sign := 1.0
 ## The time she has led at a walk with the boar within the band, by the test's
-## own measure, since the follow began.
+## own measure, since the follow began: not walking towards him, and he not
+## stood longer than FOLLOW_STAND.
 var band_time := 0.0
+## Each physics frame: how long the boar has stood still, and, from the frame
+## before, the step, the bar, how long he had stood and how fast she walked
+## towards him; and the frames the bar rose in step 1 while she walked
+## towards him, or with him stood longer than FOLLOW_STAND.
+var stood := 0.0
+var last_step := 0
+var last_bar := 0.0
+var last_stood := 0.0
+var last_closing := 0.0
+var filled_closing := 0
+var filled_standing := 0
 ## Once some band time is had, the time out of the band, too far or with her
 ## moving off, when the sow's progress may drain.
 var out_time := 0.0
@@ -133,6 +151,12 @@ var frame_count := 0
 ## for good in step 1, the boar 12 m inward.
 const EDGE_BEARINGS: Array[float] = [45.0, 247.5, 337.5, 90.0]
 const EDGE_OUT := 39.0
+## Seed 5 (2026-09-25): cornered near the edge south of the Wallow, beside
+## Beech Hollow, with the boar on her homeward side, she walked on back past a
+## boar who never moved, and those walks filled 9.3 s of step 1's bar. The
+## check stands him there on every seed.
+const CORNER := Vector3(-30.7, 0.0, -21.0)
+const CORNER_BOAR := Vector3(-34.3, 0.0, -17.4)
 ## Pockets at the edge, where she stood still for good on every seed, each
 ## with the boar standing 5.7 m off: her spot, his, and whether only the
 ## sweep's second round, which alone ends a walk farther out than she stands
@@ -224,6 +248,10 @@ func _run() -> void:
 		"in the courtship's first two steps she keeps the first slice's floor: the boar never within %.1f m (nearest %.1f m)" % [FLOOR, nearest_early])
 	_check(nearest_late < FLOOR,
 		"in steps 3 and 4 she lets him touch her: the boar within %.1f m (nearest %.1f m)" % [FLOOR, nearest_late])
+	_check(filled_closing == 0,
+		"in step 1 the bar never fills while she walks towards him at %.1f m/s or more, back past him or at him as he comes on (%d frames it rose)" % [LEAD_CLOSING, filled_closing])
+	_check(filled_standing == 0,
+		"in step 1 the bar never fills once he has stood still longer than %.0f s (%d frames it rose)" % [FOLLOW_STAND, filled_standing])
 	_check(stray_attacks == 0,
 		"grunting, nudging and resting never play an attack clip (%d frames of one with no attack key pressed)" % stray_attacks)
 	_check(farthest_out < WOOD_RADIUS,
@@ -414,20 +442,16 @@ func _approaching_again() -> void:
 ## A boar that walks up begins the courtship; one that then stands still, or
 ## one that walks straight at her with forward held, never finishes step 1.
 func _standing_still_and_crowding() -> void:
-	var started := await _walk_up("standing still")
-	var best := 0.0
-	for frame in range(40 * 60):
-		await physics_frame
-		best = maxf(best, panel.progress.value if panel.mode == &"follow" else 0.0)
-		if sow.courtship_step >= 2:
-			break
-	_check(started >= 0.0 and sow.courtship_step <= 1 and best < FOLLOW_TIME * 0.5,
-		"a boar that walks up and then stands still for 40 s never finishes step 1 (step %d, the bar at most %.1f s)" % [sow.courtship_step, best])
-	_check(sow.courtship_step == 0,
-		"standing still, she loses interest and the courtship is over (step %d)" % sow.courtship_step)
+	await _stand_still("")
 	await _let_her_settle()
-	started = await _walk_up("walking at her")
-	best = 0.0
+	_place_sow(CORNER)
+	_teleport_boar(CORNER + (CORNER_BOAR - CORNER).normalized() * 8.0)
+	# On the gate's seed she walks back past him and walks on in the band
+	# there, so both panel checks see held frames (review 012, finding 1).
+	await _stand_still(" cornered near the edge with him on her homeward side", run_seed == SEED)
+	await _let_her_settle()
+	var started := await _walk_up("walking at her")
+	var best := 0.0
 	var moved_off := false
 	for frame in range(30 * 60):
 		_drive(_to_sow(), true)
@@ -435,9 +459,66 @@ func _standing_still_and_crowding() -> void:
 		moved_off = moved_off or sow.state == WaryAnimal.State.WARY
 		best = maxf(best, panel.progress.value if panel.mode == &"follow" else 0.0)
 	_drive(Vector3.ZERO, false)
-	_check(started >= 0.0 and moved_off and sow.courtship_step <= 1 and best < 1.0,
-		"a boar that holds forward straight at her for 30 s crowds her: she moves off, and step 1 gets nowhere (step %d, the bar at most %.1f s)" % [sow.courtship_step, best])
+	# Walking in across the band while she walks across his way is following
+	# until he is within her comfort distance: no more than that one walk-in,
+	# (FOLLOW_FAR - COMFORT) / WALK, 1.8 s (seed 4 put her across his way at
+	# the edge: 1.4 s).
+	var walk_in := (FOLLOW_FAR - COMFORT) / WALK
+	_check(started >= 0.0 and moved_off and sow.courtship_step <= 1 and best < walk_in,
+		"a boar that holds forward straight at her for 30 s crowds her: she moves off, and step 1 gets nowhere, no more than one walk-in across the band, %.1f s (step %d, the bar at most %.1f s)" % [walk_in, sow.courtship_step, best])
 	await _let_her_settle()
+
+
+## Walks up until the courtship begins, then stands still for 40 s: the bar
+## fills for no more than FOLLOW_STAND, she loses interest, and while the bar
+## holds with her walking in the band the panel says why: she walks back past
+## him, or standing still is not following. With `must_hold`, each of those
+## must have come at least once, so the panel checks are not empty.
+func _stand_still(where: String, must_hold := false) -> void:
+	var started := await _walk_up("standing still" + where)
+	var best := 0.0
+	var held := 0
+	var unsaid := 0
+	var back := 0
+	var unsaid_back := 0
+	# Frames in a row each has held: the panel is drawn after the frame, and
+	# the sow reads the boar a frame apart from the test, so each is judged
+	# from its third frame on.
+	var held_run := 0
+	var back_run := 0
+	for frame in range(40 * 60):
+		await physics_frame
+		best = maxf(best, panel.progress.value if panel.mode == &"follow" else 0.0)
+		var distance := _distance()
+		if sow.courtship_step == 1 and sow.state == WaryAnimal.State.CALM and sow.activity == &"Walk" \
+				and distance >= COMFORT + 0.1 and distance <= FOLLOW_FAR - 0.1:
+			var closing := _closing()
+			back_run = back_run + 1 if closing >= LEAD_CLOSING + 0.2 else 0
+			held_run = held_run + 1 if closing < LEAD_CLOSING - 0.2 and stood > FOLLOW_STAND + 0.1 else 0
+			if back_run >= 3:
+				back += 1
+				if not panel.text().contains("She walks back past you"):
+					unsaid_back += 1
+			if held_run >= 3:
+				held += 1
+				if not panel.text().contains("Standing still is not following"):
+					unsaid += 1
+		else:
+			back_run = 0
+			held_run = 0
+		if sow.courtship_step >= 2:
+			break
+	_check(started >= 0.0 and sow.courtship_step <= 1 and best <= FOLLOW_STAND + TIME_SLACK,
+		"a boar that walks up and then stands still%s for 40 s fills step 1's bar for no more than %.0f s (step %d, the bar at most %.1f s)"
+			% [where, FOLLOW_STAND, sow.courtship_step, best])
+	_check(sow.courtship_step == 0,
+		"standing still%s, she loses interest and the courtship is over (step %d)" % [where, sow.courtship_step])
+	_check(unsaid == 0 and (held > 0 or not must_hold),
+		"standing still%s, while she walks on in the band and the bar holds, the panel says standing still is not following (%d of %d frames without it)"
+			% [where, unsaid, held])
+	_check(unsaid_back == 0 and (back > 0 or not must_hold),
+		"standing still%s, while she walks back towards him in the band and the bar holds, the panel says she walks back past him (%d of %d frames without it)"
+			% [where, unsaid_back, back])
 
 
 # --- Step 1 --------------------------------------------------------------------
@@ -1103,7 +1184,8 @@ func _follow_until(done: Callable, seconds: float) -> bool:
 		else:
 			still_leading = 0.0
 		if pace > LEAD_SLOW and pace < LEAD_FAST and distance >= COMFORT and distance <= FOLLOW_FAR:
-			band_time += 1.0 / 60.0
+			if _closing() < LEAD_CLOSING and stood <= FOLLOW_STAND:
+				band_time += 1.0 / 60.0
 		elif band_time > 0.0 and (distance > FOLLOW_FAR or pace >= LEAD_FAST):
 			out_time += 1.0 / 60.0
 	_drive(Vector3.ZERO, false)
@@ -1317,6 +1399,19 @@ func _watch() -> void:
 		nearest_late = minf(nearest_late, _distance())
 	if StringName(boar.animation_player.current_animation) in [&"Attack1", &"Attack2"] and frame_count - attack_pressed_frame > 90:
 		stray_attacks += 1
+	# In step 1 the bar rises only while she leads him and he follows.
+	stood = stood + 1.0 / 60.0 if _flat(boar.velocity).length() < 0.2 else 0.0
+	var bar := sow.follow_progress
+	if sow.courtship_step == 1 and last_step == 1 and bar > last_bar + 0.001:
+		if last_closing >= LEAD_CLOSING + 0.05:
+			filled_closing += 1
+		# Still in both frames: the sow may see him start a frame before the test.
+		if last_stood > FOLLOW_STAND + 0.1 and stood > FOLLOW_STAND + 0.1:
+			filled_standing += 1
+	last_step = sow.courtship_step
+	last_bar = bar
+	last_stood = stood
+	last_closing = _closing()
 
 
 func _note_head() -> void:
@@ -1460,6 +1555,12 @@ func _to_sow() -> Vector3:
 
 func _distance() -> float:
 	return _to_sow().length()
+
+
+## How fast she walks towards the boar, by the test's own measure.
+func _closing() -> float:
+	var to_boar := -_to_sow()
+	return _flat(sow.velocity).dot(to_boar.normalized()) if to_boar.length() > 0.001 else 0.0
 
 
 func _teleport_boar(spot: Vector3) -> void:
