@@ -525,7 +525,8 @@
 
 ### F-3, third slice — The piglets
 
-- **Status:** in review — iteration 6, branch `iteration-6-piglets`
+- **Status:** in review — iteration 6, branch `iteration-6-piglets`, pull
+  request #11
 - **The request and the owner's words:** F-3 above; for this slice, "And the
   prize would be the little boars." and, 2026-09-25, "then start the
   piglets".
