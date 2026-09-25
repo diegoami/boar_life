@@ -39,8 +39,10 @@ const STAND_SPEED := 0.15
 const STEER_FROM := 1.0
 ## Farther than this from its place, it runs to catch up.
 const CATCH_UP := 4.0
-## Held up this long, it tries a way to one side for UNSTICK_TIME.
+## Held up this long, it tries a way to one side for UNSTICK_TIME; sooner
+## while stepping out of the boar's way.
 const STUCK_AFTER := 0.5
+const STUCK_WHILE_GIVING_WAY := 0.15
 const UNSTICK_TIME := 0.4
 
 @export var sow: Sow
@@ -74,6 +76,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var place := litter.place_for(index)
 	var to_place := _flat(place - global_position)
+	var was_giving_way := giving_way
 	giving_way = false
 	if boar != null:
 		var boar_speed := _flat(boar.velocity).length()
@@ -108,8 +111,12 @@ func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO
 	var speed := 0.0
 	if giving_way:
+		# Out of his way at a run, turning at once, and round a trunk that
+		# stands on that side.
+		if not was_giving_way:
+			steer_time = 0.0
 		speed = run_speed
-		direction = to_place.normalized() if gap > 0.01 else Vector3.ZERO
+		direction = _steer_towards(to_place, delta) if gap > 0.01 else Vector3.ZERO
 	elif gap > CATCH_UP:
 		speed = run_speed
 		direction = _steer_towards(to_place, delta)
@@ -145,7 +152,7 @@ func _unstick(direction: Vector3, speed: float, delta: float) -> Vector3:
 		held_up += delta
 	else:
 		held_up = 0.0
-	if held_up >= STUCK_AFTER:
+	if held_up >= (STUCK_WHILE_GIVING_WAY if giving_way else STUCK_AFTER):
 		held_up = 0.0
 		unstick_left = UNSTICK_TIME
 		var turn := PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5
