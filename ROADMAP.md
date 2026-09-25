@@ -491,8 +491,15 @@
     or back past him, on a way that never comes within her comfort
     distance of him and ends at least 1 m beyond it, with the same 6 m
     home rule; failing that, with no home rule and through the places'
-    clear ground if need be, ending no farther out than she stands. So
-    she never stands still for good;
+    clear ground if need be, ending no farther out than she stands.
+    Failing that too (review 012, finding 3: in a pocket at the edge, just
+    inside 43 m, with a trunk 1–2 m off on one side and the boar 5.7 m off
+    on the other, every way on ended beyond 43 m, came within her comfort
+    distance of him or met the trunk, and she stood still for good), she
+    takes the first open way in a sweep round her, every 10°, from
+    straight away from him, 8 m down to 2 m, with the same rules about
+    him, ending no farther out than 45 m, where she steers back from the
+    bank. So she never stands still for good while any way is open;
   - **the courtship's first words:** it begins at her comfort distance, so
     she moves off at once. For the first 4 s, while the bar is empty and
     she moves off, the panel says "The courtship has begun: stop, let her
