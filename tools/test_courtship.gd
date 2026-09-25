@@ -29,6 +29,8 @@ const NUDGE_REACH := 1.5
 const REST_TIME := 3.0
 const FLOOR := 2.5
 const ALARM := 9.0
+## His walk: after a rush has switched run mode off he is never faster.
+const WALK := 2.2
 const WOOD_RADIUS := 47.0
 const BOND_CARD := "She walks with you now."
 ## How far off a timing may be: the boar's key reaches the game a frame or two
@@ -234,70 +236,132 @@ func _exploring_and_sight() -> void:
 
 
 ## Running up to her, even from where a walk would begin the courtship, makes
-## her run and courts nothing.
+## her run and courts nothing. It is the owner's play (2026-09-25): run mode
+## on (key 3), at her from 12 m with no courtship under way. The scare
+## switches run mode off (owner decision 3 of the slice: any scare), so,
+## forward still held, he walks after her, and the panel says he walks again
+## and no longer that he is running. Run mode is seen as it was the frame
+## before she took fright.
 func _running_up_is_no_courtship() -> void:
 	await _stand_off(12.0)
 	_key_tap(KEY_3)
 	var began := -1
 	var ran := false
+	var was_running := false
+	var scared_at := -1
+	var walking_at := -1
+	var walked := 0
+	var fastest := 0.0
+	var after_scare := ""
 	for frame in range(300):
 		_drive(_to_sow(), true)
 		await physics_frame
 		ran = ran or sow.running
 		if sow.courtship_step != 0 and began < 0:
 			began = frame
-		if ran and _distance() > ALARM + 2.0:
+		if scared_at < 0 and sow.state == WaryAnimal.State.WARY:
+			scared_at = frame
+		elif scared_at < 0:
+			was_running = boar.is_run_mode()
+		if scared_at >= 0 and walking_at < 0 and not boar.is_run_mode():
+			walking_at = frame
+		# From the third frame after she took fright: he goes after her.
+		if scared_at >= 0 and frame > scared_at + 2:
+			walked += 1
+			fastest = maxf(fastest, _flat(boar.velocity).length())
+			if walked == 1:
+				after_scare = panel.text()
+		if ran and _distance() > ALARM + 2.0 and walked >= 60:
 			break
 	_drive(Vector3.ZERO, false)
 	_key_tap(KEY_SPACE)
 	_check(ran and began < 0 and panel.mode != &"follow",
 		"a boar running up to her makes her run, and no courtship begins (%s, %s)" % ["she ran" if ran else "she never ran", "no step" if began < 0 else "a step began after %d frames" % began])
+	_check(was_running and scared_at >= 0 and walking_at >= 0 and walking_at - scared_at <= 2,
+		"running up to her in run mode (key 3) with no courtship under way, the scare switches run mode off within 2 frames (%s)"
+			% ("she never took fright" if scared_at < 0 else "not in run mode when she took fright" if not was_running
+				else "run mode still on" if walking_at < 0 else "off %d frame(s) after she took fright" % (walking_at - scared_at)))
+	_check(walked >= 60 and fastest <= WALK + 0.05,
+		"after that scare, with forward still held, he walks after her, not runs: never faster than his %.1f m/s walk over %.1f s (fastest %.2f m/s)"
+			% [WALK, walked / 60.0, fastest])
+	_check(not after_scare.contains("You are running") and after_scare.contains("She is wary") and after_scare.contains("You walk again")
+			and after_scare.contains("Stop following her") and after_scare.contains("stay back"),
+		"after that scare, the running warning is gone, and the panel says she is wary, he walks again, to stop following her and stay back (%s)"
+			% after_scare.replace("\n", " / "))
 	await _let_her_settle()
 
 
 ## The owner's play (2026-09-25): "after spooking the sow once, it was not
-## possible for me to approach her again". Spooked by the boar in run mode,
-## she keeps away from a boar that stays in run mode, and from one that keeps
-## walking after her, as the first slice has her do; the panel must say so
-## and say what to press. Once he stops and she settles, the panel says she
-## is calm, and walking up begins the courtship again.
+## possible for me to approach her again". Run mode (key 3) stays on, so
+## every later approach was a run. Owner decision 3 of the slice: any scare
+## switches run mode off, so he walks again, and the panel says so; the
+## check above has the owner's scare, before any courtship, and this one a
+## rush in step 1. Walking after her, she stays wary, as the first slice has
+## her do, and the panel says he is following her; put back into run mode, he
+## is warned again. Once he stops and she settles, the panel says she is
+## calm, and walking up begins the courtship again.
 func _approaching_again() -> void:
 	await _stand_off(12.0)
+	var began_at := await _walk_up("before the rush")
+	# In run mode, at her: a rush. Run mode is seen as it was the frame before
+	# the rush was.
 	_key_tap(KEY_3)
+	var was_running := false
+	var rushed_at := -1
+	var walking_at := -1
 	for frame in range(240):
 		_drive(_to_sow(), true)
 		await physics_frame
-	_says("spooked by the boar in run mode, the panel warns that he is running and names the keys that walk", ["You are running", "Space", "let go of RT"])
-	_says("spooked, the panel names her wary state and says to stop following her and stay back", ["She is wary", "Stop following her", "stay back"])
-	await _shot("panel_wary_running")
-	# Still in run mode, at her for 10 s more.
+		if rushed_at < 0 and sow.frightened:
+			rushed_at = frame
+		elif rushed_at < 0:
+			was_running = boar.is_run_mode()
+		if rushed_at >= 0 and not boar.is_run_mode():
+			walking_at = frame
+			break
+	_check(began_at >= 0.0 and was_running and rushed_at >= 0 and walking_at >= 0 and walking_at - rushed_at <= 2
+			and boar.locomotion_mode != &"Run",
+		"a rush from run mode (key 3) in step 1 switches run mode off within 2 frames (%s)"
+			% ("never rushed" if rushed_at < 0 else "not in run mode at the rush" if not was_running
+				else "run mode still on" if walking_at < 0 else "off %d frame(s) after the rush" % (walking_at - rushed_at)))
+	# Forward still held at her, 10 s.
+	var fastest := 0.0
+	var warned := false
 	var began := false
-	var warned := true
-	for frame in range(600):
-		_drive(_to_sow(), true)
-		await physics_frame
-		began = began or sow.courtship_step != 0
-		warned = warned and panel.text().contains("You are running")
-	_check(not began and warned,
-		"still in run mode and at her for 10 s more, no courtship begins, and the panel warns all the while that he is running (%s, %s)"
-			% ["none began" if not began else "one began", "warned" if warned else "the warning went"])
-	# Walking after her for 10 s.
-	_key_tap(KEY_SPACE)
-	began = false
 	var said_following := false
+	var after_rush := ""
 	for frame in range(600):
 		_drive(_to_sow(), true)
 		await physics_frame
+		fastest = maxf(fastest, _flat(boar.velocity).length())
+		warned = warned or panel.text().contains("You are running")
 		began = began or sow.courtship_step != 0
 		said_following = said_following or panel.text().contains("You are following her")
+		if frame == 3:
+			after_rush = panel.text()
+	_check(fastest <= WALK + 0.05,
+		"after the rush, with forward still held at her, he walks, not runs: never faster than his %.1f m/s walk (fastest %.2f m/s)" % [WALK, fastest])
+	_check(not after_rush.contains("You are running") and after_rush.contains("You rushed her") and after_rush.contains("You walk again")
+			and after_rush.contains("Stop following her") and after_rush.contains("stay back"),
+		"after the rush, the running warning is gone, and the rush notice says he walks again, to stop following her and stay back (%s)"
+			% after_rush.replace("\n", " / "))
 	var text := panel.text()
-	_check(not began and sow.state == WaryAnimal.State.WARY and said_following and not text.contains("You are running")
-			and text.contains("She is wary"),
-		"walking after her for 10 s, she stays wary and no courtship begins; the panel says he is following her, and no longer that he is running (%s)"
+	_check(not began and not warned and sow.state == WaryAnimal.State.WARY and said_following and text.contains("You walk again"),
+		"walking after her for 10 s, she stays wary and no courtship begins; the panel says he is following her and walks again, and never that he is running (%s)"
 			% text.replace("\n", " / "))
 	await _shot("panel_wary_following")
-	# He stops: the panel says she is calm once she has settled.
+	# He stops, and puts run mode back on: he is warned again.
 	_drive(Vector3.ZERO, false)
+	_key_tap(KEY_3)
+	await _physics_frames(3)
+	var rerun := panel.text()
+	_check(boar.is_run_mode() and rerun.contains("You are running") and rerun.contains("Space") and rerun.contains("let go of RT")
+			and not rerun.contains("You walk again"),
+		"put back into run mode (key 3) after the rush, he is warned again that he is running and which keys walk, and the panel no longer says he walks (%s)"
+			% rerun.replace("\n", " / "))
+	await _shot("panel_wary_running")
+	_key_tap(KEY_SPACE)
+	# He stands: the panel says she is calm once she has settled.
 	var calm_at := -1
 	for frame in range(30 * 60):
 		await physics_frame

@@ -466,6 +466,12 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 	Input.action_press("move_forward")
 	for frame in range(CHASE_FRAMES):
 		await physics_frame
+		# A scare switches key 3's run mode off (owner decision 3 of the
+		# courtship slice, 2026-09-25); the running boar keeps on running, as a
+		# player holding RT does. Set before the boar's physics this frame, and
+		# the boar moves before the sow, so it runs every frame of the chase.
+		if mode == Mode.RUN and not boar.is_run_mode():
+			boar.locomotion_mode = &"Run"
 		if mode == Mode.ATTACK and not boar.is_attacking() and _distance() < ATTACK_FROM:
 			if attack_at < 0.0:
 				attack_at = _distance()
