@@ -3,7 +3,7 @@ extends PanelContainer
 ## The panel at the bottom of the screen says what to do now, how, and which
 ## key does it, on the keyboard and on the pad: exploring; the sow in sight;
 ## each step of the courtship, with its progress; while she is wary, why, and
-## to stop following her and stay back until she is calm, and after a rush
+## to stop following her and stay back until she is calm, and after a scare
 ## that switched run mode off, that he walks again; and the couple.
 ## While the boar is set to run near her, a warning over it all says so and
 ## which key walks. While F1 is held it lists the debug animation keys.
@@ -82,6 +82,10 @@ func _update() -> void:
 		distance = Vector2(sow.global_position.x - boar.global_position.x, sow.global_position.z - boar.global_position.z).length()
 	sow_in_sight = distance < SIGHT or (sow_in_sight and distance < SIGHT_LOST)
 	mode = _mode()
+	# A scare switched run mode off, unless he has put it on again.
+	var walks_again: bool = sow != null and boar != null and sow.stopped_his_run \
+		and not (boar.has_method(&"is_run_mode") and boar.is_run_mode())
+	var walk_again := " You walk again now." if walks_again else ""
 	status.visible = true
 	status.modulate = PLAIN
 	meter.visible = false
@@ -125,15 +129,14 @@ func _update() -> void:
 			_rest_status()
 			_meter(sow.rest_progress, sow.rest_time)
 		&"rushed":
-			# The rush switched run mode off, unless he has put it on again.
-			var walks_again: bool = sow.stopped_his_run and not (boar.has_method(&"is_run_mode") and boar.is_run_mode())
 			_show("You rushed her — she is wary",
-				"Running or attacking near her frightened her.%s The courtship starts again from step 1.\n" % (" You walk again now." if walks_again else "")
+				"Running or attacking near her frightened her.%s The courtship starts again from step 1.\n" % walk_again
 				+ _stay_back() + "\n" + STOP_KEYS)
 			_wary_status(distance)
 		&"wary":
 			_show("She is wary of you",
-				_stay_back() + "\n" + STOP_KEYS)
+				("Running or attacking near her frightened her.%s\n" % walk_again if walks_again else "")
+				+ _stay_back() + "\n" + STOP_KEYS)
 			_wary_status(distance)
 		&"sow":
 			_show("A sow — court her",

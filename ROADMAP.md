@@ -352,9 +352,9 @@
        3 s, standing still. If he has been patient, she stands still for him,
        and they are a couple.
     - **Rushing:** running, attacking, or charging her during any step makes
-      her trot off, and the courtship starts again from step 1. A rush also
-      switches the boar's run mode (key 3) off, so he walks again; RT held
-      down still runs (owner decision 3).
+      her trot off, and the courtship starts again from step 1. A rush, like
+      any scare, switches the boar's run mode (key 3) off, so he walks
+      again; RT held down still runs (owner decision 3).
     - During steps 3 and 4 she lets him touch her. Outside the courtship she
       keeps every distance rule of the first slice.
   - **The couple:** a card, "She walks with you now.", and from then on she
@@ -374,8 +374,8 @@
     - the sow in sight and not yet courted: walk, don't run, and get close;
     - each courtship step: what to do, the key on keyboard and pad, and
       progress (the follow bar, the grunt beat with hits and misses);
-    - after a rush: why she left, that the courtship starts again, and, when
-      the rush switched run mode off, that he walks again;
+    - after a rush: why she left, and that the courtship starts again;
+    - after any scare that switched run mode off: that he walks again;
     - the couple: that she walks with him now.
     - The animation debug keys move off the panel to a list shown while `F1`
       is held.
@@ -410,12 +410,17 @@
      to a held `F1` list. Reason: the owner asked for it, and a minigame
      nobody can read is not played.
   2. **Owner decision:** build this slice now ("Do that, and that start it").
-  3. **Owner decision** (2026-09-25): drop run mode after a rush ("yes, drop
-     run mode after a rush"). Recommended default: that. Reason: the owner
+  3. **Owner decision** (2026-09-25): run mode switches off on any scare:
+     when running or attacking near her frightens her, before or during a
+     courtship. The owner answered "yes, drop run mode after a rush", then,
+     choosing between a rush only and any scare, "Any scare
+     (Recommended)". Recommended default: any scare. Reason: the owner
      stayed in run mode unawares after a spook, and every approach
-     frightened her. Key 3's run mode goes off at the rush, without cutting
-     short an attack clip; RT held down still runs, and the panel's warning
-     still says to let go of it.
+     frightened her; their own spook was a run at her before any
+     courtship. Whenever she is alarmed by a boar running at her or
+     attacking within her alarm distance (9 m), key 3's run mode goes off,
+     without cutting short an attack clip; RT held down still runs, and
+     the panel's warning still says to let go of it.
 - **Invented under artistic license** (reversible): the slice's name; the four
   steps' numbers (the 2.5–6 m follow band and 15 s, the 0.8 s beat, four
   grunts and three misses, 1.5 m for the nudge, 3 s for the rest); the keys;
@@ -473,9 +478,10 @@
     boar is set to run (key 3 until Space, 1 or 2; or RT held) with her
     in sight and not yet his, a warning above everything says so and that
     Space or letting go of RT walks. She is frightened from a rush until
-    she settles, not for a fixed 6 s. A rush switches run mode (key 3)
+    she settles, not for a fixed 6 s. Any scare switches run mode (key 3)
     off (owner decision 3), so the warning goes unless RT is held or key
-    3 is pressed again, and the rush notice says he walks again;
+    3 is pressed again, and the wary panel or the rush notice says he
+    walks again;
   - **leading far from home:** when no way on leads nearer home, as with
     the boar between her and home far from it, her step 1 walks take any
     way that ends no nearer him and no more than 6 m farther from home.
