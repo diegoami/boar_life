@@ -4,7 +4,10 @@ extends PanelContainer
 ## key does it, on the keyboard and on the pad: exploring; the sow in sight;
 ## each step of the courtship, with its progress; while she is wary, why, and
 ## to stop following her and stay back until she is calm, and after a scare
-## that switched run mode off, that he walks again; and the couple.
+## that switched run mode off, that he walks again; and the couple. Then the
+## family, stage by stage: take her home to the Wallow; she is making a nest,
+## so stay near; wait with her, with the wait's bar, or go back if he has
+## wandered off; the piglets are born; and the family follows him.
 ## While the boar is set to run near her, a warning over it all says so and
 ## which key walks. While F1 is held it lists the debug animation keys.
 
@@ -27,6 +30,12 @@ const DIM := Color(0.9, 0.92, 0.85, 0.7)
 const OPENING_TIME := 4.0
 ## The keys that stop the boar and stop it running.
 const STOP_KEYS := "Let go of WASD / left stick  stop   •   Space / let go of RT  walk, not run"
+## The keys for walking the wood together.
+const WALK_KEYS := "WASD / left stick  walk   •   3 / hold RT  run   •   mouse / right stick  camera"
+## For this long after the birth the panel says the piglets are born.
+const BORN_TIME := 8.0
+## The number of piglets, in words.
+const NUMBERS: Array[String] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"]
 
 @onready var warning: Label = $Rows/Warning
 @onready var heading: Label = $Rows/Heading
@@ -38,20 +47,25 @@ const STOP_KEYS := "Let go of WASD / left stick  stop   •   Space / let go of 
 @onready var flick: Label = $Rows/Meter/Flick
 
 ## What the panel shows: explore, sow, wary, follow, grunt, nudge, rest,
-## rushed, couple or debug.
+## rushed, couple, nest, wait, born, family or debug.
 var mode: StringName = &""
 var sow_in_sight := false
 var flick_glow := 0.0
+## Seconds since the piglets were born; below zero until then.
+var since_birth := -1.0
 
 
 func _ready() -> void:
 	if sow != null:
 		sow.ears_flicked.connect(_on_ears_flicked)
+		sow.piglets_born.connect(_on_piglets_born)
 	_update()
 
 
 func _process(delta: float) -> void:
 	flick_glow = maxf(flick_glow - delta, 0.0)
+	if since_birth >= 0.0:
+		since_birth += delta
 	_update()
 
 
@@ -74,6 +88,10 @@ func flick_lit() -> bool:
 
 func _on_ears_flicked() -> void:
 	flick_glow = FLICK_GLOW
+
+
+func _on_piglets_born(_count: int) -> void:
+	since_birth = 0.0
 
 
 func _update() -> void:
@@ -99,8 +117,26 @@ func _update() -> void:
 			_status("Running and attacking frighten the sow.", DIM)
 		&"couple":
 			_show("She walks with you now",
-				"She follows you through the wood, and wanders near you when you stop.\n"
-				+ "WASD / left stick  walk   •   3 / hold RT  run   •   mouse / right stick  camera")
+				"Take her home to the Wallow, and stand still there with her: she will make a nest.\n" + WALK_KEYS)
+			_home_status()
+		&"nest":
+			_show("She is making a nest — stay near",
+				"She gathers grass and twigs at the Wallow. Stay near her, within %.0f m of the nest.\n" % sow.wait_near + WALK_KEYS)
+			_near_status("She is building it: the nest grows as she gathers.")
+			_meter(sow.gather_progress, sow.gather_time)
+		&"wait":
+			_show("Wait with her at the nest",
+				"She rests on the nest. The wait counts only while you stay within %.0f m of it.\n" % sow.wait_near + WALK_KEYS)
+			_near_status("You are near: the wait goes on.")
+			_meter(sow.wait_progress, sow.wait_time)
+		&"born":
+			var count := _number(sow.litter_size)
+			_show("The piglets are born!",
+				"%s striped piglets, at the nest. Walk on: she follows you, and they follow her.\n" % count.capitalize() + WALK_KEYS)
+			_status("Your family: the sow and %s piglets." % count, GOOD)
+		&"family":
+			_show("Your family follows you",
+				"She follows you, and her %s piglets follow her in a line. Walk or run the wood together.\n" % _number(sow.litter_size) + WALK_KEYS)
 			_status("Hold F1 for the debug animation keys", DIM)
 		&"follow":
 			_show("Courtship 1 of 4 — follow her",
@@ -158,6 +194,13 @@ func _mode() -> StringName:
 	if sow == null:
 		return &"explore"
 	if sow.bonded:
+		match sow.family_stage:
+			Sow.Family.NESTING:
+				return &"nest"
+			Sow.Family.WAITING:
+				return &"wait"
+			Sow.Family.FAMILY:
+				return &"born" if since_birth >= 0.0 and since_birth < BORN_TIME else &"family"
 		return &"couple"
 	match sow.courtship_step:
 		1:
@@ -272,6 +315,31 @@ func _rest_status() -> void:
 		_status("Stand still.", WARN)
 	else:
 		_status("Resting — keep still.", GOOD)
+
+
+## On the way home: how far the Wallow is, or, there, to stand still.
+func _home_status() -> void:
+	if sow.at_home():
+		_status("You are home at the Wallow: stand still, and she begins her nest.", GOOD)
+	else:
+		var middle := Vector2(sow.home.global_position.x, sow.home.global_position.z) if sow.home != null else Vector2.ZERO
+		var away := Vector2(boar.global_position.x, boar.global_position.z).distance_to(middle)
+		_status("The Wallow is %.0f m away. Bring her within %.0f m of its middle." % [away, sow.home_reach], PLAIN)
+
+
+## At the nest: whether he is near enough, and if not, to go back.
+func _near_status(near: String) -> void:
+	var away := sow.boar_from_nest()
+	if away <= sow.wait_near:
+		_status(near, GOOD)
+	elif mode == &"wait":
+		_status("You have wandered off, %.0f m from the nest: go back within %.0f m — the wait is paused." % [away, sow.wait_near], WARN)
+	else:
+		_status("You are %.0f m from the nest: go back within %.0f m, and stay near." % [away, sow.wait_near], WARN)
+
+
+func _number(count: int) -> String:
+	return NUMBERS[count] if count >= 0 and count < NUMBERS.size() else str(count)
 
 
 func _pips(count: int, of: int) -> String:

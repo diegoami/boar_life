@@ -7,6 +7,8 @@ extends CharacterBody3D
 ## how fast, and where its calm walks lead. Each is on its own physics layer
 ## and collides only with layer 1, the ground, trees, stones and bank; the
 ## places see only layer 2, the boar's, and the animals never see each other.
+## The piglets (scripts/piglet.gd) share the physics, the calm clips and the
+## steering towards a spot, though they are never wary.
 
 enum State { CALM, WARY }
 
@@ -185,6 +187,30 @@ func _away_direction(from_boar: Vector3) -> Vector3:
 			best_score = score
 			best = direction
 	return best
+
+
+## Towards `way`, chosen again every STEER_INTERVAL, turned from the bank and
+## from ways too narrow for the body.
+func _steer_towards(way: Vector3, delta: float) -> Vector3:
+	steer_time -= delta
+	if steer_time <= 0.0 or steer == Vector3.ZERO:
+		var want := way.normalized()
+		var best := want
+		var best_score := -INF
+		for index in range(STEER_DIRECTIONS):
+			var angle := TAU * float(index) / float(STEER_DIRECTIONS)
+			var direction := Vector3(cos(angle), 0.0, sin(angle))
+			var score := direction.dot(want) + 0.25 * direction.dot(steer)
+			var ahead_radius := _flat(global_position + direction * 3.0).length()
+			if ahead_radius > edge_radius:
+				score -= (ahead_radius - edge_radius) * 0.8
+			score -= (1.0 - _clearance(direction * 1.5)) * blocked_weight
+			if score > best_score:
+				best_score = score
+				best = direction
+		steer = best
+		steer_time = STEER_INTERVAL
+	return steer
 
 
 # --- Helpers -------------------------------------------------------------------
