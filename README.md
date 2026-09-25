@@ -1,6 +1,6 @@
 # Boar Life
 
-An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. Walk up to her and you can court her, in four steps after the real ritual: follow her at her pace, grunt on the beat of her ear flicks, nudge her flank, and rest your head on her back. Rush her and she runs, and it starts again; whenever running or attacking frightens her, a boar set to run with 3 walks again; win her and she walks with you through the wood. The panel at the bottom of the screen always says what to do next and which key does it: if you spook her, it says to stop running and stop following her until she calms down, and warns whenever you are running near her. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
+An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. Walk up to her and you can court her, in four steps after the real ritual: follow her at her pace, grunt on the beat of her ear flicks, nudge her flank, and rest your head on her back. Rush her and she runs, and it starts again; whenever running or attacking frightens her, a boar set to run with 3 walks again; win her and she walks with you through the wood. Take her home to the Wallow and stand there with her, and she makes a nest, gathering while it grows; stay near while she rests on it, and four to six striped piglets are born, who follow her in a line as your family walks the wood. The panel at the bottom of the screen always says what to do next and which key does it: if you spook her, it says to stop running and stop following her until she calms down, and warns whenever you are running near her. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
-The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test and the courtship test):
+The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test, the courtship test and the piglets test):
 
 ```bash
 bash tools/gates.sh
@@ -45,16 +45,19 @@ Running and attacking near the sow frighten her. The grunt, the nudge and the re
 ## Layout
 
 ```
-scenes/main.tscn           main scene (environment, boar, sow, fox, places, camera, HUD)
+scenes/main.tscn           main scene (environment, boar, sow, fox, places, nest, piglets, camera, HUD)
 scripts/main_world.gd      the wood, bank, landmarks, trail, grass; camera; discovery HUD
 scripts/boar_controller.gd movement and animation state; the grunt and the nudge
 scripts/head_gesture.gd    a small head movement laid over the clips (the boar's grunt, nudge and rest, her ear flick)
 scripts/instruction_panel.gd the contextual panel at the bottom: what to do now and which key does it
 scripts/place.gd           a named place the boar discovers
-scripts/wary_animal.gd     what the fox and the sow share: calm activities, moving off, steering
+scripts/wary_animal.gd     what the fox, the sow and the piglets share: calm activities, moving off, steering
 scripts/fox.gd             the fox: its clips, when it moves off and gallops, where it walks
-scripts/sow.gd             the sow: her coat, when she walks off and runs, her home at the Wallow, the courtship, the couple
-tools/gates.sh             the gates; tools/test_discovery.gd, test_fox.gd, test_camera.gd, test_sow.gd and test_courtship.gd, the tests
+scripts/sow.gd             the sow: her coat, when she walks off and runs, her home at the Wallow, the courtship, the couple, the nest and the wait
+scripts/nest.gd            her nest at the Wallow, built from primitives in four stages
+scripts/litter.gd          her piglets: born at the nest, each the boar's model at 0.3 in a striped coat; their places in a line behind her
+scripts/piglet.gd          a piglet: keeps its place, trots and runs, steps out of the boar's way
+tools/gates.sh             the gates; tools/test_discovery.gd, test_fox.gd, test_camera.gd, test_sow.gd, test_courtship.gd and test_piglets.gd, the tests
 assets/wild_boar/          boar model (GLB) and its extracted texture
 assets/fox/                fox model (glTF), scaled to about 1 m long in the scene
 docs/assets/               converting Unity assets; where to find more animals
@@ -64,9 +67,9 @@ docs/assets/               converting Unity assets; where to find more animals
 
 | asset | source | licence | notes |
 | --- | --- | --- | --- |
-| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. |
+| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. The piglets are the same GLB again, made in `scripts/litter.gd` at 0.3 of the boar's size, with a striped coat from a second shader material in the scene over the same texture: pale bands along the body over a warmer brown. |
 | `assets/fox/Fox.gltf` | Fox from the [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) by Quaternius; the pack's glTF folder on Google Drive, linked from that page, downloaded 2026-09-24 | CC0 1.0 (the pack's `License.txt`) | Unchanged, self-contained glTF (embedded buffer, flat-colour materials, no textures), about 1,850 triangles. Animations: `Attack`, `Death`, `Eating`, `Gallop`, `Gallop_Jump`, `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Idle_HitReact1`, `Idle_HitReact2`, `Jump_ToIdle`, `Walk`. Imports about 5.9 m long and 2.7 m tall; the scene scales it by 0.17 to about 1 m long. The fox uses `Idle`, `Idle_2_HeadLow`, `Eating`, `Walk` and `Gallop`. |
 
 - How the boar was converted, and how to convert the next Unity animal: [docs/assets/unity-to-godot.md](docs/assets/unity-to-godot.md). The Unity `.anim` clips must be baked with Unity's FBX Exporter; after that Godot can import the FBX directly.
 - Where to find more animals, and the licence checks before adding one: [docs/assets/sourcing.md](docs/assets/sourcing.md).
-- Animations `boar_controller.gd` expects: `Idle`, `Walk`, `Run`, `Attack1`, `Attack2`, `Hit1`, `Hit2`, `Death1`, `Death2`, `StunGet`, `Stun`, `StunOut`. The sow uses `Idle`, `Walk` and `Run`.
+- Animations `boar_controller.gd` expects: `Idle`, `Walk`, `Run`, `Attack1`, `Attack2`, `Hit1`, `Hit2`, `Death1`, `Death2`, `StunGet`, `Stun`, `StunOut`. The sow uses `Idle`, `Walk` and `Run`; so do the piglets, played faster for their size.

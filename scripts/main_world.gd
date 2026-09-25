@@ -13,6 +13,9 @@ const TRAIL_CLEARANCE := 3.0
 const CLOSING_CARD := "The wood knows you now."
 ## Shown when the courtship is won and the sow and the boar are a couple.
 const BOND_CARD := "She walks with you now."
+## Shown when the piglets are born, with their number in words.
+const BIRTH_CARD := "%s piglets are born."
+const NUMBERS: Array[String] = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"]
 ## The camera's tilt above the boar, about 3° to 70°, and its distance from the
 ## boar, 3 m to 12 m.
 const PITCH_MIN := 0.052
@@ -54,6 +57,7 @@ func _ready() -> void:
 	_build_path()
 	_build_grass()
 	sow.bonded_with_boar.connect(_queue_card.bind(BOND_CARD))
+	sow.piglets_born.connect(_on_piglets_born)
 	place_card.modulate.a = 0.0
 	_update_counter()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -122,6 +126,9 @@ func _on_place_discovered(place: Place) -> void:
 	_queue_card(place.place_name)
 	if places_found == places.size():
 		_queue_card(CLOSING_CARD)
+
+func _on_piglets_born(count: int) -> void:
+	_queue_card(BIRTH_CARD % (NUMBERS[count] if count < NUMBERS.size() else str(count)))
 
 func _update_counter() -> void:
 	place_counter.text = "Places found %d / %d" % [places_found, places.size()]

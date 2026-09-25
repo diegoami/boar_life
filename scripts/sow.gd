@@ -15,6 +15,13 @@ extends WaryAnimal
 ## her, by running or attacking near her, ends it, and she runs. Once they are
 ## a couple she walks with him through the wood instead of keeping away.
 ##
+## Once they are a couple, the boar takes her home: when both are at the
+## Wallow and he stands there a moment, she makes a nest, gathering in short
+## loops about it while it grows in stages; then she rests on it, and the
+## wait, the real 115 days shortened, counts only while he stays near. Then
+## her piglets are born (scripts/litter.gd), and she walks with him again,
+## the piglets following her.
+##
 ## Outside the courtship she keeps every distance rule above. In its first two
 ## steps too: in step 1 a boar within her comfort distance is following too
 ## close, and she walks off as before; in step 2 she stands for him, and lets
@@ -25,6 +32,9 @@ extends WaryAnimal
 ## they become a couple.
 signal ears_flicked
 signal bonded_with_boar
+## Sent when she begins her nest, and when her piglets are born.
+signal nest_begun
+signal piglets_born(count: int)
 
 ## She walks off when the boar comes this close; the fox moves off at 8 m.
 @export var comfort_distance := 5.0
@@ -93,6 +103,26 @@ signal bonded_with_boar
 @export var wander_after := 1.2
 @export var wander_range := 6.0
 
+@export_group("The family")
+## Her nest, at the Wallow.
+@export var nest: Nest
+## After the bond she begins the nest when both are this near the Wallow's
+## middle and the boar has stood still there this long.
+@export var home_reach := 8.0
+@export var home_stand_time := 2.0
+## She gathers this long, near the nest, walking short loops about it this
+## far out and pausing at each stop to gather.
+@export var gather_time := 20.0
+@export var gather_loop := 1.4
+@export var gather_pause := 0.6
+## The wait on the nest: the real 115 days shortened. It counts only while
+## the boar is within wait_near of the nest.
+@export var wait_time := 60.0
+@export var wait_near := 20.0
+## Her litter: this many piglets at the least and at the most, from her seed.
+@export var litter_min := 4
+@export var litter_max := 6
+
 ## The boar moves at 2.2 m/s playing `Walk` and 4.4 m/s playing `Run`, both at
 ## a playback speed of 1. At her size her clips play faster in proportion to
 ## her speed, up to MAX_PLAYBACK, so her steps look like his.
@@ -140,6 +170,18 @@ const AWAY_FROM_HIS_WAY := 2.2
 const EDGE_CLEAR := 1.0
 ## Her short pause in step 1 when no way on is open.
 const LEAD_PAUSE := 0.5
+## The boar stands still, for coming home, slower than this; as her companion.
+const STANDING_SPEED := 0.3
+## Gathering, each stop is this much farther round the nest (about a fifth
+## of a loop); she gathers only this near its middle.
+const GATHER_STEP := 1.25
+const GATHER_NEAR := 2.6
+## On the nest she stands within this of its middle.
+const ON_NEST := 0.3
+
+## After the bond: a couple on the way home, then her nest, the wait on it,
+## and the family.
+enum Family { COUPLE, NESTING, WAITING, FAMILY }
 
 var running := false
 ## How long the boar has kept its distance while she is wary.
@@ -186,6 +228,14 @@ var companion_side := 1.0
 ## As a couple: whether she is stepping out of his way.
 var giving_way := false
 var head_gesture := HeadGesture.new()
+var family_stage := Family.COUPLE
+## How long the boar has stood at home with her; seconds of gathering and of
+## the wait; where she is round the nest while gathering; and her litter.
+var home_stand := 0.0
+var gather_progress := 0.0
+var wait_progress := 0.0
+var gather_angle := 0.0
+var litter_size := 0
 ## The flick shown over her head, for players who cannot see her ears move.
 var ear_marker := Label3D.new()
 
@@ -222,6 +272,10 @@ func _ready() -> void:
 	if boar != null and boar.has_signal(&"grunted"):
 		boar.connect(&"grunted", _on_boar_grunted)
 		boar.connect(&"nudged", _on_boar_nudged)
+	# Her litter's size comes from her seed, apart from her other choices.
+	var litter_rng := RandomNumberGenerator.new()
+	litter_rng.seed = rng.seed
+	litter_size = litter_rng.randi_range(litter_min, litter_max)
 
 
 ## Her walks and her steering keep out of every place but her home.
@@ -245,7 +299,14 @@ func _physics_process(delta: float) -> void:
 		attacking = boar.has_method(&"is_attacking") and boar.is_attacking()
 	_count_down(delta)
 	if bonded:
-		_walk_with_boar(from_boar, boar_distance, boar_speed, delta)
+		_raise_family(boar_speed, delta)
+		match family_stage:
+			Family.NESTING:
+				_gather(delta)
+			Family.WAITING:
+				_rest_on_nest(delta)
+			_:
+				_walk_with_boar(from_boar, boar_distance, boar_speed, delta)
 		_show_flick()
 		return
 	var alarmed := boar_distance < alarm_distance and (approach > quick_boar_speed or attacking)
@@ -460,6 +521,8 @@ func _bond() -> void:
 	state = State.CALM
 	running = false
 	boar_still_for = 0.0
+	family_stage = Family.COUPLE
+	home_stand = 0.0
 	bonded_with_boar.emit()
 
 
@@ -628,28 +691,117 @@ func _start_wander_near_boar() -> bool:
 	return false
 
 
-## Towards `way`, chosen again every STEER_INTERVAL, turned from the bank and
-## from ways too narrow for her body.
-func _steer_towards(way: Vector3, delta: float) -> Vector3:
-	steer_time -= delta
-	if steer_time <= 0.0 or steer == Vector3.ZERO:
-		var want := way.normalized()
-		var best := want
-		var best_score := -INF
-		for index in range(STEER_DIRECTIONS):
-			var angle := TAU * float(index) / float(STEER_DIRECTIONS)
-			var direction := Vector3(cos(angle), 0.0, sin(angle))
-			var score := direction.dot(want) + 0.25 * direction.dot(steer)
-			var ahead_radius := _flat(global_position + direction * 3.0).length()
-			if ahead_radius > edge_radius:
-				score -= (ahead_radius - edge_radius) * 0.8
-			score -= (1.0 - _clearance(direction * 1.5)) * blocked_weight
-			if score > best_score:
-				best_score = score
-				best = direction
-		steer = best
-		steer_time = STEER_INTERVAL
-	return steer
+# --- The family --------------------------------------------------------------
+
+## From one stage to the next: home to the Wallow, the nest built, the wait
+## over.
+func _raise_family(boar_speed: float, delta: float) -> void:
+	match family_stage:
+		Family.COUPLE:
+			if at_home() and boar_speed < STANDING_SPEED:
+				home_stand += delta
+			else:
+				home_stand = 0.0
+			if home_stand >= home_stand_time:
+				_begin_nest()
+		Family.NESTING:
+			if gather_progress >= gather_time:
+				family_stage = Family.WAITING
+				nest.set_progress(1.0)
+				steer = Vector3.ZERO
+		Family.WAITING:
+			if boar_near_nest():
+				wait_progress += delta
+			if wait_progress >= wait_time:
+				_give_birth()
+
+
+## True while both are home: within home_reach of the Wallow's middle.
+func at_home() -> bool:
+	if nest == null or home == null or boar == null:
+		return false
+	var middle := _flat(home.global_position)
+	return _flat(global_position).distance_to(middle) <= home_reach \
+		and _flat(boar.global_position).distance_to(middle) <= home_reach
+
+
+## True while the boar is near enough the nest for the wait to count.
+func boar_near_nest() -> bool:
+	return boar_from_nest() <= wait_near
+
+
+## How far the boar is from the nest, or from the Wallow's middle before
+## there is one.
+func boar_from_nest() -> float:
+	if boar == null or (nest == null and home == null):
+		return INF
+	var spot := nest.global_position if nest != null else home.global_position
+	return _flat(boar.global_position - spot).length()
+
+
+func _begin_nest() -> void:
+	family_stage = Family.NESTING
+	gather_progress = 0.0
+	wait_progress = 0.0
+	steer = Vector3.ZERO
+	var from_nest := _flat(global_position - nest.global_position)
+	gather_angle = atan2(from_nest.z, from_nest.x)
+	_walk_to(_gather_spot(), calm_walk_speed)
+	nest.set_progress(0.0)
+	nest_begun.emit()
+
+
+## Where she walks next round the nest.
+func _gather_spot() -> Vector3:
+	return _flat(nest.global_position) + Vector3(cos(gather_angle), 0.0, sin(gather_angle)) * gather_loop
+
+
+## Short loops about the nest: she walks to the next stop round it, pauses to
+## gather, and walks on; each second near it builds the nest. From farther
+## off she first walks there briskly.
+func _gather(delta: float) -> void:
+	var near := _flat(global_position - nest.global_position).length() <= GATHER_NEAR
+	if near:
+		gather_progress += delta
+		nest.set_progress(gather_progress / gather_time)
+	activity_time_left -= delta
+	var direction := Vector3.ZERO
+	var speed := 0.0
+	if activity == &"Walk":
+		var offset := _flat(target - global_position)
+		if offset.length() < 0.3 or activity_time_left <= 0.0 or stuck_time > 0.6:
+			_pause(gather_pause)
+		elif near:
+			direction = offset.normalized()
+			speed = calm_walk_speed
+		else:
+			direction = _steer_towards(offset, delta)
+			speed = walk_speed
+	elif activity_time_left <= 0.0:
+		gather_angle += GATHER_STEP
+		_walk_to(_gather_spot(), calm_walk_speed)
+	_play(&"Walk" if speed > 0.0 else &"Idle", speed)
+	_move(direction, speed, run_speed * 6.0, delta)
+
+
+## On the nest, resting on `Idle`; she does not follow him.
+func _rest_on_nest(delta: float) -> void:
+	var offset := _flat(nest.global_position - global_position)
+	var direction := Vector3.ZERO
+	var speed := 0.0
+	if offset.length() > ON_NEST:
+		direction = offset.normalized()
+		speed = minf(calm_walk_speed, offset.length() * 2.0)
+	_play(&"Walk" if speed > 0.2 else &"Idle", speed)
+	_move(direction, speed, run_speed * 6.0, delta)
+
+
+func _give_birth() -> void:
+	family_stage = Family.FAMILY
+	boar_still_for = 0.0
+	steer = Vector3.ZERO
+	_pause(0.6)
+	piglets_born.emit(litter_size)
 
 
 # --- Calm ----------------------------------------------------------------------

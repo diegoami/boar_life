@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then the piglets |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then "The piglets" (in review, iteration 6) |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -522,6 +522,161 @@
   and the step-3 wording check takes whichever fault the panel names. The
   test's boar retries the head approach from her other end and, held up
   again and again, sidesteps longer and farther round (seeds 1–10 pass).
+
+### F-3, third slice — The piglets
+
+- **Status:** in review — iteration 6, branch `iteration-6-piglets`, pull
+  request #11
+- **The request and the owner's words:** F-3 above; for this slice, "And the
+  prize would be the little boars." and, 2026-09-25, "then start the
+  piglets".
+- **Player value:** the couple is the courtship's reward; the piglets are the
+  prize the owner asked for. Bringing her home, staying while she makes a
+  nest, and then walking the wood with a family behind him gives the boar a
+  reason to come back to the Wallow and something to watch as he explores.
+- **Scope:**
+  - **Home to the Wallow.** After the bond, when the boar and the sow are both
+    within about 8 m of the Wallow's middle, she begins a nest there. Until
+    then she follows him as a couple, as now, and the panel says to take her
+    home to the Wallow.
+  - **The nest.** She gathers for about 20 s, walking short loops about the
+    spot, and a mound of grass and twigs grows there in stages. It is built
+    from primitives in `scripts/main_world.gd` or its own script, like the
+    wood. Then she rests on it, on `Idle`, and does not follow him.
+  - **The wait:** the real 115 days shortened to about 60 s. It counts only
+    while the boar is within about 20 m of the nest. If he goes farther, it
+    pauses, and she stays at the nest. The panel shows the wait as a bar and
+    says to stay near.
+  - **The birth:** four to six piglets, the number from the sow's seed, appear
+    at the nest, with a card.
+  - **The piglets** (owner decision 7 of F-3): each is the boar's model scaled
+    to about 0.3 of his size, with a striped coat, pale bands along the body
+    over the brown, from a shader set in the scene over the boar's texture,
+    as the sow's coat is. There is no new asset and no change to the GLB. They
+    use `Idle`, `Walk` and `Run`, played faster to match their size.
+  - **The family.** After the birth the sow follows the boar as before, and the
+    piglets follow her in a loose line, keeping within a few metres of her.
+    - They trot when the family walks, and run when the boar runs.
+    - They stay inside the wood.
+    - They step out of the boar's way as she does.
+    - The places never see them, and the fox ignores them, as it ignores her.
+  - **The panel** says at every stage what to do now: take her home; she is
+    building a nest, so stay near; wait with her, with the bar, or go back if
+    he has wandered off; the piglets are born; your family follows you.
+- **Done when:**
+  - `bash tools/gates.sh` is green, locally and in CI;
+  - a new headless test, made to fail first and added to the gate and the
+    gates table, begins from a bonded couple and checks that:
+    - the test may make the bond through the sow's own bond path, which the
+      courtship test already covers, and says so;
+    - no nest begins until both are at the Wallow;
+    - the nest grows in stages while she gathers;
+    - the wait counts only with him near, pauses when he leaves, and goes on
+      when he comes back;
+    - four to six piglets are born, each about 0.3 of the boar's size, smaller
+      than the sow, striped, their coat's bands clearly lighter and darker
+      along the body, checked from the shader as the sow's coat is;
+    - as a family, over a minute of the boar walking and running about the
+      wood, every piglet stays within a few metres of the sow and inside the
+      wood, none is stuck for more than a couple of seconds, and none stands
+      in the boar's way for more than a quarter of a second;
+    - the places never see them, and the fox does not react to them;
+    - the panel names the right stage and what to do at each;
+  - the sow, fox, camera, discovery and courtship tests still pass;
+  - the frames gate shows the nest, the birth card, the piglets close up for
+    their stripes and size beside the sow, and the family walking with the
+    boar;
+  - the owner plays it: brings her home, waits, and walks with the piglets.
+- **Out of scope:** the piglets growing up, more litters, the sow wary again
+  after the birth, predators or rivals, the piglets straying or being lost,
+  saving the family (without it, the family is made again each run), and
+  sounds.
+- **Depends on:** F-3's first two slices (the sow, the courtship).
+- **Owner decisions** (2026-09-25):
+  1. **Owner decision:** build the piglets now ("then start the piglets").
+     The model was decided as F-3's decision 7: the boar's model scaled
+     down, with a striped coat.
+- **Invented under artistic license** (reversible):
+  - the slice's name;
+  - taking her home to the Wallow as the trigger, within about 8 m;
+  - the 20 s nest of grass and twigs, and the 60 s wait counted within 20 m;
+  - four to six piglets from her seed, about 0.3 of the boar's size;
+  - the look of the stripes;
+  - the loose line behind her;
+  - the card's wording and the panel's.
+
+  As built, all exports and constants in `scripts/sow.gd` unless named:
+  - **home to the Wallow:** both within 8 m of the Wallow's middle, and the
+    boar standing still there (slower than 0.3 m/s) with her for 2 s. The
+    standing is added to the scope's "both within about 8 m" so that
+    walking through the Wallow does not begin a nest by accident — "take
+    her home" means stopping there — and so that a couple formed at the
+    Wallow, as the courtship test's is, walks on as a couple; the panel
+    says to stand still there;
+  - **the nest** (`scripts/nest.gd`): on the Wallow's dry side, 4.7 m from
+    its middle (`scenes/main.tscn`), out of the mud and the pond; four
+    stages of primitives, each shown once her gathering reaches it — a
+    trampled bed of straw-coloured grass with tufts at once, a low rim of
+    grass with the first twigs at a third, a higher rim with more twigs
+    and standing grass at two thirds, and a loose heap of long stalks
+    leaning in over the rim, with branches, at the end; about 1 m high and
+    3 m across when built;
+  - **gathering:** 20 s, counted while she is within 2.6 m of the nest's
+    middle; she walks at 1.2 m/s from stop to stop 1.4 m out round it, each
+    1.25 rad farther round (about a fifth of a loop), pausing 0.6 s at each
+    to gather; from farther off she first walks there at 2.4 m/s. The
+    gathering goes on wherever he is; only the wait pauses;
+  - **the wait:** 60 s, counted while the boar is within 20 m of the nest's
+    middle; she stands on it, within 0.3 m of its middle, on `Idle`;
+  - **the litter:** four to six, drawn from her seed by a generator of its
+    own, so her other choices do not change it; the birth card is
+    "<Number> piglets are born." (`scripts/main_world.gd`);
+  - **the piglets** (`scripts/litter.gd`, `scripts/piglet.gd`): the boar's
+    model and collision capsule at 0.3 of his size, on their own physics
+    layer (5), colliding only with layer 1; their coat, a shader in
+    `scenes/main.tscn` over the boar's texture, is his colours times (1.3,
+    1.0, 0.7), a warmer, lighter brown, turned 85% of the way to a pale
+    cream (linear 0.78, 0.62, 0.36) in eight bands round the body's long
+    axis, running from shoulder to rump, pale where the cosine of eight
+    times the angle round the body is above about a half, on the body
+    between the shoulders and the rump and above the legs; the shader works
+    in the model's own space, given it from the skin (a bone's rest pose
+    times its bind pose, undone), so the bands stay on the body as it moves;
+  - **the loose line:** each piglet keeps to its place along the way she has
+    come, the first 1.5 m behind her and each next 0.8 m farther, swaying
+    0.3 m to either side as she walks, within 44 m of the wood's centre; it
+    moves as its place does and closes the gap at 2 m/s for each metre, and
+    runs at 6.0 m/s, faster than her run, when more than 4 m off. It plays
+    `Walk` below 1.6 m/s and `Run` above, a trot at the family's walk and a
+    run at the boar's, at its speed over the boar's clip speed at its size,
+    up to 4.5 times;
+  - **out of his way:** ahead of the moving boar, within 6 m along his way
+    and 1.6 m of it, a piglet steps out to 1.9 m from it at 6.0 m/s, steered
+    round a trunk on that side; a place in his way is held beside it until
+    he has passed. Held up 0.5 s (0.15 s while stepping out of his way), it
+    tries a way to one side for 0.4 s;
+  - **the panel** (`scripts/instruction_panel.gd`): as a couple, "She walks
+    with you now", to take her home to the Wallow and stand still there, and
+    how far it is; "She is making a nest — stay near", with the gathering's
+    bar; "Wait with her at the nest", with the wait's bar, and whether he is
+    near or has wandered off and should go back within 20 m; "The piglets
+    are born!" and how many, for 8 s; then "Your family follows you".
+- **Done-when, extended in building** (the reason recorded, nothing
+  weakened): the home rule is checked both ways — standing in the clearing
+  and just outside the Wallow, and walking through it with her, begin no
+  nest; with the boar standing at home and her carried 25 m off, none
+  begins until she is home too; the wait is checked on both sides of its
+  20 m, at 18 m and at 22 m; the family is followed from three starts, the
+  second and third near the east and the south-west edges with the
+  piglets scattered about her, walking and running, and the boar then
+  walks straight at a piglet three times after each; the piglets are set
+  down in every place and about the fox; the coat's way back to the
+  model's own space is checked against every bone's bind; a stuck piglet
+  is one that walks less than 0.3 m, or less than half her way while she
+  draws 1 m farther off, in 2 s while she walks more than 1.5 m with the
+  boar more than 3 m off, since following her round a loop, stepping out
+  of his way and back, and trailing out as her way straightens are not
+  stuck; and it passes on seeds 1–20 as well as its own.
 
 ### F-4 — Look around
 
