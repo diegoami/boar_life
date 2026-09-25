@@ -172,6 +172,8 @@ const EDGE_CLEAR := 1.0
 ## out; never beyond edge_radius plus this, where the trees still stand (they
 ## stop at 47 m), unless she already stands beyond it.
 const EDGE_SLACK := 1.0
+## The last sweep's walks, longest first.
+const SWEEP_LENGTHS: Array[float] = [8.0, 6.0, 4.0, 3.0, 2.0, 1.0]
 ## Her short pause in step 1 when no way on is open.
 const LEAD_PAUSE := 0.5
 ## The boar stands still, for coming home, slower than this; as her companion.
@@ -202,6 +204,9 @@ var bonded := false
 ## boar beyond the band.
 var follow_progress := 0.0
 var lapse_time := 0.0
+## How many step-1 walks the last pass's sweep has picked (the courtship test
+## checks that its pockets reach it).
+var swept_walks := 0
 ## Step 2: seconds since it began, beats so far, the last beat a grunt was
 ## counted on, the last beat checked for a grunt, and the tallies.
 var beat_clock := 0.0
@@ -548,7 +553,7 @@ func _set_step(step: int) -> void:
 	nudge_missed_time_left = 0.0
 
 
-## A walk on in the courtship's first step, 4–8 m (2–8 m in the last pass),
+## A walk on in the courtship's first step, 4–8 m (1–8 m in the last pass),
 ## out of the other places, inside the wood and with nothing in the way; the
 ## first of these passes that finds one:
 ## 0. ahead of her, away from the boar, ending farther from him than she is,
@@ -567,7 +572,7 @@ func _set_step(step: int) -> void:
 ##    ground at the edge, no way out of it that kept clear of him stayed in
 ##    the wood);
 ## 5. the same again, as a sweep round her rather than a random pick, down to
-##    2 m and ending as far out as edge_radius, or a little beyond it when
+##    1 m and ending as far out as edge_radius, or a little beyond it when
 ##    she stands there (_sweep_lead_walk), so that she always walks on
 ##    while any way is open (review 012, finding 3: at the edge, just inside
 ##    roam_radius, with the boar 5.7 m off on one side and a trunk 1–2 m off
@@ -611,38 +616,47 @@ func _start_lead_walk() -> bool:
 	return _sweep_lead_walk(from, at, away)
 
 
-## The last pass of _start_lead_walk: every 5° round her, starting straight
+## The last pass of _start_lead_walk: every 1° round her, starting straight
 ## away from the boar and turning either way, long walks before short ones;
 ## the first way that keeps her comfort distance of him, ends at least
 ## EDGE_CLEAR beyond it, no farther out than edge_radius (or than she stands,
 ## beyond it), with nothing in the way. Failing that, at the edge_radius
 ## itself, where every way along the edge ends a little farther out, the same
 ## again ending as far out as EDGE_SLACK beyond it (review 013, finding 1: at
-## 45 m, with the boar 5.7 m inward and trunks on both sides, only the way
-## straight along the edge was open, and it ended at 45.9 m).
+## 45 m, with the boar 5.7 m off on her inward side and trunks on both sides,
+## only the way along the edge was open, and it ended at 45.9 m). Round 02 of
+## that review found ways 1–4° wide and 1 m long that a coarser sweep missed.
 func _sweep_lead_walk(from: Vector3, at: Vector3, away: Vector3) -> bool:
+	# How far she can walk each way before she meets something, by bearing;
+	# each bearing is cast once, the first time a length needs it.
+	var free_by_turn := {}
 	var standing_out := maxf(edge_radius, from.length())
-	if _sweep_round(from, at, away, standing_out):
+	if _sweep_round(from, at, away, standing_out, free_by_turn):
 		return true
 	var slack_out := maxf(edge_radius + EDGE_SLACK, from.length())
-	return slack_out > standing_out and _sweep_round(from, at, away, slack_out)
+	return slack_out > standing_out and _sweep_round(from, at, away, slack_out, free_by_turn)
 
 
-func _sweep_round(from: Vector3, at: Vector3, away: Vector3, farthest_out: float) -> bool:
-	for length in [8.0, 6.0, 4.0, 3.0, 2.0]:
-		for turn in range(37):
-			for side in [1.0, -1.0]:
-				if side < 0.0 and (turn == 0 or turn == 36):
+func _sweep_round(from: Vector3, at: Vector3, away: Vector3, farthest_out: float, free_by_turn: Dictionary) -> bool:
+	for length in SWEEP_LENGTHS:
+		for turn in range(181):
+			for side in [1, -1]:
+				if side < 0 and (turn == 0 or turn == 180):
 					continue
-				var spot: Vector3 = from + away.rotated(Vector3.UP, side * deg_to_rad(5.0 * turn)) * length
+				var way := away.rotated(Vector3.UP, deg_to_rad(float(side * turn)))
+				var spot: Vector3 = from + way * length
 				if spot.length() > farthest_out:
 					continue
 				var closest := Geometry3D.get_closest_point_to_segment(at, from, spot).distance_to(at)
 				if closest < comfort_distance or spot.distance_to(at) < comfort_distance + EDGE_CLEAR:
 					continue
-				if _blocked(spot - from):
+				var key: int = side * turn
+				if not free_by_turn.has(key):
+					free_by_turn[key] = _clearance(way * SWEEP_LENGTHS[0]) * SWEEP_LENGTHS[0]
+				if free_by_turn[key] < length:
 					continue
 				_walk_to(spot, lead_walk_speed)
+				swept_walks += 1
 				return true
 	return false
 

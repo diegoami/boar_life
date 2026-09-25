@@ -134,18 +134,21 @@ var frame_count := 0
 const EDGE_BEARINGS: Array[float] = [45.0, 247.5, 337.5, 90.0]
 const EDGE_OUT := 39.0
 ## Pockets at the edge, where she stood still for good on every seed, each
-## with the boar standing 5.7 m off: her spot, his, and a distance from the
-## centre that only her last pass, the sweep, can end a walk beyond (or where
-## she stands, if that is farther out).
+## with the boar standing 5.7 m off: her spot, his, and whether only the
+## sweep's second round, which alone ends a walk farther out than she stands
+## beyond 45 m, can take her on.
 ## - Review 012, finding 3: 42.9 m out, just inside her roam radius, a trunk
 ##   1–2 m off on one side and the boar almost due west on the other; every
-##   random pick of a way on failed, and only the sweep ends beyond 43 m.
-## - Review 013, finding 1: 45.0 m out, the boar straight inward, trunks on
-##   both sides; only the way along the edge was open, and only the sweep's
-##   second round ends farther out than she stands.
+##   random pick of a way on failed.
+## - Review 013, finding 1: 45.0 m out, the boar on her inward side, trunks
+##   on both sides; only the way along the edge was open.
+## - Review 013, round 02, finding 1: 46 m and 45.5 m out, against a trunk,
+##   the boar 45° off inward; the only ways on were 1–4° wide, or 1 m long.
 const EDGE_POCKETS: Array[Array] = [
-	[Vector3(31.4, 0.0, -29.2), Vector3(25.8, 0.0, -28.2), 43.0],
-	[Vector3(-39.0, 0.0, 22.5), Vector3(-35.0, 0.0, 18.5), 45.0],
+	[Vector3(31.4, 0.0, -29.2), Vector3(25.8, 0.0, -28.2), false],
+	[Vector3(-39.0, 0.0, 22.5), Vector3(-35.0, 0.0, 18.5), true],
+	[Vector3(43.2, 0.0, 15.7), Vector3(39.17, 0.0, 11.67), false],
+	[Vector3(42.8, 0.0, 15.6), Vector3(38.77, 0.0, 11.57), true],
 ]
 ## When the test's boar is held up again and again, it sidesteps farther out
 ## and for longer, and it tries the other way each time.
@@ -935,14 +938,15 @@ func _edge_courtships() -> void:
 
 ## In a pocket at the edge, with the boar standing just outside her comfort
 ## distance where no walk-up would put him, the courtship begun there: her
-## first walk is the sweep's, ending beyond `beyond` from the centre; step 1 is
-## done with the test's follower; and she never stands still with him in the
-## band.
-func _edge_pocket(spot: Vector3, him: Vector3, beyond: float) -> void:
+## first walk is the sweep's (and, where only its second round can take her
+## on, ends farther out than she stands); step 1 is done with the test's
+## follower; and she never stands still with him in the band.
+func _edge_pocket(spot: Vector3, him: Vector3, round_two: bool) -> void:
 	_place_sow(spot)
 	_teleport_boar(him)
 	await _physics_frames(3)
-	beyond = maxf(beyond, _flat(sow.global_position).length())
+	var standing_out := _flat(sow.global_position).length()
+	var swept_before := _swept_walks()
 	sow._begin_courtship()
 	var first_end := -1.0
 	for frame in range(30):
@@ -950,9 +954,11 @@ func _edge_pocket(spot: Vector3, him: Vector3, beyond: float) -> void:
 		if sow.activity == &"Walk":
 			first_end = _flat(sow.target).length()
 			break
-	_check(first_end > beyond,
-		"in the pocket at (%.1f, %.1f), her first walk is her last pass's sweep, ending beyond %.3f m from the centre (%s)"
-			% [spot.x, spot.z, beyond, "%.3f m" % first_end if first_end >= 0.0 else "no walk in 0.5 s"])
+	var swept := _swept_walks() - swept_before
+	_check(first_end >= 0.0 and swept == 1 and (not round_two or first_end > standing_out),
+		"in the pocket at (%.1f, %.1f), %.2f m out, her first walk is her last pass's sweep%s (%s, %d swept)"
+			% [spot.x, spot.z, standing_out, ", its second round, ending farther out than she stands" if round_two else "",
+				"ending %.3f m out" % first_end if first_end >= 0.0 else "no walk in 0.5 s", swept])
 	band_time = 0.0
 	out_time = 0.0
 	var still_before := longest_still
@@ -970,6 +976,13 @@ func _edge_pocket(spot: Vector3, him: Vector3, beyond: float) -> void:
 	_place_sow(sow.home.global_position)
 	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
 	await _physics_frames(20)
+
+
+## The sow's count of walks her last pass's sweep has picked; 0 on a sow that
+## has none, so that the test runs, and fails, against one from before it.
+func _swept_walks() -> int:
+	var count: Variant = sow.get(&"swept_walks")
+	return count if count != null else 0
 
 
 ## Puts her at `spot`, calm, with no courtship under way, as the sow test does.
