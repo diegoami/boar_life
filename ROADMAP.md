@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F-1 | "We want to create an exploration game for a boar" | landed | 1 | owner, 2026-09-23; shaped as its first slice, "The first wander" |
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
-| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then "The piglets" (in review, iteration 6) |
+| F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then "The piglets" (landed 2026-09-25, tag `f3-piglets`) |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 
 ## Accepted requests
@@ -525,8 +525,7 @@
 
 ### F-3, third slice — The piglets
 
-- **Status:** in review — iteration 6, branch `iteration-6-piglets`, pull
-  request #11
+- **Status:** landed — 2026-09-25, pull request #11, tag `f3-piglets`
 - **The request and the owner's words:** F-3 above; for this slice, "And the
   prize would be the little boars." and, 2026-09-25, "then start the
   piglets".

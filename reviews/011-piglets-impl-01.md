@@ -354,3 +354,31 @@ rough edges; the look; and the gate's parse step.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+F-3's third slice, "The piglets", landed on `main` as `6d1ee1e` (merge of
+pull request #11 at `2cfe346`), merged by the owner's instruction ("merge it
+when the review is clean"), 2026-09-25. Tagged `f3-piglets`, at the commit
+that adds this note, so the landed state can be returned to.
+
+| done-when item | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | CI on the merge commit: `gates: PASS — import clean, scripts parse, 300 frames, the discovery, fox, camera, sow, courtship and piglets tests without errors (0 warning line(s))`, actions run 36142995703; `smoke` passed on `2cfe346`, run 36142571504. The local run on `main` was deferred, because the owner's other session held the machine's one Godot; this review ran the gate on fresh copies of `9532fda` (red once on the fox flake, finding 1, then green) |
+| a new headless test, made to fail first, added to the gate and the gates table | `tools/test_piglets.gd`, run by `tools/gates.sh`; the `piglets` row in `CLAUDE.md`; it does not parse against `d783af4`, and 27 breaks each go red (the pull request's table); this review re-ran one |
+| no nest until both are at the Wallow; the nest grows in stages; the wait counts only with him near and pauses when he leaves | checked by the test; this review's probe found the nest begins only at the Wallow (finding 3: slow at its rim) |
+| four to six piglets, about 0.3 of the boar, smaller than the sow, striped from the shader | checked by the test; litters of four, five and six over seeds 1–20 and 6106; this review saw the stripes in its frames |
+| as a family they follow, stay in the wood, are never stuck and never in his way | checked by the test (finding 2: "stuck" measures distance walked); this review's probe from 12 starts, walking and running 60 s, and set down in all five places: no piglet more than 6.0 m from the sow |
+| the places never see them, and the fox does not react | checked by the test |
+| the panel names each stage | checked by the test (finding 4: one message unchecked) |
+| the other tests still pass | in the gate, on CI |
+| the frames show the nest, the birth card, the piglets beside the sow, and the family walking | this review's windowed run: `test_piglets: PASS`, six frames looked at (finding 5: the nest's look, the coat's colour, the card frame missing the piglets) |
+| the owner plays it | **not yet played**: recorded as an owner waiver (`PRINCIPLES.md`), not a pass. The tag marks this state. |
+
+Left open, for later changes: this review's findings 1–6, of which finding 1
+(the fox test's flake, from the unseeded sow) is being looked at alongside
+the owner's other session's fix for courtship seed 5, and finding 6 (the gate
+picks up scripts under `.claude/worktrees/`) affects any checkout holding a
+worktree.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
