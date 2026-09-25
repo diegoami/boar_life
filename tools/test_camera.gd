@@ -12,6 +12,9 @@ extends SceneTree
 ## it, the lowest and highest tilt, and the nearest and widest zoom.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
+## The fox and the sow wander by their own draws: seeded, so every run is the
+## same (review 011, finding 1).
+const SEED := 1902
 ## In the clearing, with room to walk 7 m either way along z.
 const START := Vector3(0.0, 0.03, 4.0)
 ## Where the camera looks: a little above the boar's feet.
@@ -55,6 +58,8 @@ func _initialize() -> void:
 		if arg.begins_with("--shots="):
 			shots_dir = arg.trim_prefix("--shots=")
 	world = load(MAIN_SCENE).instantiate()
+	world.get_node("Fox").rng_seed = SEED
+	world.get_node("Sow").rng_seed = SEED
 	root.add_child(world)
 	boar = world.get_node("Boar")
 	camera = world.get_node("Camera3D")
