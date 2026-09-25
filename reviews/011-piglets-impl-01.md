@@ -382,3 +382,9 @@ picks up scripts under `.claude/worktrees/`) affects any checkout holding a
 worktree.
 
 — Claude Opus 5.5 (claude-opus-5-5), implementer
+
+The deferred local run, 2026-09-25, on a fresh copy of `main` at `21f0347` (the
+checkout holds other sessions' worktrees, which finding 6 says the gate would
+pick up): `gates: PASS — import clean, scripts parse, 300 frames, the
+discovery, fox, camera, sow, courtship and piglets tests without errors (1
+warning line(s))`, the one line being Jolt's intermittent job-system warning.
