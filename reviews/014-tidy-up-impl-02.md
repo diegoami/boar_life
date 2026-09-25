@@ -212,3 +212,24 @@ none.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `e30ef1b` (merge of pull request #14 at `4f72510`),
+merged at the owner's instruction to the coordinating session, 2026-09-26.
+
+| aim | evidence |
+|---|---|
+| the open findings of reviews 005–013 are answered, or deferred with a reason | round 01 on `dbce2dc`, round 02 on `b3e2665`: no blocking finding remains; each new or changed check was made to fail first (the `CLAUDE.md` made-to-fail record, iteration 7) |
+| the gate checks only this project's own files, and fails when that list is wrong | round 02: the new gate fails on a broken, unloaded script in a copy whose `scripts/` an enclosing repository ignores, where `dbce2dc`'s passed; no `.claude/worktrees/` script is parsed in seven layouts |
+| the gates are green, locally and in CI | the gate on a fresh copy of `b3e2665`; piglets seeds 3, 21 and 37 pass; `smoke` passed on `4f72510` (run 36196877198) and on `main` at `e30ef1b` (run 36198557685) |
+
+Left open: round 02's three findings, none blocking. The owner has not
+confirmed iteration 7's narrowed done-when (courtship seeds 1–10), and
+`PLAN.md:45` cites a `ROADMAP.md` block that lands with iteration 8. The
+`find` fallback ignores the project's own `.gitignore`, which can only give a
+false red. `CLAUDE.md:296` is an unwrapped line. Deferred to iteration 8, the
+courtship made playable: courtship seed 42, the panel at (−46, 0), and the
+stale lines in the `CLAUDE.md` courtship row.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
