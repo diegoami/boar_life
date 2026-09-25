@@ -11,6 +11,8 @@ const TRAIL_START_Z := 11.0
 const TRAIL_END_Z := -41.0
 const TRAIL_CLEARANCE := 3.0
 const CLOSING_CARD := "The wood knows you now."
+## Shown when the courtship is won and the sow and the boar are a couple.
+const BOND_CARD := "She walks with you now."
 ## The camera's tilt above the boar, about 3° to 70°, and its distance from the
 ## boar, 3 m to 12 m.
 const PITCH_MIN := 0.052
@@ -22,6 +24,7 @@ const ZOOM_MAX := 12.0
 @onready var camera: Camera3D = $Camera3D
 @onready var place_counter: Label = $Interface/PlaceCounter
 @onready var place_card: Label = $Interface/PlaceCard
+@onready var sow: Sow = $Sow
 
 var camera_distance := 5.8
 var orbit_yaw := 0.0
@@ -50,6 +53,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_path()
 	_build_grass()
+	sow.bonded_with_boar.connect(_queue_card.bind(BOND_CARD))
 	place_card.modulate.a = 0.0
 	_update_counter()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
