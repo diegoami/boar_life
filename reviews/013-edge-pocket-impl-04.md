@@ -218,3 +218,27 @@
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `7ee4c8e` (merge of pull request #13 at `bb8b06d`, which
+holds `main` with #12 merged in, `d539394`), merged by the owner's instruction
+to the coordinating session, 2026-09-25.
+
+| aim | evidence |
+|---|---|
+| she never stands still for good at the wood's edge in step 1 | rounds 01–03 of this review on `41718a0`; round 04 on the merge: 29 edge starts on seeds 11–14, step 1 done in 16.7–26.7 s with the test's follower from every start but (−46, 0), where no way on is open |
+| the fix and #12's leading rule work together | round 04: with a standing boar the bar never rose above 3.6 s; both edge pockets finish step 1 after 15.0 s of leading on seeds 1–10 |
+| the gates are green, locally and in CI | the gate on fresh copies of `d539394` (twice by round 04, once here after a flake); courtship seeds 1–10, 11, 17 and 23 pass; `smoke` passed on `bb8b06d` (run 36164382767) and on `main` at `7ee4c8e` (run 36164519740): `gates: PASS … (0 warning line(s))` |
+
+A flake, recorded as the gates table requires: the first gate attempt on
+`d539394` crashed in `godot --import` with exit 139, before any test; the
+retry passed, and seven further fresh-copy imports were clean. Its log was not
+kept, so its cause is unknown.
+
+Left open: round 04's findings — courtship seed 42 fails on `main` since #12
+(a test fix); the `CLAUDE.md` courtship row still calls the 64th start's
+freeze open, which this change closes; at (−46, 0) the panel's advice cannot
+be followed; one unwrapped line at `CLAUDE.md:263`.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer

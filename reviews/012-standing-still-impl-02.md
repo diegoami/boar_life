@@ -143,3 +143,23 @@ The answer to round 01 does what it says:
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `570f440` (merge of pull request #12 at `df8e2cf`), merged
+by the owner's instruction to the coordinating session ("do the whole
+sequence from here": merge #12, then #13 after a combined check), 2026-09-25.
+
+| done-when item | evidence |
+|---|---|
+| courtship seed 5 passes | on `570f440`'s code merged with #13 (`d539394`): seed 5 passes with 96 checks |
+| `bash tools/gates.sh` is green, locally and in CI | `smoke` passed on `df8e2cf`, and on the merge `570f440` (actions run 36161091123); the gate passed on fresh copies of `d539394`, which holds this change |
+| courtship seeds 1–10 pass | the fixing session's runs on `326ea90` and `b170e95`, the reviewer's on `b170e95`, and on the combined `d539394`: seeds 1–10 each pass with 96 checks |
+| the review is clean | round 02 of this review |
+
+Left open: round 04 of the edge-pocket review found that courtship seed 42
+fails on `main` since this change (the test's boar starts a run against a
+trunk and needs 39 frames to make her run, over its check's 20), a test fix;
+and this review's findings 2 and 5 are for the owner.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
