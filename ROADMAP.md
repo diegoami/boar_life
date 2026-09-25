@@ -451,7 +451,24 @@
     is a 0.18 rad twitch of her head and a "^ ^" mark over it for 0.25 s,
     lit on the panel too;
   - **the panel** (`scripts/instruction_panel.gd`): the sow is in sight
-    within 25 m and out of it beyond 27 m; the wording is there.
+    within 25 m and out of it beyond 27 m; the wording is there;
+  - **approaching her again** (the owner's play, 2026-09-25: "after
+    spooking the sow once, it was not possible for me to approach her
+    again"): she keeps away from a boar still in run mode and from one
+    that keeps walking after her, by the first slice's settle rule, which
+    is unchanged. While she is wary and no courtship is under way, the
+    panel says so (after a rush, that he rushed her), to stop following
+    her and stay back more than 8 m until she calms down, which keys stop
+    and walk, and whether he is following her, too close or should stay
+    still; once she is calm it says so and to walk up slowly. While the
+    boar is set to run (key 3 until Space, 1 or 2; or RT held) with her
+    in sight and not yet his, a warning above everything says so and that
+    Space or letting go of RT walks. She is frightened from a rush until
+    she settles, not for a fixed 6 s;
+  - **leading far from home:** when no way on leads nearer home, as with
+    the boar between her and home far from it, her step 1 walks take any
+    way that ends no nearer him and no more than 6 m farther from home,
+    so she never stands still for good.
 - **Done-when, extended in building** (the reason recorded, nothing
   weakened): the anti-cheese checks name what they hold — standing still
   for 40 s after walking up, forward held straight at her for 30 s, the

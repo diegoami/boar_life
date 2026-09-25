@@ -95,6 +95,7 @@ var neck_bone := -1
 var snout_in_head := Vector3.ZERO
 var failures := 0
 var shots_dir := ""
+var run_seed := SEED
 
 ## Driving: whether forward is held, and the sidestep round a tree.
 var moving := false
@@ -144,11 +145,14 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shots_dir = arg.trim_prefix("--shots=")
+		# Another seed, to check the test does not hang on one run's paths.
+		if arg.begins_with("--seed="):
+			run_seed = int(arg.trim_prefix("--seed="))
 	world = load(MAIN_SCENE).instantiate()
 	sow = world.get_node("Sow")
-	sow.rng_seed = SEED
+	sow.rng_seed = run_seed
 	fox = world.get_node("Fox")
-	fox.rng_seed = SEED
+	fox.rng_seed = run_seed
 	root.add_child(world)
 	boar = world.get_node("Boar")
 	panel = world.get_node("Interface/HintPanel")
@@ -501,8 +505,7 @@ func _step_three() -> void:
 	await _grunt_to_step_three()
 	_says("step 3: the panel says to nudge her flank, with the keys", ["Courtship 3 of 4", "nudge her flank", "F / pad Y", "Come closer"])
 	# Beside her middle and facing her, but out of reach.
-	await _come_to(_beside_flank(5.0), 20.0, 0.1)
-	await _close_in(2.6, 10.0)
+	await _to_her_flank(5.0, 2.6)
 	var out_of_reach := _snout()
 	_key_tap(KEY_F)
 	await _physics_frames(3)
@@ -510,17 +513,16 @@ func _step_three() -> void:
 			and panel.text().contains("Out of reach"),
 		"a nudge beside her middle and facing her, but with his snout %.1f m from her flank, out of reach, does nothing, and the panel says so (step %d; %.1f m along her, facing %.2f; the panel: '%s')"
 			% [out_of_reach.y, sow.courtship_step, out_of_reach.x, out_of_reach.z, panel.status.text])
-	# At her head, facing her.
-	await _come_to(_beside_head(), 20.0)
-	await _close_to(1.9, 10.0)
+	# At her head, facing her, or at her tail where a trunk stands before her.
+	await _to_her_end()
 	var at_head := _snout()
 	_key_tap(KEY_F)
 	await _physics_frames(3)
-	_check(sow.courtship_step == 3 and absf(at_head.x) > MIDDLE and at_head.z > 0.8,
-		"a nudge at her head, facing her, %.1f m along her from her middle, does nothing (step %d)" % [at_head.x, sow.courtship_step])
+	_check(sow.courtship_step == 3 and absf(at_head.x) > MIDDLE + 0.2 and at_head.z > 0.8,
+		"a nudge at her %s, facing her, %.1f m along her from her middle, does nothing (step %d)"
+			% ["head" if at_head.x > 0.0 else "tail", at_head.x, sow.courtship_step])
 	_key(KEY_F, true)
-	await _come_to(_beside_flank(3.2), 20.0, 0.1)
-	var close := await _close_in(0.7, 10.0)
+	var close := await _to_her_flank(3.2, 0.7)
 	await _physics_frames(10)
 	_key(KEY_F, false)
 	await _physics_frames(3)
@@ -835,8 +837,7 @@ func _to_step_four(label: String) -> void:
 	await _walk_up(label)
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
-	await _come_to(_beside_flank(3.2), 20.0, 0.1)
-	await _close_in(0.7, 10.0)
+	await _to_her_flank(3.2, 0.7)
 	await _physics_frames(10)
 	var snout := _snout()
 	_key_tap(KEY_F)
@@ -891,11 +892,40 @@ func _close_to(distance: float, seconds: float) -> bool:
 	return false
 
 
-## A spot `out` from her middle, square to her flank: on the boar's side
-## unless a tree or stone stands on the spot or on the way from it to her.
-func _beside_flank(out: float) -> Vector3:
+## Walks the boar to a spot `out` from her middle, square to her flank, then
+## straight at her until its snout is within `reach` of her flank. Where a
+## trunk throws the approach off her middle, it tries again from her other
+## side, up to three times. True once the snout is there, beside her middle
+## and facing her.
+func _to_her_flank(out: float, reach: float) -> bool:
+	var flip := false
+	for attempt in range(3):
+		await _come_to(_beside_flank(out, flip), 20.0, 0.1)
+		await _close_in(reach, 10.0)
+		var snout := _snout()
+		if snout.y <= reach + 0.2 and absf(snout.x) <= MIDDLE - 0.1 and snout.z > 0.8:
+			return true
+		flip = not flip
+	return false
+
+
+## Walks the boar to 3.2 m before her head, or behind her tail where a trunk
+## stands before her head, then straight at her middle to 1.9 m.
+func _to_her_end() -> void:
+	var ahead := -_flat(sow.global_basis.z).normalized()
+	var way := ahead
+	if not _clear_between(sow.global_position + ahead * 3.2, sow.global_position + ahead * 1.0):
+		way = -ahead
+	await _come_to(sow.global_position + way * 3.2, 20.0, 0.1)
+	await _close_to(1.9, 10.0)
+
+
+## A spot `out` from her middle, square to her flank: on the boar's side (the
+## other, with `flip`) unless a tree or stone stands on the spot or on the
+## way from it to her.
+func _beside_flank(out: float, flip := false) -> Vector3:
 	var side := _flat(sow.global_basis.x).normalized()
-	if _flat(boar.global_position - sow.global_position).dot(side) < 0.0:
+	if (_flat(boar.global_position - sow.global_position).dot(side) < 0.0) != flip:
 		side = -side
 	for way in [side, -side]:
 		var spot: Vector3 = sow.global_position + way * out
@@ -915,10 +945,6 @@ func _clear_between(from: Vector3, to: Vector3) -> bool:
 	query.transform = Transform3D(Basis(), _flat(from) + Vector3.UP * 0.8)
 	query.motion = _flat(to - from)
 	return world.get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
-
-
-func _beside_head() -> Vector3:
-	return sow.global_position - _flat(sow.global_basis.z).normalized() * 3.2
 
 
 ## The boar's snout against her flank: x, how far along her body from her
