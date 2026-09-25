@@ -496,10 +496,18 @@
     inside 43 m, with a trunk 1–2 m off on one side and the boar 5.7 m off
     on the other, every way on ended beyond 43 m, came within her comfort
     distance of him or met the trunk, and she stood still for good), she
-    takes the first open way in a sweep round her, every 10°, from
+    takes the first open way in a sweep round her, every 5°, from
     straight away from him, 8 m down to 2 m, with the same rules about
     him, ending no farther out than 45 m, where she steers back from the
-    bank. So she never stands still for good while any way is open;
+    bank, or than she stands beyond it; and failing that (review 013,
+    finding 1: at 45 m, with the boar straight inward and trunks on both
+    sides, only the way along the edge was open, and it ended at 45.9 m),
+    the same again ending as far out as 46 m, 1 m beyond, or than she
+    stands beyond that; the trees go on to 47 m. So she
+    never stands still for good while any way is open inside those
+    bounds. Where none is — wedged against a trunk 45.5 m or more out,
+    with the boar straight inward within 6 m — she waits, pausing 0.5 s
+    at a time, until he moves;
   - **the courtship's first words:** it begins at her comfort distance, so
     she moves off at once. For the first 4 s, while the bar is empty and
     she moves off, the panel says "The courtship has begun: stop, let her

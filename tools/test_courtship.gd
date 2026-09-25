@@ -957,6 +957,7 @@ func _edge_pocket(spot: Vector3, him: Vector3, beyond: float) -> void:
 	out_time = 0.0
 	var still_before := longest_still
 	var still_at_before := still_at
+	still_leading = 0.0
 	longest_still = 0.0
 	still_at = Vector3.ZERO
 	var done := await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
