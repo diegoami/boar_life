@@ -133,6 +133,12 @@ var frame_count := 0
 ## for good in step 1, the boar 12 m inward.
 const EDGE_BEARINGS: Array[float] = [45.0, 247.5, 337.5, 90.0]
 const EDGE_OUT := 39.0
+## A pocket at the edge (review 012, finding 3): she stands 42.9 m from the
+## centre, just inside her roam radius, with a trunk 1–2 m off on one side and
+## the boar 5.7 m off, almost due west, on the other. Every random pick of a
+## way on failed there, and she stood still for good on every seed.
+const POCKET_SOW := Vector3(31.4, 0.0, -29.2)
+const POCKET_BOAR := Vector3(25.8, 0.0, -28.2)
 ## When the test's boar is held up again and again, it sidesteps farther out
 ## and for longer, and it tries the other way each time.
 var stuck_count := 0
@@ -188,6 +194,7 @@ func _run() -> void:
 	await _step_three()
 	await _step_four()
 	await _edge_courtships()
+	await _edge_pocket()
 	await _the_bond()
 	await _as_a_couple()
 	_check(longest_still <= LEAD_STILL,
@@ -912,6 +919,33 @@ func _edge_courtships() -> void:
 			longest_still = still_before
 			still_at = still_at_before
 	# Back home for the last courtship.
+	_place_sow(sow.home.global_position)
+	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
+	await _physics_frames(20)
+
+
+## In the pocket at the edge, with the boar standing just outside her comfort
+## distance where no walk-up would put him, the courtship begun there: she
+## walks on at once, step 1 is done with the test's follower, and she never
+## stands still with him in the band.
+func _edge_pocket() -> void:
+	_place_sow(POCKET_SOW)
+	_teleport_boar(POCKET_BOAR)
+	await _physics_frames(3)
+	sow._begin_courtship()
+	band_time = 0.0
+	out_time = 0.0
+	var still_before := longest_still
+	var still_at_before := still_at
+	longest_still = 0.0
+	still_at = Vector3.ZERO
+	var done := await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
+	_check(done and longest_still <= LEAD_STILL,
+		"in the pocket at the edge, at (%.1f, %.1f) with a trunk on one side and the boar %.1f m off on the other, she walks on: step 1 is done (%s) and she never stands still with him in the band longer than %.0f s (longest %.1f s, at (%.1f, %.1f), %.1f m from the centre)"
+			% [POCKET_SOW.x, POCKET_SOW.z, POCKET_SOW.distance_to(POCKET_BOAR), "after %.1f s of leading" % band_time if done else "not in 90 s", LEAD_STILL, longest_still, still_at.x, still_at.z, _flat(still_at).length()])
+	if still_before >= longest_still:
+		longest_still = still_before
+		still_at = still_at_before
 	_place_sow(sow.home.global_position)
 	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
 	await _physics_frames(20)

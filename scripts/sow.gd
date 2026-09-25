@@ -559,9 +559,16 @@ func _set_step(step: int) -> void:
 ##    009, round 01: near the edge with the boar on her inward side, every
 ##    way that kept its distance from him led out of the wood);
 ## 4. the same with no home rule, through the places' clear ground if need
-##    be, and ending no farther out than she stands, so that she always walks
-##    on (in the Fern Bank's clear ground at the edge, no way out of it that
-##    kept clear of him stayed in the wood).
+##    be, and ending no farther out than she stands (in the Fern Bank's clear
+##    ground at the edge, no way out of it that kept clear of him stayed in
+##    the wood);
+## 5. the same again, as a sweep round her rather than a random pick, down to
+##    2 m and ending as far out as edge_radius, so that she always walks on
+##    while any way is open (review 012, finding 3: at the edge, just inside
+##    roam_radius, with the boar 5.7 m off on one side and a trunk 1–2 m off
+##    on the other, every way on ended beyond roam_radius, came within her
+##    comfort distance of him or met the trunk, and she stood still for
+##    good).
 func _start_lead_walk() -> bool:
 	var from := _flat(global_position)
 	var at := _flat(boar.global_position) if boar != null else from + _flat(global_basis.z)
@@ -596,6 +603,31 @@ func _start_lead_walk() -> bool:
 				continue
 			_walk_to(spot, lead_walk_speed)
 			return true
+	return _sweep_lead_walk(from, at, away)
+
+
+## The last pass of _start_lead_walk: every 10° round her, starting straight
+## away from the boar and turning either way, long walks before short ones;
+## the first way that keeps her comfort distance of him, ends at least
+## EDGE_CLEAR beyond it, no farther out than edge_radius (or than she stands,
+## beyond it), with nothing in the way.
+func _sweep_lead_walk(from: Vector3, at: Vector3, away: Vector3) -> bool:
+	var farthest_out := maxf(edge_radius, from.length())
+	for length in [8.0, 6.0, 4.0, 3.0, 2.0]:
+		for turn in range(19):
+			for side in [1.0, -1.0]:
+				if side < 0.0 and (turn == 0 or turn == 18):
+					continue
+				var spot: Vector3 = from + away.rotated(Vector3.UP, side * deg_to_rad(10.0 * turn)) * length
+				if spot.length() > farthest_out:
+					continue
+				var closest := Geometry3D.get_closest_point_to_segment(at, from, spot).distance_to(at)
+				if closest < comfort_distance or spot.distance_to(at) < comfort_distance + EDGE_CLEAR:
+					continue
+				if _blocked(spot - from):
+					continue
+				_walk_to(spot, lead_walk_speed)
+				return true
 	return false
 
 
