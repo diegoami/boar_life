@@ -230,6 +230,9 @@ var misses_in_a_row := 0
 var away_time := 0.0
 ## How long the step under way has lasted.
 var step_time := 0.0
+## True in step 1 when a later step fell back to it, not when a courtship
+## began: the panel then says it is back to step 1, not that it has begun.
+var fell_back := false
 ## Step 4: seconds of rest held.
 var rest_progress := 0.0
 ## Since a rush, until she settles again.
@@ -398,6 +401,7 @@ func _settle() -> void:
 
 func _begin_courtship() -> void:
 	_set_step(1)
+	fell_back = false
 	frightened = false
 	stopped_his_run = false
 	activity_time_left = 0.0
@@ -522,6 +526,7 @@ func flank_geometry() -> Vector3:
 ## her: she walks on, and the courtship is back at step 1 with no progress.
 func _back_to_following() -> void:
 	_set_step(1)
+	fell_back = true
 	activity_time_left = 0.0
 
 
