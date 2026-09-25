@@ -121,7 +121,7 @@ func _update() -> void:
 			_home_status()
 		&"nest":
 			_show("She is making a nest — stay near",
-				"She gathers grass and twigs at the Wallow, wherever you are. Once it is built, the wait counts only while you are within %.0f m of the nest: stay near.\n" % sow.wait_near + WALK_KEYS)
+				"She gathers grass and twigs at the Wallow, wherever you are.\n" + "Then the wait counts only while you are within %.0f m of the nest: stay near.\n" % sow.wait_near + WALK_KEYS)
 			_near_status("She is building it: the nest grows as she gathers.")
 			_meter(sow.gather_progress, sow.gather_time)
 		&"wait":
@@ -283,7 +283,7 @@ func _follow_status(distance: float) -> void:
 		# She stands too: hemmed in at the edge, she may wait for him to give
 		# her room (review 013, round 04, finding 4: at (-46, 0) she waits
 		# until he moves).
-		_status("Standing still is not following — she waits for you to move: step back a little, then follow when she walks on.", WARN)
+		_status("She waits for you to move: step back a little, then follow when she walks on.", WARN)
 	else:
 		_status("Good — %.0f m behind her. Keep with her." % distance, GOOD)
 
@@ -350,7 +350,7 @@ func _near_status(near: String) -> void:
 	else:
 		# While she gathers nothing depends on where he is; the wait after
 		# does (review 011, finding 4).
-		_status("You are %.0f m from the nest. She gathers on without you, but the wait after counts only within %.0f m of it." % [away, sow.wait_near], PLAIN)
+		_status("%.0f m from the nest: she gathers on without you; the wait after counts only within %.0f m." % [away, sow.wait_near], PLAIN)
 
 
 func _number(count: int) -> String:

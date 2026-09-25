@@ -520,9 +520,8 @@
     was one spot, 46 m out at (−46, 0) with the boar 45° off her inward
     side, where every way on that keeps her comfort distance of him meets
     a trunk or ends 46.7 m or more out. There, once he has stood 4 s, the
-    panel says "Standing still is not following — she waits for you to
-    move: step back a little, then follow when she walks on.", as it does
-    whenever she stands too; stepping back, he frees her at once (review
+    panel says "She waits for you to move: step back a little, then follow
+    when she walks on.", as it does whenever she stands too; stepping back, he frees her at once (review
     013, round 04, finding 4; iteration 7);
   - **the courtship's first words:** it begins at her comfort distance, so
     she moves off at once. For the first 4 s, while the bar is empty and

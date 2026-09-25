@@ -403,8 +403,8 @@ func _far_while_she_gathers() -> void:
 	await _physics_frames(3)
 	var away := _flat(boar.global_position - nest.global_position).length()
 	_says("%.0f m from the nest while she gathers, the panel says she gathers on without him and that the wait counts only within %.0f m" % [away, WAIT_NEAR],
-		["She is making a nest", "You are %.0f m from the nest" % away, "She gathers on without you", "the wait after counts only within %.0f m" % WAIT_NEAR])
-	_check(not panel.text().contains("go back"),
+		["She is making a nest", "%.0f m from the nest: she gathers on without you" % away, "the wait after counts only within %.0f m" % WAIT_NEAR])
+	_check(not panel.text().to_lower().contains("go back"),
 		"%.0f m from the nest while she gathers, the panel does not tell him to go back" % away)
 	_teleport_boar(was)
 	await _physics_frames(3)

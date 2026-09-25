@@ -1489,7 +1489,7 @@ func _watch() -> void:
 	if waiting_run >= 3:
 		waiting_seen += 1
 		var text := panel.text()
-		if not (text.contains("she waits for you to move") and text.contains("step back")):
+		if not (text.contains("She waits for you to move") and text.contains("step back")):
 			waiting_unsaid += 1
 			waiting_said = text.replace(char(10), " / ")
 	last_step = sow.courtship_step
