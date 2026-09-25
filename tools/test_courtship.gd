@@ -149,10 +149,10 @@ const EDGE_POCKETS: Array[Array] = [
 ## Spots against a trunk at the edge where the only ways on are narrow or
 ## short (review 013, round 02, finding 1), as the census placed them: a
 ## bearing, a distance from the centre, the boar 5.7 m off at a bearing from
-## her, and what only the sweep's grain opens there. They are knife-edges, a
-## few centimetres from being shut or open, so the test sets her there with
-## no physics step and picks one walk, as the census did, rather than letting
-## the trunk push her about.
+## her, and what only the sweep's grain opens there. Set there and left to
+## the physics, she was pushed about by the trunk differently on each seed,
+## so the test sets her there with no physics step and picks one walk, as
+## the census did.
 const SWEEP_SPOTS: Array[Array] = [
 	[20.0, 45.5, 225.0, "a way 1 m long"],
 	[180.0, 46.5, 45.0, "a way less than 5° wide"],
