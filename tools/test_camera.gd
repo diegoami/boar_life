@@ -34,9 +34,12 @@ const TILT_SLACK := 1.5
 const ZOOM_NEAR := 3.0
 const ZOOM_FAR := 12.0
 const ZOOM_SLACK := 0.1
-## The right stick below full tilt turns the camera at the stick's own share of
-## full speed; inside the 0.16 deadzone it does not turn it.
-const STICK_TILTS := [0.1, 0.3, 0.5]
+## The right stick below full tilt turns and tilts the camera at the stick's
+## own share of full speed; inside the 0.16 deadzone the owner has played it
+## does not move it. The samples bracket the deadzone closely, 0.15 and 0.2
+## (review 006, round 02, finding 1: 0.1 and 0.3 let a deadzone of 0.28 by).
+const DEADZONE := 0.16
+const STICK_TILTS := [0.1, 0.15, 0.2, 0.3, 0.5]
 const STICK_SLACK := 0.02
 
 var world: Node3D
@@ -154,25 +157,32 @@ func _free_look(label: String, hold: Callable, swing: float, sideways: bool) -> 
 	await _physics_frames(30)
 
 
-## Holds the right stick part way to the right: the camera turns at the stick's
-## own share of full speed, and not at all inside the deadzone.
+## Holds the right stick part way to the right, then part way down: the camera
+## turns, and tilts, at the stick's own share of full speed, and not at all
+## inside the deadzone. Each tilt sample starts from the middle of the tilt
+## range, so the bounds never cut it short (review 006, round 02, finding 1:
+## the vertical axis was not sampled).
 func _stick_response() -> void:
 	var look_speed: float = world.controller_look_speed
-	var shares: Array[String] = []
-	var wrong := false
-	for tilt: float in STICK_TILTS:
-		_stick(JOY_AXIS_RIGHT_X, tilt)
-		await _process_frames(1)
-		var yaw_before: float = world.orbit_yaw
+	for axis: JoyAxis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+		var shares: Array[String] = []
+		var wrong := false
+		for tilt: float in STICK_TILTS:
+			if axis == JOY_AXIS_RIGHT_Y:
+				world.orbit_pitch = deg_to_rad((TILT_LOW + TILT_HIGH) * 0.5)
+			_stick(axis, tilt)
+			await _process_frames(1)
+			var before: float = world.orbit_yaw if axis == JOY_AXIS_RIGHT_X else world.orbit_pitch
+			await _process_frames(30)
+			var after: float = world.orbit_yaw if axis == JOY_AXIS_RIGHT_X else world.orbit_pitch
+			var share := absf(after - before) / (look_speed * 0.5)
+			var expected := tilt if tilt >= DEADZONE else 0.0
+			wrong = wrong or absf(share - expected) > STICK_SLACK
+			shares.append("%.2f → %.2f" % [tilt, share])
+		_stick(axis, 0.0)
 		await _process_frames(30)
-		var share := absf(world.orbit_yaw - yaw_before) / (look_speed * 0.5)
-		var expected := tilt if tilt >= 0.16 else 0.0
-		wrong = wrong or absf(share - expected) > STICK_SLACK
-		shares.append("%.1f → %.2f" % [tilt, share])
-	_stick(JOY_AXIS_RIGHT_X, 0.0)
-	await _process_frames(30)
-	_check(not wrong, "the right stick part way turns the camera at its own tilt's share of full speed, and not inside the deadzone (%s)"
-		% ", ".join(shares))
+		_check(not wrong, "the right stick part way %s the camera at its own tilt's share of full speed, and not inside the %.2f deadzone (%s)"
+			% ["right turns" if axis == JOY_AXIS_RIGHT_X else "down tilts", DEADZONE, ", ".join(shares)])
 
 
 ## Holds the right stick up, then down, well past the bounds.
