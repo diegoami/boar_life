@@ -171,6 +171,8 @@ var step_time := 0.0
 var rest_progress := 0.0
 ## Since a rush, until she settles again.
 var frightened := false
+## Whether that rush switched the boar's run mode off.
+var stopped_his_run := false
 ## Counting down: her ear flick, and the last grunt's verdict ("hit" or
 ## "miss") and a nudge out of reach.
 var flick_time_left := 0.0
@@ -298,6 +300,7 @@ func _physics_process(delta: float) -> void:
 func _settle() -> void:
 	super()
 	frightened = false
+	stopped_his_run = false
 	if courtship_step == 1:
 		activity_time_left = 0.0
 
@@ -307,6 +310,7 @@ func _settle() -> void:
 func _begin_courtship() -> void:
 	_set_step(1)
 	frightened = false
+	stopped_his_run = false
 	activity_time_left = 0.0
 
 
@@ -432,6 +436,9 @@ func _back_to_following() -> void:
 func _rush() -> void:
 	_end_courtship()
 	frightened = true
+	# A rush also switches the boar's run mode off, so he walks again (owner
+	# decision, 2026-09-25: left on unawares, every approach frightened her).
+	stopped_his_run = boar != null and boar.has_method(&"stop_running") and boar.stop_running()
 
 
 func _end_courtship() -> void:

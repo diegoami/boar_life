@@ -164,10 +164,21 @@ func is_attacking() -> bool:
 	return one_shot_active and current_animation in [&"Attack1", &"Attack2"]
 
 
-## True while the boar is set to run: run mode on (key 3, until Space, 1 or
-## 2) or RT held. It runs whenever it moves.
+## True while the boar is set to run: run mode on (key 3, until Space, 1, 2 or
+## a rush at the sow) or RT held. It runs whenever it moves.
 func is_run_mode() -> bool:
 	return locomotion_mode == &"Run" or run_held
+
+
+## Switches run mode (key 3) off, so the boar walks again, as Space does but
+## without cutting short a clip that plays. The sow calls it when the boar
+## rushes her (owner decision, 2026-09-25). RT held down still runs: that is
+## the player's hand. Returns whether run mode was on.
+func stop_running() -> bool:
+	if locomotion_mode != &"Run":
+		return false
+	locomotion_mode = &"Idle"
+	return true
 
 
 ## True while the nudge key is held: the boar rests its head, on the sow's back

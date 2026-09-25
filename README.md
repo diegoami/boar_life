@@ -1,6 +1,6 @@
 # Boar Life
 
-An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. Walk up to her and you can court her, in four steps after the real ritual: follow her at her pace, grunt on the beat of her ear flicks, nudge her flank, and rest your head on her back. Rush her and she runs, and it starts again; win her and she walks with you through the wood. The panel at the bottom of the screen always says what to do next and which key does it: if you spook her, it says to stop running and stop following her until she calms down, and warns whenever you are running near her. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
+An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood about 110 m across and find its five named places. A fox lives there too: it goes about its business and keeps its distance. A sow lives at the Wallow: she lets the boar come nearer than the fox does, and runs if it runs at her or attacks near her. Walk up to her and you can court her, in four steps after the real ritual: follow her at her pace, grunt on the beat of her ear flicks, nudge her flank, and rest your head on her back. Rush her and she runs, and it starts again, and a boar set to run with 3 walks again; win her and she walks with you through the wood. The panel at the bottom of the screen always says what to do next and which key does it: if you spook her, it says to stop running and stop following her until she calms down, and warns whenever you are running near her. The boar has its full animation set (idle, walk, run, attacks, hits, deaths, stun).
 
 ## Requirements
 
@@ -28,7 +28,7 @@ bash tools/gates.sh
 | Camera | Mouse | Right stick |
 | Free look: turn the camera, keep walking the same way | Hold the right button | Hold the right stick pressed in |
 | Zoom | Wheel | D-pad up / down |
-| Run | 3 (stays on until Space, 1 or 2) | RT (hold) |
+| Run | 3 (stays on until Space, 1 or 2, or until you rush the sow) | RT (hold) |
 | Walk again, not run | Space (or 1 / 2) | let go of RT |
 | Grunt (courtship step 2) | E | B |
 | Nudge (courtship step 3); hold to rest your head (step 4) | F, held | Y, held |
