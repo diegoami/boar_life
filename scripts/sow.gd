@@ -84,9 +84,6 @@ signal bonded_with_boar
 @export var nudge_reach := 1.5
 ## Step 4: he holds the nudge key this long, beside her and standing still.
 @export var rest_time := 3.0
-## Rushing her: running (faster than her quick_boar_speed) or attacking within
-## her alarm distance. She is frightened until she settles again, and the
-## panel says why she left.
 ## As a couple: she keeps this far behind him and this far to one side while
 ## he moves, and when he has stood still this long she wanders within
 ## wander_range of him.
@@ -137,6 +134,9 @@ const FLICK_ROLL := 0.18
 ## As a couple, ahead of the walking boar she keeps at least this far to one
 ## side of his way.
 const AWAY_FROM_HIS_WAY := 2.2
+## Walking along the edge or back past the boar in step 1, her walk ends at
+## least this far beyond her comfort distance of him.
+const EDGE_CLEAR := 1.0
 ## Her short pause in step 1 when no way on is open.
 const LEAD_PAUSE := 0.5
 
@@ -165,6 +165,8 @@ var good_grunts := 0
 var misses_in_a_row := 0
 ## Steps 2–4: how long the boar has been beyond the band.
 var away_time := 0.0
+## How long the step under way has lasted.
+var step_time := 0.0
 ## Step 4: seconds of rest held.
 var rest_progress := 0.0
 ## Since a rush, until she settles again.
@@ -312,6 +314,7 @@ func _begin_courtship() -> void:
 func _court(boar_distance: float, boar_speed: float, delta: float) -> void:
 	var beyond_band := boar_distance > follow_far_distance
 	away_time = away_time + delta if beyond_band else 0.0
+	step_time += delta
 	match courtship_step:
 		1:
 			# Following well: she walks on, and he is within the band. Crowded,
@@ -455,45 +458,62 @@ func _set_step(step: int) -> void:
 	good_grunts = 0
 	misses_in_a_row = 0
 	away_time = 0.0
+	step_time = 0.0
 	rest_progress = 0.0
 	grunt_verdict = &""
 	grunt_verdict_time_left = 0.0
 	nudge_missed_time_left = 0.0
 
 
-## A walk on through her home in the courtship's first step: 4–8 m, ending
-## farther from the boar than she is, so she leads him on; failing that, any
-## way that ends no nearer him. Within her home range, or nearer home when
-## away from it, out of the other places and with nothing in the way. When
-## no such way is open, as with the boar between her and home far from it,
-## any way that ends no nearer him and no more than DETOUR_REACH farther
-## from home (the owner's play, 2026-09-25: without it she stood still for
-## good and the step's bar never filled).
+## A walk on in the courtship's first step, 4–8 m, out of the other places,
+## inside the wood and with nothing in the way; the first of these passes
+## that finds one:
+## 0. ahead of her, away from the boar, ending farther from him than she is,
+##    so she leads him on; within her home range, or nearer home away from it;
+## 1. any way that ends no nearer him, with the same home rule;
+## 2. the same, going no more than DETOUR_REACH farther from home (the
+##    owner's play, 2026-09-25: far from home with the boar between her and
+##    it, she stood still for good and the step's bar never filled);
+## 3. along the edge of the wood, or back past him: any way that never
+##    comes within her comfort distance of him and ends at least EDGE_CLEAR
+##    beyond it, going no more than DETOUR_REACH farther from home (review
+##    009, round 01: near the edge with the boar on her inward side, every
+##    way that kept its distance from him led out of the wood);
+## 4. the same with no home rule, through the places' clear ground if need
+##    be, and ending no farther out than she stands, so that she always walks
+##    on (in the Fern Bank's clear ground at the edge, no way out of it that
+##    kept clear of him stayed in the wood).
 func _start_lead_walk() -> bool:
 	var from := _flat(global_position)
 	var at := _flat(boar.global_position) if boar != null else from + _flat(global_basis.z)
 	var away := (from - at).normalized() if from.distance_to(at) > 0.01 else _flat(-global_basis.z).normalized()
 	var centre := _flat(home.global_position) if home != null else from
 	var at_home := _at_home()
-	for pass_index in range(3):
-		for attempt in range(16):
+	for pass_index in range(5):
+		for attempt in range(24 if pass_index >= 3 else 16):
 			var spread := 1.2 if pass_index == 0 else PI
 			var spot := from + away.rotated(Vector3.UP, rng.randf_range(-spread, spread)) * rng.randf_range(4.0, 8.0)
-			if pass_index == 2:
+			if pass_index == 2 or pass_index == 3:
 				if spot.distance_to(centre) > maxf(home_range, from.distance_to(centre) + DETOUR_REACH):
 					continue
-			elif at_home and spot.distance_to(centre) > home_range:
+			elif pass_index <= 1 and at_home and spot.distance_to(centre) > home_range:
 				continue
-			elif not at_home and spot.distance_to(centre) > from.distance_to(centre):
+			elif pass_index <= 1 and not at_home and spot.distance_to(centre) > from.distance_to(centre):
 				continue
-			var lead := 1.0 if pass_index == 0 else -0.5
-			if spot.distance_to(at) < from.distance_to(at) + lead:
-				continue
-			# Nor does the way pass nearer him than she is, or than her comfort distance.
 			var closest := Geometry3D.get_closest_point_to_segment(at, from, spot).distance_to(at)
-			if closest < minf(from.distance_to(at), comfort_distance + 1.0) - 0.01:
+			if pass_index <= 2:
+				var lead := 1.0 if pass_index == 0 else -0.5
+				if spot.distance_to(at) < from.distance_to(at) + lead:
+					continue
+				# Nor does the way pass nearer him than she is, or than her comfort distance.
+				if closest < minf(from.distance_to(at), comfort_distance + 1.0) - 0.01:
+					continue
+			elif closest < comfort_distance or spot.distance_to(at) < comfort_distance + EDGE_CLEAR:
 				continue
-			if spot.length() > roam_radius or _crosses_place(from, spot, true) or _blocked(spot - from):
+			if pass_index == 4:
+				if spot.length() > maxf(roam_radius, from.length()) or _blocked(spot - from):
+					continue
+			elif spot.length() > roam_radius or _crosses_place(from, spot, true) or _blocked(spot - from):
 				continue
 			_walk_to(spot, lead_walk_speed)
 			return true

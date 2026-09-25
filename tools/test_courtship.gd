@@ -126,6 +126,14 @@ var farthest_out := 0.0
 var stray_attacks := 0
 var attack_pressed_frame := -1000
 var frame_count := 0
+## Near the edge of the wood with the boar coming from inside it (review 009,
+## round 01): 39 m from the centre, on bearings where she once stood still
+## for good in step 1, the boar 12 m inward.
+const EDGE_BEARINGS: Array[float] = [45.0, 247.5, 337.5, 90.0]
+const EDGE_OUT := 39.0
+## When the test's boar is held up again and again, it sidesteps farther out
+## and for longer, and it tries the other way each time.
+var stuck_count := 0
 ## The boar's head after each skeleton update, in the boar's own frame: its
 ## tilt, in radians above level, and how far forward the snout is.
 var head_tilt := 0.0
@@ -177,6 +185,7 @@ func _run() -> void:
 	await _step_two()
 	await _step_three()
 	await _step_four()
+	await _edge_courtships()
 	await _the_bond()
 	await _as_a_couple()
 	_check(longest_still <= LEAD_STILL,
@@ -349,13 +358,17 @@ func _step_one() -> void:
 	var start := await _walk_up("the first courtship")
 	_check(start >= 0.0 and absf(start - COMFORT) <= REACTION_SLACK,
 		"the courtship begins when the walking boar comes within her comfort distance of %.0f m (at %.1f m)" % [COMFORT, start])
-	_says("step 1: the panel says to follow her, with its keys and the band", ["Courtship 1 of 4", "follow her", "5–9 m", "WASD / left stick", "let go", "don't run"])
+	_says("step 1: the panel says to follow her, with its keys and the band, and opens by saying it has begun rather than that he is too close",
+		["Courtship 1 of 4", "follow her", "5–9 m", "WASD / left stick", "let go", "don't run", "The courtship has begun"])
+	_check(not panel.text().contains("Too close"), "step 1 does not open with 'Too close' (%s)" % panel.status.text)
 	await _follow_until(func() -> bool: return panel.progress.value >= 8.0, 60.0)
 	_check(panel.mode == &"follow" and panel.progress.value >= 8.0,
 		"following her in the band fills step 1's bar (%.1f s of %.0f)" % [panel.progress.value, FOLLOW_TIME])
 	_says("following well, the panel says so", ["Good"])
 	await _shot("step1_follow")
-	# Too close: forward held straight at her until she moves off, and 2 s more.
+	# Too close: from where the follower stops, near the band's inner edge,
+	# forward held straight at her until she moves off, and 2 s more.
+	await _follow_until(func() -> bool: return _distance() <= FOLLOW_STOP + 0.5 and sow.state == WaryAnimal.State.CALM, 20.0)
 	var before := -1.0
 	var said_close := false
 	var lowest := INF
@@ -446,6 +459,25 @@ func _step_two() -> void:
 		"holding the grunt key for 4 s counts one grunt at most, and does not finish step 2 (step %d, %d on the beat)" % [sow.courtship_step, _tally().x])
 	_check(dip <= -HEAD_TIP,
 		"a grunt dips the boar's head: tipped %.0f° down from where the Idle clip holds it" % rad_to_deg(-dip))
+	# Grunts from beyond 9 m: she does not hear them.
+	for frame in range(4 * 60):
+		if _distance() > FOLLOW_FAR + 0.8:
+			break
+		_drive(-_to_sow(), true)
+		await physics_frame
+	_drive(Vector3.ZERO, false)
+	await _physics_frames(10)
+	var far_from := _distance()
+	var far_before := _tally()
+	for grunt in range(3):
+		await _grunt_on_beat()
+	await _physics_frames(3)
+	var far_after := _tally()
+	var unheard := panel.text().contains("cannot hear you")
+	_check(sow.courtship_step == 2 and far_from > FOLLOW_FAR and far_after.x == 0 and far_after.y == far_before.y and unheard,
+		"three grunts on her flicks from %.1f m, beyond %.0f m, are not heard: none counts, and the panel says she cannot hear him (%s, then %s)"
+			% [far_from, FOLLOW_FAR, far_before, far_after])
+	await _close_to(7.0, 5.0)
 	# Two misses, then one on the beat: the row of misses breaks.
 	for miss in range(2):
 		await _grunt_off_beat()
@@ -502,8 +534,28 @@ func _step_three() -> void:
 	_check(not reached_three and sow.courtship_step == 1,
 		"mashing the grunt key twenty times a second, from a flick on, never finishes step 2 and sends her back to step 1 (step %d)" % sow.courtship_step)
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
+	# Walking straight at her while she stands in step 2: she lets him no
+	# nearer than the first slice's floor, walks off, and it is back to step 1.
+	var nearest := INF
+	var moved_off := false
+	for frame in range(6 * 60):
+		_drive(_to_sow(), true)
+		await physics_frame
+		nearest = minf(nearest, _distance())
+		moved_off = moved_off or sow.state == WaryAnimal.State.WARY
+		if moved_off and sow.courtship_step == 1:
+			break
+	_drive(Vector3.ZERO, false)
+	_check(moved_off and sow.courtship_step == 1 and nearest >= FLOOR,
+		"walking straight at her in step 2, she lets him no nearer than %.1f m, walks off, and it is back to step 1 (nearest %.1f m, step %d)"
+			% [FLOOR, nearest, sow.courtship_step])
+	await _let_her_settle_in_step_one()
+	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
-	_says("step 3: the panel says to nudge her flank, with the keys", ["Courtship 3 of 4", "nudge her flank", "F / pad Y", "Come closer"])
+	var step_three := panel.text()
+	_check(step_three.contains("Courtship 3 of 4") and step_three.contains("nudge her flank") and step_three.contains("F / pad Y")
+			and (step_three.contains("Come closer") or step_three.contains("Move to her side") or step_three.contains("Turn to face her")),
+		"step 3: the panel says to nudge her flank, with the keys, and what is wrong with where he stands (reads '%s')" % step_three.replace("\n", " / "))
 	# Beside her middle and facing her, but out of reach.
 	await _to_her_flank(5.0, 2.6)
 	var out_of_reach := _snout()
@@ -557,6 +609,20 @@ func _step_four() -> void:
 	await _physics_frames(10)
 	_check(not sow.bonded and half > 0.5 and panel.progress.value == 0.0,
 		"holding the key for half the time fills the bar, and letting go empties it (%.1f s, then %.1f s)" % [half, panel.progress.value])
+	# Holding the key while inching in towards her middle, a step every third
+	# of a second: he never stands still, so the rest never builds.
+	_key(KEY_F, true)
+	var inching_bar := 0.0
+	for frame in range(int((REST_TIME + 0.5) * 60)):
+		_drive(_to_sow(), frame % 20 == 0)
+		await physics_frame
+		inching_bar = maxf(inching_bar, panel.progress.value)
+	_drive(Vector3.ZERO, false)
+	_key(KEY_F, false)
+	await _physics_frames(10)
+	_check(not sow.bonded and sow.courtship_step == 4 and inching_bar < 1.0,
+		"holding the key for %.1f s while inching in towards her does not finish step 4: the bar never reaches 1 s (at most %.1f s)"
+			% [REST_TIME + 0.5, inching_bar])
 	var from := boar.global_position
 	await _come_to(sow.global_position + (boar.global_position - sow.global_position).normalized() * 4.5, 10.0)
 	_key(KEY_F, true)
@@ -574,8 +640,9 @@ func _step_four() -> void:
 ## The four steps played through: she stands for the boar resting his head,
 ## and they are a couple, with the card.
 func _the_bond() -> void:
-	await _to_step_four("the last courtship")
-	_key(KEY_F, true)
+	# The last courtship is finished on the pad: Y nudges, and Y held rests.
+	await _to_step_four("the last courtship, on the pad", true)
+	_pad(JOY_BUTTON_Y, true)
 	var held := 0
 	var raised := -INF
 	var shot_taken := false
@@ -587,9 +654,9 @@ func _the_bond() -> void:
 		if not shot_taken and held == 90:
 			shot_taken = true
 			await _shot("step4_rest")
-	_key(KEY_F, false)
+	_pad(JOY_BUTTON_Y, false)
 	_check(sow.bonded and absf(held / 60.0 - REST_TIME) <= TIME_SLACK,
-		"holding the nudge key %.0f s, still, beside her flank, makes them a couple (after %.2f s)" % [REST_TIME, held / 60.0])
+		"holding the pad's Y %.0f s, still, beside her flank, makes them a couple (after %.2f s)" % [REST_TIME, held / 60.0])
 	_check(raised >= HEAD_TIP,
 		"resting raises the boar's head: tipped %.0f° up from where the Idle clip holds it" % rad_to_deg(raised))
 	var carded := false
@@ -740,6 +807,64 @@ func _rushed(label: String, step: int, how: String, ran_at: int) -> void:
 
 # --- Getting there -------------------------------------------------------------
 
+## Waits, standing, until she leads again in step 1 after moving off.
+func _let_her_settle_in_step_one() -> void:
+	for frame in range(20 * 60):
+		await physics_frame
+		if sow.state == WaryAnimal.State.CALM and frame > 30:
+			break
+
+
+## Near the edge of the wood, with the boar coming from inside it: from each
+## start the courtship begins, step 1 is done, and she never stands still
+## with him in the band (the check at the end of the run).
+func _edge_courtships() -> void:
+	for bearing in EDGE_BEARINGS:
+		var out := Vector3(cos(deg_to_rad(bearing)), 0.0, sin(deg_to_rad(bearing)))
+		_place_sow(out * EDGE_OUT)
+		_teleport_boar(out * (EDGE_OUT - 12.0))
+		await _physics_frames(20)
+		var began := -1.0
+		for frame in range(20 * 60):
+			_drive(_to_sow(), true)
+			await physics_frame
+			if sow.courtship_step == 1:
+				began = _distance()
+				break
+		_drive(Vector3.ZERO, false)
+		band_time = 0.0
+		out_time = 0.0
+		var still_before := longest_still
+		var still_at_before := still_at
+		longest_still = 0.0
+		still_at = Vector3.ZERO
+		var done := false
+		if began >= 0.0:
+			done = await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
+		_check(done and longest_still <= LEAD_STILL,
+			"near the edge, from (%.0f, %.0f) with the boar coming from inside the wood, step 1 is done (%s) and she never stands still with him in the band longer than %.0f s (longest %.1f s, at (%.1f, %.1f), %.1f m from the centre)"
+				% [out.x * EDGE_OUT, out.z * EDGE_OUT, "after %.1f s of leading" % band_time if done else "not in 90 s", LEAD_STILL, longest_still, still_at.x, still_at.z, _flat(still_at).length()])
+		if still_before >= longest_still:
+			longest_still = still_before
+			still_at = still_at_before
+	# Back home for the last courtship.
+	_place_sow(sow.home.global_position)
+	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
+	await _physics_frames(20)
+
+
+## Puts her at `spot`, calm, with no courtship under way, as the sow test does.
+func _place_sow(spot: Vector3) -> void:
+	sow.global_position = _flat(spot) + Vector3.UP * 0.05
+	sow.velocity = Vector3.ZERO
+	sow.state = WaryAnimal.State.CALM
+	sow.running = false
+	sow.steer = Vector3.ZERO
+	sow.detour_side = 0.0
+	sow._set_step(0)
+	sow._start_stationary(&"Idle")
+
+
 ## The boar stands `distance` from her, on the side of her away from the bank.
 func _stand_off(distance: float) -> void:
 	var inward := -_flat(sow.global_position).normalized()
@@ -824,7 +949,8 @@ func _follow_until(done: Callable, seconds: float) -> bool:
 func _grunt_to_step_three() -> void:
 	var counted: Array[int] = []
 	for grunt in range(GRUNTS):
-		await _grunt_on_beat()
+		# The second grunt is the pad's B.
+		await _grunt_on_beat(grunt == 1)
 		await _physics_frames(3)
 		counted.append(_tally().x if sow.courtship_step == 2 else GRUNTS)
 	_check(sow.courtship_step == 3 and counted == [1, 2, 3, 4],
@@ -833,14 +959,18 @@ func _grunt_to_step_three() -> void:
 
 ## From walking up to her through a nudge at her flank, measured by the test's
 ## own geometry, and a check that the nudge pushed the boar's head forward.
-func _to_step_four(label: String) -> void:
+func _to_step_four(label: String, pad := false) -> void:
 	await _walk_up(label)
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
 	await _to_her_flank(3.2, 0.7)
 	await _physics_frames(10)
 	var snout := _snout()
-	_key_tap(KEY_F)
+	if pad:
+		_pad(JOY_BUTTON_Y, true)
+		_pad(JOY_BUTTON_Y, false)
+	else:
+		_key_tap(KEY_F)
 	var pushed := -INF
 	for frame in range(30):
 		await process_frame
@@ -911,13 +1041,20 @@ func _to_her_flank(out: float, reach: float) -> bool:
 
 ## Walks the boar to 3.2 m before her head, or behind her tail where a trunk
 ## stands before her head, then straight at her middle to 1.9 m.
+## Retried from her other end, up to three times, until the snout ends well
+## off her middle and he faces her.
 func _to_her_end() -> void:
 	var ahead := -_flat(sow.global_basis.z).normalized()
 	var way := ahead
 	if not _clear_between(sow.global_position + ahead * 3.2, sow.global_position + ahead * 1.0):
 		way = -ahead
-	await _come_to(sow.global_position + way * 3.2, 20.0, 0.1)
-	await _close_to(1.9, 10.0)
+	for attempt in range(3):
+		await _come_to(sow.global_position + way * 3.2, 20.0, 0.1)
+		await _close_to(1.9, 10.0)
+		var snout := _snout()
+		if absf(snout.x) > MIDDLE + 0.2 and snout.z > 0.8:
+			return
+		way = -way
 
 
 ## A spot `out` from her middle, square to her flank: on the boar's side (the
@@ -977,9 +1114,13 @@ func _next_flick() -> bool:
 	return false
 
 
-func _grunt_on_beat() -> void:
+func _grunt_on_beat(pad := false) -> void:
 	if await _next_flick():
-		_key_tap(KEY_E)
+		if pad:
+			_pad(JOY_BUTTON_B, true)
+			_pad(JOY_BUTTON_B, false)
+		else:
+			_key_tap(KEY_E)
 
 
 ## Half a beat after a flick, as far from the beat as a grunt can be.
@@ -1055,11 +1196,17 @@ func _learn_idle() -> void:
 # --- Input ---------------------------------------------------------------------
 
 ## Holds or lets go forward, and aims the camera behind the boar along `way`;
-## like a player, it sidesteps half a second when a tree holds it up.
+## like a player, it sidesteps when a tree holds it up, longer and farther
+## round each time it is held up again, trying the other side each time.
 func _drive(way: Vector3, go: bool) -> void:
 	if go and not moving:
 		Input.action_press("move_forward")
 		moving = true
+		# A new walk: nothing held it up yet.
+		stuck_frame = 0
+		stuck_count = 0
+		sidestep_frames = 0
+		stuck_check = boar.global_position
 	elif not go and moving:
 		Input.action_release("move_forward")
 		moving = false
@@ -1069,11 +1216,27 @@ func _drive(way: Vector3, go: bool) -> void:
 	way = _flat(way)
 	if sidestep_frames > 0:
 		sidestep_frames -= 1
-		way = way.rotated(Vector3.UP, sidestep_sign * PI * 0.5)
+		# Held up again and again, it turns farther, backing out of a pocket.
+		way = way.rotated(Vector3.UP, sidestep_sign * PI * (0.5 if stuck_count < 3 else 0.8))
+		if sidestep_frames == 0:
+			# The next check measures the way gained from here, not from
+			# before the sidestep, which led it away.
+			stuck_frame = 0
+			stuck_check = boar.global_position
 	elif stuck_frame % 20 == 0:
-		if _flat(boar.global_position - stuck_check).length() < 2.2 * 20.0 / 60.0 * 0.3:
-			sidestep_frames = 30
+		# Held up: it gained less than a third of a walk's way along `way` in
+		# the last third of a second, as when sliding along a trunk. The first
+		# third of a second of a walk, or after a sidestep, is not judged: the
+		# boar is still turning to `way` and getting going.
+		var gained := (boar.global_position - stuck_check).dot(way.normalized()) if way.length_squared() > 0.0001 else 0.0
+		if stuck_frame <= 20:
+			pass
+		elif gained < 2.2 * 20.0 / 60.0 * 0.3:
+			stuck_count += 1
+			sidestep_frames = 30 + 15 * mini(stuck_count, 4)
 			sidestep_sign = -sidestep_sign
+		else:
+			stuck_count = 0
 		stuck_check = boar.global_position
 	_aim_camera(way)
 
@@ -1098,6 +1261,13 @@ func _key(keycode: Key, pressed: bool, echo := false) -> void:
 	event.keycode = keycode
 	event.pressed = pressed
 	event.echo = echo
+	Input.parse_input_event(event)
+
+
+func _pad(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
 	Input.parse_input_event(event)
 
 

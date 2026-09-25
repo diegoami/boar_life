@@ -21,6 +21,9 @@ const DIM := Color(0.9, 0.92, 0.85, 0.7)
 @export var boar: CharacterBody3D
 @export var sow: Sow
 
+## For this long after step 1 begins, while she first moves off, the panel
+## says the courtship has begun rather than that he is too close.
+const OPENING_TIME := 4.0
 ## The keys that stop the boar and stop it running.
 const STOP_KEYS := "Let go of WASD / left stick  stop   •   Space / let go of RT  walk, not run"
 
@@ -210,7 +213,11 @@ func _meter(value: float, full: float) -> void:
 
 
 func _follow_status(distance: float) -> void:
-	if sow.state == WaryAnimal.State.WARY:
+	# It begins at her comfort distance, so she moves off at once: that is
+	# the start, not a fault (review 009, round 01).
+	if sow.state == WaryAnimal.State.WARY and sow.follow_progress <= 0.0 and sow.step_time < OPENING_TIME:
+		_status("The courtship has begun: stop, let her walk ahead, then follow %.0f–%.0f m behind." % [sow.comfort_distance, sow.follow_far_distance], GOOD)
+	elif sow.state == WaryAnimal.State.WARY:
 		_status("Too close — she moves off. Stop, and let her go ahead: the progress drains.", WARN)
 	elif distance > sow.follow_far_distance:
 		_status("Too far — she is losing interest. Catch up: the progress drains.", WARN)

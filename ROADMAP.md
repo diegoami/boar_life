@@ -467,8 +467,20 @@
     she settles, not for a fixed 6 s;
   - **leading far from home:** when no way on leads nearer home, as with
     the boar between her and home far from it, her step 1 walks take any
-    way that ends no nearer him and no more than 6 m farther from home,
-    so she never stands still for good.
+    way that ends no nearer him and no more than 6 m farther from home.
+    Near the edge of the wood with the boar on her inward side (review
+    009, round 01: every such way led out of the wood, and she stood
+    still for good while the panel said "Good"), she walks along the edge
+    or back past him, on a way that never comes within her comfort
+    distance of him and ends at least 1 m beyond it, with the same 6 m
+    home rule; failing that, with no home rule and through the places'
+    clear ground if need be, ending no farther out than she stands. So
+    she never stands still for good;
+  - **the courtship's first words:** it begins at her comfort distance, so
+    she moves off at once. For the first 4 s, while the bar is empty and
+    she moves off, the panel says "The courtship has begun: stop, let her
+    walk ahead, then follow 5–9 m behind.", not "Too close" (review 009,
+    round 01).
 - **Done-when, extended in building** (the reason recorded, nothing
   weakened): the anti-cheese checks name what they hold — standing still
   for 40 s after walking up, forward held straight at her for 30 s, the
@@ -484,7 +496,15 @@
   a tilt of his head against the Idle clip at the same moment, since the
   clip alone lowers his snout to graze; and as a couple he also walks out
   and back on himself and straight through where she stands, since that
-  is what her giving way is for.
+  is what her giving way is for. After review round 01: the rest held
+  while inching in towards her, grunts on her flicks from beyond 9 m, and
+  a walk straight at her in step 2 (the floor, and back to step 1) are
+  each checked; the courtship's first panel line; four step-1 starts 39 m
+  out near the edge with the boar coming from inside the wood; one grunt
+  by the pad's B, and the last courtship's nudge and rest by the pad's Y;
+  and the step-3 wording check takes whichever fault the panel names. The
+  test's boar retries the head approach from her other end and, held up
+  again and again, sidesteps longer and farther round (seeds 1–10 pass).
 
 ### F-4 — Look around
 
