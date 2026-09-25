@@ -257,7 +257,9 @@ bootstrap applies as written there — one review, not two stages.
   she walks back past him, and no standing line — each red on the check
   written for it. With the corner stand added, seed 4 brought a crowding
   walk-in of 1.4 s, over the old 1.0 s bound, which is now derived: one
-  walk-in across the band, 1.8 s (2026-09-25; the output is in the
+  walk-in across the band, 1.8 s. After review round 01, a corner stand
+  moved into open ground turned both of its panel checks red on the gate's
+  seed, with no frame to judge (2026-09-25; the output is in the
   standing-still pull request).
 - **conventions:** English for player-facing text, comments and commits.
   GDScript only — the editor is the .NET build, but there is no C#; the
