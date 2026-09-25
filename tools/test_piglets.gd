@@ -49,6 +49,15 @@ const FEW_METRES := 7.0
 ## it, held back, as by a trunk. (Following her round a small loop it may end
 ## where it began, stepping out of the boar's way it may step back again, and
 ## as her way straightens out the line lengthens: none of these is stuck.)
+## Or, going nowhere, as circling on the spot: it falls more than LEFT_BEHIND
+## farther behind its place in the line, where the litter sends it, while it
+## gets less than HELD_BACK of her way from where it was (review 011, finding
+## 2: a piglet circling on the spot walks far, and the first two measures
+## never saw it). Not while the boar walks with its place in his way, within
+## PLACE_AHEAD ahead of him and PLACE_ASIDE of his way: it waits beside his way
+## then, as it should (a little wider than the piglet's own 6 m and 1.6 m).
+const PLACE_AHEAD := 7.0
+const PLACE_ASIDE := 2.0
 ## Only over stretches with the boar never within CLEAR_OF_BOAR of it: near
 ## him, the in-way check judges.
 const STUCK_FRAMES := 120
@@ -57,6 +66,12 @@ const STUCK_MOVE := 0.3
 const HELD_BACK := 0.5
 const LEFT_BEHIND := 1.0
 const CLEAR_OF_BOAR := 3.0
+## The Wallow's rim: the boar stands this far from its middle, inside its
+## HOME_REACH, on each of RIM_BEARINGS bearings, with her farther out, and she
+## picks RIM_PICKS walks near him from each.
+const RIM := 7.0
+const RIM_BEARINGS := 8
+const RIM_PICKS := 40
 ## "In his way": within 1 m ahead of his snout, the way he moves, and within
 ## 0.8 m of that way, for no longer than this (a quarter of a second).
 const SNOUT := 0.9
@@ -121,6 +136,8 @@ var in_way: Array[int] = []
 var longest_in_way := 0
 var longest_in_way_at := ""
 var recent_piglets: Array[Array] = []
+## Per piglet, over the same frames: how far it is from its place in the line.
+var recent_gaps: Array[Array] = []
 var recent_sow: Array[Vector3] = []
 var farthest_from_sow := 0.0
 var farthest_from_sow_at := ""
@@ -165,6 +182,7 @@ func _run() -> void:
 	await _physics_frames(30)
 	await _bonded_couple()
 	await _no_nest_away_from_home()
+	await _rim_of_the_wallow()
 	await _home_begins_the_nest()
 	await _nest_grows()
 	await _the_wait()
@@ -234,6 +252,45 @@ func _no_nest_away_from_home() -> void:
 	await _physics_frames(20)
 	_check(both_in and _stage() == Sow.Family.COUPLE and _nest_meshes() == 0,
 		"walking through the Wallow with her, both within %.0f m of its middle, without stopping, begins no nest (both in: %s; %d frames slower than 0.3 m/s)" % [HOME_REACH, both_in, stopped_frames])
+
+
+## At the Wallow's rim, with the boar standing inside its HOME_REACH, the walks
+## she picks near him end inside it too, so the nest does not wait on her
+## wandering back in (review 011, finding 3); and while he is home and she is
+## not, the panel gives her distance from its middle, not his, and says to
+## stand still. Her walks are picked with no physics step, so no nest can
+## begin, and her random draws are put back after.
+func _rim_of_the_wallow() -> void:
+	var middle := _flat(home.global_position)
+	var state := sow.rng.state
+	var picked := 0
+	var outside := 0
+	var farthest := 0.0
+	for bearing_index in range(RIM_BEARINGS):
+		var out := Vector3(cos(TAU * bearing_index / RIM_BEARINGS), 0.0, sin(TAU * bearing_index / RIM_BEARINGS))
+		_teleport_boar(_free_spot(middle + out * RIM))
+		_teleport_sow(_free_spot(middle + out * (RIM + 3.5)))
+		for sample in range(RIM_PICKS):
+			if not sow._start_wander_near_boar():
+				continue
+			picked += 1
+			var end := _flat(sow.target).distance_to(middle)
+			farthest = maxf(farthest, end)
+			if end > HOME_REACH - DISTANCE_SLACK:
+				outside += 1
+	sow.rng.state = state
+	_check(picked >= RIM_BEARINGS * RIM_PICKS / 2 and outside == 0,
+		"at the Wallow's rim, with the boar standing %.0f m from its middle on %d bearings, the walks she picks near him end within %.1f m of it (%d of %d picks beyond; farthest %.1f m)"
+			% [RIM, RIM_BEARINGS, HOME_REACH - DISTANCE_SLACK, outside, picked, farthest])
+	_teleport_boar(_free_spot(middle + Vector3(RIM, 0.0, 0.0)))
+	_teleport_sow(_free_spot(middle + Vector3(RIM + 4.0, 0.0, 0.0)))
+	sow._start_stationary(&"Idle")
+	await _physics_frames(3)
+	var hers := _from_home(sow)
+	_says("with him %.1f m from the Wallow's middle and her %.1f m, the panel gives her distance and says to stand still" % [_from_home(boar), hers],
+		["You are at the Wallow", "she is %.0f m from its middle" % hers, "stand still"])
+	_teleport_sow(middle + Vector3(24.0, 0.0, -6.0))
+	await _physics_frames(2)
 
 
 ## The boar stands at the Wallow while she is carried 25 m off: no nest until
@@ -310,6 +367,7 @@ func _nest_grows() -> void:
 		if not shot_taken and sizes.size() >= 3:
 			shot_taken = true
 			await _shot_nest("nest_growing")
+			await _far_while_she_gathers()
 		if _stage() != Sow.Family.NESTING:
 			done = frame
 			break
@@ -325,6 +383,23 @@ func _nest_grows() -> void:
 	_check(absf(swept) >= TAU and farthest <= 3.0 and walking > (done - arrived) * 0.4,
 		"she walks short loops about the nest: round it %.1f times, never more than 3 m from its middle (%.1f m), walking %.0f%% of the time"
 			% [absf(swept) / TAU, farthest, 100.0 * walking / maxf(done - arrived, 1)])
+
+
+## Carried 25 m from the nest while she gathers, and back: nothing depends on
+## where he is yet, so the panel says she gathers on and that the wait after
+## counts only within WAIT_NEAR, and does not tell him to go back (review 011,
+## finding 4).
+func _far_while_she_gathers() -> void:
+	var was := boar.global_position
+	_teleport_boar(_free_spot(_flat(nest.global_position) + Vector3(25.0, 0.0, 0.0)))
+	await _physics_frames(3)
+	var away := _flat(boar.global_position - nest.global_position).length()
+	_says("%.0f m from the nest while she gathers, the panel says she gathers on without him and that the wait counts only within %.0f m" % [away, WAIT_NEAR],
+		["She is making a nest", "You are %.0f m from the nest" % away, "She gathers on without you", "the wait after counts only within %.0f m" % WAIT_NEAR])
+	_check(not panel.text().contains("go back"),
+		"%.0f m from the nest while she gathers, the panel does not tell him to go back" % away)
+	_teleport_boar(was)
+	await _physics_frames(3)
 
 
 # --- The wait ------------------------------------------------------------------
@@ -684,6 +759,7 @@ func _begin_watching(_label: String) -> void:
 	settle_frames = 180
 	in_way.clear()
 	recent_piglets.clear()
+	recent_gaps.clear()
 	recent_sow.clear()
 	longest_in_way = 0
 	longest_in_way_at = ""
@@ -693,6 +769,7 @@ func _begin_watching(_label: String) -> void:
 	for piglet in _piglets():
 		in_way.append(0)
 		recent_piglets.append([])
+		recent_gaps.append([])
 
 
 func _end_watching(label: String) -> void:
@@ -700,8 +777,8 @@ func _end_watching(label: String) -> void:
 	_check(farthest_from_sow <= FEW_METRES,
 		"%s, every piglet stays within %.0f m of the sow (farthest %.1f m%s)" % [label, FEW_METRES, farthest_from_sow, farthest_from_sow_at])
 	_check(stuck_seen == "",
-		"%s, no piglet is stuck: in no %.0f s while the sow walks more than %.1f m, with the boar more than %.0f m off, does one walk less than %.1f m, or less than half her way while she draws %.0f m farther from it%s"
-			% [label, STUCK_FRAMES / 60.0, FOLLOWED, CLEAR_OF_BOAR, STUCK_MOVE, LEFT_BEHIND, "" if stuck_seen == "" else " (" + stuck_seen + ")"])
+		"%s, no piglet is stuck: in no %.0f s while the sow walks more than %.1f m, with the boar more than %.0f m off, does one walk less than %.1f m, or less than half her way while she draws %.0f m farther from it, or fall %.0f m farther behind its place in the line while it gets less than half her way from where it was%s"
+			% [label, STUCK_FRAMES / 60.0, FOLLOWED, CLEAR_OF_BOAR, STUCK_MOVE, LEFT_BEHIND, LEFT_BEHIND, "" if stuck_seen == "" else " (" + stuck_seen + ")"])
 	_check(longest_in_way <= GIVE_WAY_FRAMES,
 		"%s, no piglet stays in the boar's way, within 1 m ahead of his snout: each is out of it within %.2f s (longest %.2f s%s)"
 			% [label, GIVE_WAY_FRAMES / 60.0, longest_in_way / 60.0, longest_in_way_at])
@@ -793,17 +870,30 @@ func _watch() -> void:
 		else:
 			in_way[index] = 0
 		var recent: Array = recent_piglets[index]
+		var gaps: Array = recent_gaps[index]
 		if from_boar.length() < CLEAR_OF_BOAR:
 			recent.clear()
+			gaps.clear()
 		recent.append(piglet.global_position)
+		var place: Vector3 = litter.place_for(piglet.index)
+		var place_from_boar := _flat(place - boar.global_position)
+		if boar_speed > 0.3 and place_from_boar.dot(ahead) > -0.5 and place_from_boar.dot(ahead) < PLACE_AHEAD \
+				and absf(place_from_boar.dot(ahead.cross(Vector3.UP))) < PLACE_ASIDE:
+			gaps.clear()
+		gaps.append(_flat(place - piglet.global_position).length())
 		if recent.size() > STUCK_FRAMES:
 			recent.pop_front()
+		if gaps.size() > STUCK_FRAMES:
+			gaps.pop_front()
 		if stuck_seen == "" and settle_frames == 0 and recent.size() == STUCK_FRAMES and recent_sow.size() == STUCK_FRAMES:
 			var she_walked := _walked(recent_sow)
 			var it_walked := _walked(recent)
 			var drawn_off := _flat(recent_sow[-1] - recent[-1]).length() - _flat(recent_sow[recent_sow.size() - recent.size()] - recent[0]).length()
-			if she_walked > FOLLOWED and (it_walked < STUCK_MOVE or (it_walked < she_walked * HELD_BACK and drawn_off > LEFT_BEHIND)):
-				stuck_seen = "%s at (%.1f, %.1f) walked %.2f m while she walked %.1f m and drew %.1f m farther off" 					% [piglet.name, piglet.global_position.x, piglet.global_position.z, it_walked, she_walked, drawn_off]
+			var it_got := _flat(recent[-1] - recent[recent.size() - gaps.size()]).length()
+			var fell_behind: float = gaps[-1] - gaps[0]
+			if she_walked > FOLLOWED and (it_walked < STUCK_MOVE or (it_walked < she_walked * HELD_BACK and drawn_off > LEFT_BEHIND)
+					or (gaps.size() == STUCK_FRAMES and fell_behind > LEFT_BEHIND and it_got < she_walked * HELD_BACK)):
+				stuck_seen = "%s at (%.1f, %.1f) walked %.2f m, got %.2f m from where it was and fell %.1f m farther behind its place, while she walked %.1f m and drew %.1f m farther off" % [piglet.name, piglet.global_position.x, piglet.global_position.z, it_walked, it_got, fell_behind, she_walked, drawn_off]
 
 
 ## How far a body walked along `positions`.

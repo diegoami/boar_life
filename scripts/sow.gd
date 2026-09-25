@@ -185,6 +185,9 @@ const LEAD_PAUSE := 0.5
 const LEAD_CLOSING := 0.5
 ## The boar stands still, for coming home, slower than this; as her companion.
 const STANDING_SPEED := 0.3
+## Before the nest, her walks near him at the Wallow end this far inside its
+## home_reach.
+const HOME_MARGIN := 1.0
 ## Gathering, each stop is this much farther round the nest (about a fifth
 ## of a loop); she gathers only this near its middle.
 const GATHER_STEP := 1.25
@@ -755,15 +758,23 @@ func _walk_with_boar(from_boar: Vector3, boar_distance: float, boar_speed: float
 	_move(direction, speed, run_speed * 6.0, delta)
 
 
-## A short walk to a spot near the standing boar, out of his way.
+## A short walk to a spot near the standing boar, out of his way. Before the
+## nest, with him home at the Wallow, the spot is inside it too, HOME_MARGIN
+## within home_reach, so the nest does not wait on her wandering back in
+## (review 011, finding 3: with him 6.4-7.2 m from its middle, her walks
+## often ended beyond 8 m, and the nest took up to 30 s to begin).
 func _start_wander_near_boar() -> bool:
 	var from := _flat(global_position)
 	var at := _flat(boar.global_position)
 	var boar_forward := _flat(-boar.global_basis.z).normalized()
-	for attempt in range(12):
+	var middle := _flat(home.global_position) if home != null else at
+	var keep_home := family_stage == Family.COUPLE and home != null and at.distance_to(middle) <= home_reach
+	for attempt in range(24 if keep_home else 12):
 		var angle := rng.randf_range(0.0, TAU)
 		var spot := at + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(2.5, wander_range - 1.0)
 		if spot.distance_to(from) < 1.5 or spot.length() > roam_radius or _blocked(spot - from):
+			continue
+		if keep_home and spot.distance_to(middle) > home_reach - HOME_MARGIN:
 			continue
 		# Not in front of him, where he would walk into her.
 		var in_front := (spot - at).dot(boar_forward)

@@ -121,7 +121,7 @@ func _update() -> void:
 			_home_status()
 		&"nest":
 			_show("She is making a nest — stay near",
-				"She gathers grass and twigs at the Wallow. Stay near her, within %.0f m of the nest.\n" % sow.wait_near + WALK_KEYS)
+				"She gathers grass and twigs at the Wallow, wherever you are. Once it is built, the wait counts only while you are within %.0f m of the nest: stay near.\n" % sow.wait_near + WALK_KEYS)
 			_near_status("She is building it: the nest grows as she gathers.")
 			_meter(sow.gather_progress, sow.gather_time)
 		&"wait":
@@ -327,11 +327,16 @@ func _rest_status() -> void:
 
 ## On the way home: how far the Wallow is, or, there, to stand still.
 func _home_status() -> void:
+	var middle := Vector2(sow.home.global_position.x, sow.home.global_position.z) if sow.home != null else Vector2.ZERO
+	var away := Vector2(boar.global_position.x, boar.global_position.z).distance_to(middle)
+	var hers := Vector2(sow.global_position.x, sow.global_position.z).distance_to(middle)
 	if sow.at_home():
 		_status("You are home at the Wallow: stand still, and she begins her nest.", GOOD)
+	elif away <= sow.home_reach:
+		# He is home and she is not: her distance is the one that matters
+		# (review 011, finding 3).
+		_status("You are at the Wallow, but she is %.0f m from its middle: stand still, and she comes in." % hers, PLAIN)
 	else:
-		var middle := Vector2(sow.home.global_position.x, sow.home.global_position.z) if sow.home != null else Vector2.ZERO
-		var away := Vector2(boar.global_position.x, boar.global_position.z).distance_to(middle)
 		_status("The Wallow is %.0f m away. Bring her within %.0f m of its middle." % [away, sow.home_reach], PLAIN)
 
 
@@ -343,7 +348,9 @@ func _near_status(near: String) -> void:
 	elif mode == &"wait":
 		_status("You have wandered off, %.0f m from the nest: go back within %.0f m — the wait is paused." % [away, sow.wait_near], WARN)
 	else:
-		_status("You are %.0f m from the nest: go back within %.0f m, and stay near." % [away, sow.wait_near], WARN)
+		# While she gathers nothing depends on where he is; the wait after
+		# does (review 011, finding 4).
+		_status("You are %.0f m from the nest. She gathers on without you, but the wait after counts only within %.0f m of it." % [away, sow.wait_near], PLAIN)
 
 
 func _number(count: int) -> String:
