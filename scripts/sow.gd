@@ -4,7 +4,8 @@ extends WaryAnimal
 ## a lighter, greyer coat. She idles and walks about her home, the Wallow, and
 ## is gently wary: a walking boar may come closer to her than to the fox before
 ## she walks off, and she runs from a boar that runs at her or attacks near
-## her. She is on her own physics layer (4) and collides only with layer 1;
+## her; such a scare switches the boar's run mode (key 3) off, so he walks
+## again. She is on her own physics layer (4) and collides only with layer 1;
 ## the places see only layer 2, the boar's, and the fox and she ignore each
 ## other.
 ##
@@ -171,6 +172,8 @@ var step_time := 0.0
 var rest_progress := 0.0
 ## Since a rush, until she settles again.
 var frightened := false
+## Whether a scare switched the boar's run mode off, since she was last calm.
+var stopped_his_run := false
 ## Counting down: her ear flick, and the last grunt's verdict ("hit" or
 ## "miss") and a nudge out of reach.
 var flick_time_left := 0.0
@@ -250,6 +253,11 @@ func _physics_process(delta: float) -> void:
 	if courtship_step > 0 and boar_distance < alarm_distance and (boar_speed > quick_boar_speed or attacking):
 		_rush()
 		alarmed = true
+	# Any scare, before or during a courtship, switches the boar's run mode off,
+	# so he walks again (owner decision, 2026-09-25: left on unawares, every
+	# approach frightened her). A held RT still runs.
+	if alarmed:
+		_stop_his_run()
 	# A boar that walks up to her, not one that runs or attacks, begins it.
 	if courtship_step == 0 and state == State.CALM and boar_distance < comfort_distance and not alarmed \
 			and boar_speed <= quick_boar_speed and not attacking:
@@ -298,6 +306,7 @@ func _physics_process(delta: float) -> void:
 func _settle() -> void:
 	super()
 	frightened = false
+	stopped_his_run = false
 	if courtship_step == 1:
 		activity_time_left = 0.0
 
@@ -307,6 +316,7 @@ func _settle() -> void:
 func _begin_courtship() -> void:
 	_set_step(1)
 	frightened = false
+	stopped_his_run = false
 	activity_time_left = 0.0
 
 
@@ -432,6 +442,12 @@ func _back_to_following() -> void:
 func _rush() -> void:
 	_end_courtship()
 	frightened = true
+
+
+## Switches the boar's run mode off, and notes that a scare did.
+func _stop_his_run() -> void:
+	if boar != null and boar.has_method(&"stop_running") and boar.stop_running():
+		stopped_his_run = true
 
 
 func _end_courtship() -> void:
