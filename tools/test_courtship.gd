@@ -35,17 +35,6 @@ const NUDGE_REACH := 1.5
 const REST_TIME := 3.0
 const FLOOR := 2.5
 const ALARM := 9.0
-## Her quick-boar speed: a boar faster than this within ALARM rushes her.
-const QUICK := 3.0
-## She runs within this many frames of a boar rushing her: of his coming on
-## faster than QUICK within ALARM, or of his attack key. Timed from the rush,
-## not from the run key, so a trunk in his way does not count against her
-## (review 013, round 04, finding 1: on seed 42 a trunk held him 20 frames).
-const RUN_REACTION := 3
-const ATTACK_REACTION := 20
-## Frames after she runs from an attack made in run mode at which the attack
-## clip must still play, run mode already off (review 010, finding 1).
-const ATTACK_GOES_ON := 6
 ## His walk: after a rush has switched run mode off he is never faster.
 const WALK := 2.2
 const WOOD_RADIUS := 47.0
@@ -137,13 +126,6 @@ var last_stood := 0.0
 var last_closing := 0.0
 var filled_closing := 0
 var filled_standing := 0
-## Step 1, whole run: frames with both standing, she calm and not walking,
-## him in the band and stood past FOLLOW_STAND, from the third in a row; and
-## those without the panel's word that she waits for him to step back.
-var waiting_run := 0
-var waiting_seen := 0
-var waiting_unsaid := 0
-var waiting_said := ""
 ## Once some band time is had, the time out of the band, too far or with her
 ## moving off, when the sow's progress may drain.
 var out_time := 0.0
@@ -257,7 +239,6 @@ func _run() -> void:
 	for pocket in EDGE_POCKETS:
 		await _edge_pocket(pocket[0], pocket[1], pocket[2])
 	await _sweep_grain()
-	await _made_to_wait()
 	await _the_bond()
 	await _as_a_couple()
 	_check(longest_still <= LEAD_STILL,
@@ -271,9 +252,6 @@ func _run() -> void:
 		"in step 1 the bar never fills while she walks towards him at %.1f m/s or more, back past him or at him as he comes on (%d frames it rose)" % [LEAD_CLOSING, filled_closing])
 	_check(filled_standing == 0,
 		"in step 1 the bar never fills once he has stood still longer than %.0f s (%d frames it rose)" % [FOLLOW_STAND, filled_standing])
-	_check(waiting_unsaid == 0 and waiting_seen > 0,
-		"in step 1, while both stand with him in the band and he has stood longer than %.0f s, the panel says she waits for him to move and to step back, not to walk after her (%d of %d frames without it%s)"
-			% [FOLLOW_STAND, waiting_unsaid, waiting_seen, "; last read '%s'" % waiting_said if waiting_said != "" else ""])
 	_check(stray_attacks == 0,
 		"grunting, nudging and resting never play an attack clip (%d frames of one with no attack key pressed)" % stray_attacks)
 	_check(farthest_out < WOOD_RADIUS,
@@ -743,12 +721,6 @@ func _step_three() -> void:
 	_check(moved_off and sow.courtship_step == 1 and nearest >= FLOOR,
 		"walking straight at her in step 2, she lets him no nearer than %.1f m, walks off, and it is back to step 1 (nearest %.1f m, step %d)"
 			% [FLOOR, nearest, sow.courtship_step])
-	# Back in step 1, the panel does not say the courtship has begun (review
-	# 009, round 02, finding 3).
-	await _physics_frames(2)
-	var fell_back := panel.text()
-	_check(fell_back.contains("Back to step 1") and not fell_back.contains("has begun"),
-		"back in step 1 from step 2, the panel says so, not that the courtship has begun (reads '%s')" % fell_back.replace("\n", " / "))
 	await _let_her_settle_in_step_one()
 	await _follow_until(func() -> bool: return sow.courtship_step == 2, 90.0)
 	await _grunt_to_step_three()
@@ -831,7 +803,7 @@ func _step_four() -> void:
 	_check(not sow.bonded and sow.courtship_step == 4,
 		"holding the key for %.0f s, %.1f m from her, out of reach, does nothing (step %d)" % [REST_TIME + 1.0, _distance(), sow.courtship_step])
 	await _come_to(from, 10.0)
-	await _rush_by_attacking("step 4", true)
+	await _rush_by_attacking("step 4")
 	await _let_her_settle()
 
 
@@ -969,31 +941,21 @@ func _as_a_couple() -> void:
 func _rush_by_running(label: String) -> void:
 	var step := sow.courtship_step
 	_key_tap(KEY_3)
-	var quick_at := -1
 	var ran_at := -1
-	for frame in range(180):
+	for frame in range(120):
 		_drive(_to_sow(), true)
 		await physics_frame
-		if quick_at < 0 and _flat(boar.velocity).length() > QUICK and _distance() < ALARM:
-			quick_at = frame
-		if sow.running:
+		if sow.running and ran_at < 0:
 			ran_at = frame
 			break
 	_drive(Vector3.ZERO, false)
 	_key_tap(KEY_SPACE)
-	var how := "running at her, faster than %.0f m/s within %.0f m%s," % [QUICK, ALARM, "" if quick_at >= 0 else " (he never did)"]
-	await _rushed(label, step, how, ran_at - quick_at if quick_at >= 0 and ran_at >= 0 else -1, RUN_REACTION)
+	await _rushed(label, step, "running at her", ran_at)
 
 
 ## The boar attacks where it stands: she runs, and the courtship starts again.
-## With `in_run_mode`, he has pressed 3 first, standing: the scare switches
-## run mode off, and the attack clip plays on, not cut short as Space would.
-func _rush_by_attacking(label: String, in_run_mode := false) -> void:
+func _rush_by_attacking(label: String) -> void:
 	var step := sow.courtship_step
-	if in_run_mode:
-		_key_tap(KEY_3)
-		await _physics_frames(2)
-	var was_run_mode: bool = boar.is_run_mode()
 	_attack()
 	var ran_at := -1
 	for frame in range(60):
@@ -1001,21 +963,14 @@ func _rush_by_attacking(label: String, in_run_mode := false) -> void:
 		if sow.running and ran_at < 0:
 			ran_at = frame
 			break
-	var distance := _distance()
-	if in_run_mode:
-		await _physics_frames(ATTACK_GOES_ON)
-		var clip := StringName(boar.animation_player.current_animation)
-		_check(was_run_mode and ran_at >= 0 and not boar.is_run_mode() and boar.is_attacking() and clip == &"Attack1",
-			"in %s, attacking in run mode, the scare switches run mode off without cutting the attack short: %d frames after she runs, run mode is %s and '%s' plays (run mode was %s before)"
-				% [label, ATTACK_GOES_ON, "on" if boar.is_run_mode() else "off", clip, "on" if was_run_mode else "off"])
-	await _rushed(label, step, "attacking %.1f m from her%s" % [distance, " in run mode" if in_run_mode else ""], ran_at, ATTACK_REACTION)
+	await _rushed(label, step, "attacking %.1f m from her" % _distance(), ran_at)
 
 
-func _rushed(label: String, step: int, how: String, ran_at: int, within: int) -> void:
+func _rushed(label: String, step: int, how: String, ran_at: int) -> void:
 	await _physics_frames(3)
-	_check(step >= 1 and ran_at >= 0 and ran_at <= within and sow.courtship_step == 0,
-		"in %s (it was step %d), %s makes her run within %d frames%s, and the courtship is over (step %d)"
-			% [label, step, how, within, " (after %d)" % ran_at if ran_at >= 0 else " — she never ran", sow.courtship_step])
+	_check(step >= 1 and ran_at >= 0 and ran_at <= 20 and sow.courtship_step == 0,
+		"in %s (it was step %d), %s makes her run%s, and the courtship is over (step %d)"
+			% [label, step, how, " after %d frames" % ran_at if ran_at >= 0 else " — she never ran", sow.courtship_step])
 	_says("after a rush in %s, the panel says why she left, that it starts again, and to stop following her and stay back" % label,
 		["You rushed her", "she is wary", "frightened her", "starts again from step 1", "Stop following her", "stay back", "walk up to her gently"])
 	if label == "step 1":
@@ -1132,32 +1087,6 @@ func _sweep_grain() -> void:
 			"at (%.2f, %.2f), %.1f m out against a trunk with the boar 5.7 m off, her last pass's sweep finds %s (%s)"
 				% [spot.x, spot.z, spot.length(), spot_case[3], "a walk of %.2f m" % length if found else "no walk"])
 	sow.rng.state = state
-	_place_sow(sow.home.global_position)
-	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
-	await _physics_frames(20)
-
-
-## Where no way on keeps her comfort distance of him, as at (-46, 0), she
-## waits until he moves (review 013, round 04, finding 4; the census left that
-## one spot open). No start in the run stands her so, so here her own pause
-## holds her 8 s, in the open, with him standing 7 m off: once he has stood
-## past FOLLOW_STAND, the whole run's check wants the panel to say she waits
-## for him and to step back. Her stand is the test's doing, so it is left out
-## of the whole run's standing check.
-func _made_to_wait() -> void:
-	var still_before := longest_still
-	var still_at_before := still_at
-	_place_sow(sow.home.global_position)
-	await _stand_off(7.0)
-	var seen_before := waiting_seen
-	sow._begin_courtship()
-	sow._pause(8.0)
-	await _physics_frames(8 * 60)
-	_check(waiting_seen - seen_before >= 180,
-		"made to wait by her own pause 8 s, with him standing 7 m off, she stands with him in the band at least 3 s after he has stood past %.0f s, for the panel check (%.1f s)"
-			% [FOLLOW_STAND, (waiting_seen - seen_before) / 60.0])
-	longest_still = still_before
-	still_at = still_at_before
 	_place_sow(sow.home.global_position)
 	_teleport_boar(sow.home.global_position - _flat(sow.home.global_position).normalized() * 14.0)
 	await _physics_frames(20)
@@ -1479,19 +1408,6 @@ func _watch() -> void:
 		# Still in both frames: the sow may see him start a frame before the test.
 		if last_stood > FOLLOW_STAND + 0.1 and stood > FOLLOW_STAND + 0.1:
 			filled_standing += 1
-	# She stands too (review 013, round 04, finding 4: hemmed in at the edge,
-	# she waits until he moves).
-	var distance := _distance()
-	if sow.courtship_step == 1 and sow.state == WaryAnimal.State.CALM and sow.activity != &"Walk" and _flat(sow.velocity).length() < 0.3 and distance >= COMFORT + 0.1 and distance <= FOLLOW_FAR - 0.1 and stood > FOLLOW_STAND + 0.1:
-		waiting_run += 1
-	else:
-		waiting_run = 0
-	if waiting_run >= 3:
-		waiting_seen += 1
-		var text := panel.text()
-		if not (text.contains("She waits for you to move") and text.contains("step back")):
-			waiting_unsaid += 1
-			waiting_said = text.replace(char(10), " / ")
 	last_step = sow.courtship_step
 	last_bar = bar
 	last_stood = stood

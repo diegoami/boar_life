@@ -519,16 +519,12 @@
     4,239 picks 41–46.5 m out, with the boar 5.7 m off on 8 sides, that
     was one spot, 46 m out at (−46, 0) with the boar 45° off her inward
     side, where every way on that keeps her comfort distance of him meets
-    a trunk or ends 46.7 m or more out. There, once he has stood 4 s, the
-    panel says "She waits for you to move: step back a little, then follow
-    when she walks on.", as it does whenever she stands too; stepping back, he frees her at once (review
-    013, round 04, finding 4; iteration 7);
+    a trunk or ends 46.7 m or more out;
   - **the courtship's first words:** it begins at her comfort distance, so
     she moves off at once. For the first 4 s, while the bar is empty and
     she moves off, the panel says "The courtship has begun: stop, let her
     walk ahead, then follow 5–9 m behind.", not "Too close" (review 009,
-    round 01). Fallen back to step 1 from a later step, it says "Back to
-    step 1: …" instead (review 009, round 02, finding 3; iteration 7).
+    round 01).
 - **Done-when, extended in building** (the reason recorded, nothing
   weakened): the anti-cheese checks name what they hold — standing still
   for 40 s after walking up, forward held straight at her for 30 s, the

@@ -98,13 +98,19 @@ const CHASES := [
 	[Vector3(-24.0, 0.0, 14.0), Vector3(0.0, 0.0, 1.0), Mode.ATTACK],
 ]
 ## The boar attacks standing still this far from her calm self, with this
-## attack; she runs within her alarm distance and not beyond it.
+## attack; she runs within her alarm distance and not beyond it. The last
+## attacks in run mode (key 3): the scare switches run mode off without
+## cutting the attack short (review 010, finding 1).
 const STANDING_ATTACKS := [
 	[8.0, &"Attack1", true],
 	[6.0, &"Attack2", true],
 	[10.0, &"Attack2", false],
 	[11.0, &"Attack1", false],
+	[8.0, &"Attack1", true, true],
 ]
+## Frames after she takes fright at an attack made in run mode at which the
+## attack clip must still play, run mode already off.
+const ATTACK_GOES_ON := 6
 
 var world: Node3D
 var boar: CharacterBody3D
@@ -191,7 +197,7 @@ func _run() -> void:
 		var mode: Mode = chase[2]
 		await _chase(start, chase[1], mode, "%s from (%d, %d)" % [MODE_WORDS[mode], start.x, start.z])
 	for attack in STANDING_ATTACKS:
-		await _standing_attack(attack[0], attack[1], attack[2])
+		await _standing_attack(attack[0], attack[1], attack[2], attack.size() > 3)
 	await _goes_home()
 	_check(settles >= CHASES.size() + 1 and early_settles.is_empty(),
 		"she settles only once the boar keeps its distance: beyond %.1f m and no longer coming on at %.1f m/s for %.1f s, or beyond %.1f m (%d settles%s)"
@@ -579,25 +585,40 @@ func _settles(label: String) -> void:
 
 ## The boar stands still and attacks once; she runs within her alarm distance,
 ## and not beyond it.
-func _standing_attack(distance: float, attack: StringName, runs: bool) -> void:
+func _standing_attack(distance: float, attack: StringName, runs: bool, in_run_mode := false) -> void:
 	_teleport_sow(home.global_position)
 	var way := Vector3(1.0, 0.0, 0.3).normalized()
 	boar.global_position = sow.global_position + way * distance + Vector3.UP * 0.05
 	boar.velocity = Vector3.ZERO
 	boar._set_locomotion(&"Idle")
 	await _physics_frames(10)
-	var label := "the boar standing %.0f m off and attacking (%s)" % [distance, attack]
+	var label := "the boar standing %.0f m off and attacking (%s)%s" % [distance, attack, " in run mode" if in_run_mode else ""]
+	if in_run_mode:
+		# Key 3, standing: a standing boar in run mode does not frighten her.
+		_key_tap(KEY_3)
+		await _physics_frames(2)
+	var was_run_mode: bool = boar.is_run_mode()
 	var calm_before := sow.state == Sow.State.CALM
 	_press_attack(attack)
 	var reacted_at := -1
 	var ran := false
 	var closest := INF
+	var run_mode_after := true
+	var clip_after := &""
 	for frame in range(120):
 		await physics_frame
 		closest = minf(closest, _distance())
 		ran = ran or sow.running
 		if reacted_at < 0 and sow.state == Sow.State.WARY:
 			reacted_at = frame
+		if reacted_at >= 0 and frame == reacted_at + ATTACK_GOES_ON:
+			run_mode_after = boar.is_run_mode()
+			clip_after = StringName(boar.animation_player.current_animation)
+	if in_run_mode:
+		_check(was_run_mode and reacted_at >= 0 and not run_mode_after and clip_after == attack,
+			"%s, the scare switches run mode off without cutting the attack short: %d frames after she takes fright, run mode is %s and '%s' plays (run mode was %s before)"
+				% [label, ATTACK_GOES_ON, "on" if run_mode_after else "off", clip_after, "on" if was_run_mode else "off"])
+		boar._set_locomotion(&"Idle")
 	if runs:
 		_check(calm_before and reacted_at >= 0 and reacted_at <= 3 and ran and closest >= DISTANCE_FLOOR,
 			"%s, she runs at once (%s, closest %.1f m)" % [label, "after %d frame(s)" % reacted_at if reacted_at >= 0 else "never", closest])
@@ -738,6 +759,16 @@ func _press_attack(attack: StringName) -> void:
 		event.physical_keycode = KEY_4
 		event.keycode = KEY_4
 		event.shift_pressed = attack == &"Attack2"
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+## Presses and lets go a key, as a player does.
+func _key_tap(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
 		event.pressed = pressed
 		Input.parse_input_event(event)
 

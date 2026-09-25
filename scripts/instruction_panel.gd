@@ -264,11 +264,8 @@ func _meter(value: float, full: float) -> void:
 func _follow_status(distance: float) -> void:
 	# It begins at her comfort distance, so she moves off at once: that is
 	# the start, not a fault (review 009, round 01).
-	# Fallen back from a later step, it is not a beginning (review 009, round
-	# 02, finding 3).
 	if sow.state == WaryAnimal.State.WARY and sow.follow_progress <= 0.0 and sow.step_time < OPENING_TIME:
-		_status("%s: stop, let her walk ahead, then follow %.0f–%.0f m behind."
-			% ["Back to step 1" if sow.fell_back else "The courtship has begun", sow.comfort_distance, sow.follow_far_distance], GOOD)
+		_status("The courtship has begun: stop, let her walk ahead, then follow %.0f–%.0f m behind." % [sow.comfort_distance, sow.follow_far_distance], GOOD)
 	elif sow.state == WaryAnimal.State.WARY:
 		_status("Too close — she moves off. Stop, and let her go ahead: the progress drains.", WARN)
 	elif distance > sow.follow_far_distance:
@@ -277,13 +274,8 @@ func _follow_status(distance: float) -> void:
 		_status("Close — stop now, or she moves off.", WARN)
 	elif sow.activity == &"Walk" and sow.closing_on_boar >= Sow.LEAD_CLOSING:
 		_status("She walks back past you — let her by, then follow when she walks on.", PLAIN)
-	elif sow.boar_still_time > sow.follow_stand_time and sow.activity == &"Walk":
-		_status("Standing still is not following — walk after her when she pulls ahead.", WARN)
 	elif sow.boar_still_time > sow.follow_stand_time:
-		# She stands too: hemmed in at the edge, she may wait for him to give
-		# her room (review 013, round 04, finding 4: at (-46, 0) she waits
-		# until he moves).
-		_status("She waits for you to move: step back a little, then follow when she walks on.", WARN)
+		_status("Standing still is not following — walk after her when she pulls ahead.", WARN)
 	else:
 		_status("Good — %.0f m behind her. Keep with her." % distance, GOOD)
 
