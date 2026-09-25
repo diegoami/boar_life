@@ -263,3 +263,31 @@ on the evidence above.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+F-3's second slice, "The courtship", landed on `main` as `00fda70` (merge of
+pull request #9 at `f00c955`), merged by the owner's instruction ("merge it
+when the review is clean"), 2026-09-25. Tagged `f3-courtship`, at the commit
+that adds this note, so the landed state can be returned to.
+
+| done-when item | evidence |
+|---|---|
+| `bash tools/gates.sh` green, locally and in CI | on `main` after the merge: `gates: PASS — import clean, scripts parse, 300 frames, the discovery, fox, camera, sow and courtship tests without errors (0 warning line(s))`; `smoke` passed on `f00c955`: actions run 36121854545 |
+| a new headless test, made to fail first, added to the gate and the gates table | `tools/test_courtship.gd`, 78 checks, run by `tools/gates.sh`; the `courtship` row in `CLAUDE.md`; 32 breaks at the build, 5 after the owner's play and 7 after round 01, each red, run one Godot at a time on fresh copies; seeds 1–13 pass |
+| each step completes, and the four together make the couple, with the card | step 1 `done after 15 s of her leading with him 5–9 m off`; step 2 `4 grunts on her ear flicks, in a row`; step 3 `a nudge with his snout 0.7 m from her flank … begins step 4`; step 4 `holding the pad's Y 3 s, still, beside her flank, makes them a couple (after 3.03 s)`; `the card shows 'She walks with you now.'` |
+| each step's failure works | too close and too far drain the bar (`11.4 s to 9.4 s`, `7.3 s to 5.3 s` in 2 s); three misses and mashing return her to step 1; a rush in each step ends it, and the panel says why and what to do |
+| no finish by holding keys, mashing or standing still | standing still, holding the grunt key, tapping and holding the nudge key out of reach, and resting while moving all fail to finish their steps |
+| the panel names the right step and keys at every stage, and switches back to exploring when she is out of sight | exploring, F1's debug list, the sow in sight, each step, a rush, the owner's re-approach case (run mode, following her, calm again) and the couple, each checked by its text, on keyboard and pad |
+| after the bond she follows him, never blocks him, and never leaves the wood | 184 m of walking about and back on himself: she stays within 7 m; walking through where she stands three times, she is out of his way within 0.25 s (`longest 0.00 s`); within 47 m of the centre |
+| outside the courtship every first-slice check still holds | the sow, fox, camera and discovery tests pass in the gate; in steps 1 and 2 the boar is never within the first slice's 2.5 m floor |
+| the frames show each step with its instructions, and the card | one windowed run on `eff9dd1`: 78 checks, `test_courtship: PASS`, 15 frames looked at, the panel fitting in every frame |
+| the owner plays it and can court her by following the instructions alone | **not met as the done-when states it.** The owner played `cc52626` before the merge. They found that after spooking her once they could not approach her again, which the panel now explains (owner's play section of the pull request). They have not yet played the merged version. Recorded as an owner **waiver** of this item (`PRINCIPLES.md`); it is not a pass. The tag `f3-courtship` marks this state. |
+
+Left open, for later changes:
+- round 02's findings: the last fallback walk is untested; near the edge, standing still can finish step 1, against the `CLAUDE.md` courtship row's claim; the opening line also shows on a fall back to step 1;
+- the owner's decision on run mode: drop it after a rush, or hold to run.
+
+F-3's third slice, the piglets, is shaped next.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer
