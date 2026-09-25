@@ -439,7 +439,8 @@
     for either, the panel says so (seed 5 of the courtship test,
     2026-09-25: cornered near the edge with the boar on her homeward
     side, her walks back past a boar who never moved filled 9.3 s of the
-    bar, and 11 s on the default seed);
+    bar; stood in that corner, the old rule gave 11.1 s on the gate's
+    seed);
     out of the band the progress drains 1 s a second; with none left and
     him beyond 9 m for 5 s while she leads, she loses interest and it is
     over;

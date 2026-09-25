@@ -419,7 +419,9 @@ func _standing_still_and_crowding() -> void:
 	await _let_her_settle()
 	_place_sow(CORNER)
 	_teleport_boar(CORNER + (CORNER_BOAR - CORNER).normalized() * 8.0)
-	await _stand_still(" cornered near the edge with him on her homeward side")
+	# On the gate's seed she walks back past him and walks on in the band
+	# there, so both panel checks see held frames (review 012, finding 1).
+	await _stand_still(" cornered near the edge with him on her homeward side", run_seed == SEED)
 	await _let_her_settle()
 	var started := await _walk_up("walking at her")
 	var best := 0.0
@@ -443,8 +445,9 @@ func _standing_still_and_crowding() -> void:
 ## Walks up until the courtship begins, then stands still for 40 s: the bar
 ## fills for no more than FOLLOW_STAND, she loses interest, and while the bar
 ## holds with her walking in the band the panel says why: she walks back past
-## him, or standing still is not following.
-func _stand_still(where: String) -> void:
+## him, or standing still is not following. With `must_hold`, each of those
+## must have come at least once, so the panel checks are not empty.
+func _stand_still(where: String, must_hold := false) -> void:
 	var started := await _walk_up("standing still" + where)
 	var best := 0.0
 	var held := 0
@@ -483,10 +486,10 @@ func _stand_still(where: String) -> void:
 			% [where, FOLLOW_STAND, sow.courtship_step, best])
 	_check(sow.courtship_step == 0,
 		"standing still%s, she loses interest and the courtship is over (step %d)" % [where, sow.courtship_step])
-	_check(unsaid == 0,
+	_check(unsaid == 0 and (held > 0 or not must_hold),
 		"standing still%s, while she walks on in the band and the bar holds, the panel says standing still is not following (%d of %d frames without it)"
 			% [where, unsaid, held])
-	_check(unsaid_back == 0,
+	_check(unsaid_back == 0 and (back > 0 or not must_hold),
 		"standing still%s, while she walks back towards him in the band and the bar holds, the panel says she walks back past him (%d of %d frames without it)"
 			% [where, unsaid_back, back])
 
