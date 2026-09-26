@@ -1032,8 +1032,10 @@ func _give_birth() -> void:
 func _next_activity() -> void:
 	if bonded:
 		# Before the nest, with him home and her not, she comes in at once
-		# rather than standing a while first (review 011, finding 3).
-		if activity != &"Walk" and (_coming_home() or rng.randf() < 0.6) and _start_wander_near_boar():
+		# rather than standing a while first (review 011, finding 3). Having
+		# stood once, she wanders next: five stands in a row, 21 s, left her
+		# still beside a standing boar on the courtship test's seed 42.
+		if activity != &"Walk" and (_coming_home() or stationary_in_a_row >= 1 or rng.randf() < 0.6) and _start_wander_near_boar():
 			return
 		_start_stationary(&"Idle")
 		return
