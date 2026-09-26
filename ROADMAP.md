@@ -619,31 +619,43 @@
   3. **Owner decision:** a scare keeps the step reached. Recommended default:
      that. Reason: losing the whole courtship to one mistake made it feel
      impossible. The alternative was starting again from step 1, as now.
+  4. **Owner decision** (2026-09-26, after review 015, round 01, finding 4):
+     forgive misses. A miss no longer undoes the good grunts; only three
+     misses in a row start the four again, still in step 2, and a good grunt
+     clears the misses. Recommended default: that. Reason: as built, every
+     miss already started the row again, so the Misses counter meant
+     nothing, and forgiving a miss suits "much easier". The alternatives
+     were dropping the counter, or leaving it as built.
 - **Invented under artistic license** (reversible): the 3–12 m band, the
   1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
   stepping ahead nearer than 3 m, the panel's wording.
   As built, all exports and constants in `scripts/sow.gd` unless named:
-  - **step 1:** it still begins when a walking boar comes within her
-    comfort distance, 5 m, while she is calm. The bar fills while he walks
-    (0.2–3 m/s) 3–12 m from her, whatever way she finds; she leads on at
-    1.4 m/s, on the walks on that #13 gave her. Nearer than 3.5 m she steps
-    on ahead at 3 m/s, faster than his walk, along her way on, until he is
-    4.5 m off; only with no way on open does she turn from him as when
-    wary (in a pocket at the edge that took her back past him within
-    2.2 m), and only cornered within 3.2 m does she run, so the first
-    slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she
-    is and the bar holds. Beyond 12 m it drains 1 s a second; with it empty
-    and him beyond 12 m for 5 s she loses interest;
-  - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; a miss
-    or a beat with no grunt breaks the row, and three misses in a row start
-    it again, still in step 2; she hears him within 12 m, and nearer than
-    3.5 m she steps away from him. The rhythm bar
-    (`scripts/instruction_panel.gd`) is 440 px and spans one beat, half a beat either side of a line in its
-    middle; its marker slides from the left end to the line on every beat
-    and on to the right end, the window drawn green about the line, and
-    turns green on a hit and orange on a miss; "GRUNT!" lights from 0.1 s
-    before the beat to 0.2 s after it, so a player who answers it is on
-    the beat; her ear flicks and their lamp stay;
+  - **step 1:** it still begins when a walking boar comes within her comfort
+    distance, 5 m, while she is calm. The bar fills while he walks (0.2–3 m/s)
+    3–12 m from her, whatever way she finds; she leads on at 1.4 m/s, on the
+    walks on that #13 gave her. Nearer than 3.5 m she steps on ahead at 3 m/s,
+    faster than his walk, along her way on, until he is 4.5 m off, picking a
+    new way on when hers leads at him (review 015, finding 2: with him set on
+    her way she ran straight at him); only with no way on open does she turn
+    from him as when wary (in a pocket at the edge that took her back past him
+    within 2.2 m), and only cornered within 3.2 m does she run, so the first
+    slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she is
+    and the bar holds. Beyond 12 m it drains 1 s a second; with it empty and
+    him beyond 12 m for 5 s she loses interest;
+  - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; a miss is
+    forgiven and three misses in a row start the good grunts again, still in
+    step 2 (owner decision 4); a beat that passes with no grunt near it,
+    judged half a beat after it, is a miss too, and the panel counts each, "a
+    miss (1 of 3)"; she hears him within 12 m, and nearer than 3.5 m she steps
+    away from him. The rhythm bar (`scripts/instruction_panel.gd`) is 440 px
+    and spans one beat, half a beat either side of a line in its middle; its
+    marker slides from the left end to the line on every beat and on to the
+    right end, the window drawn green about the line, and turns green on a hit
+    and orange on a miss; "GRUNT!" lights, and the window brightens, as the
+    marker enters the window, 0.25 s before the beat, until 0.2 s after it, so
+    a player who answers it in 0.2–0.45 s, as a person does, is on the beat
+    (review 015, finding 1: lit 0.1 s before the beat, a player answering in
+    0.35 s could not finish the step); her ear flicks and their lamp stay;
   - **a scare, or leaving her** (beyond 12 m for 5 s in steps 2–4, or with
     the bar empty in step 1), stops the courtship and keeps the step it had
     reached; once she is calm, walking up to her within her comfort
