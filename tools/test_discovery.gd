@@ -7,6 +7,9 @@ extends SceneTree
 ## Without --headless, `-- --shots=<dir>` saves a screenshot at each step.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
+## The fox and the sow wander by their own draws: seeded, so every run is the
+## same (review 011, finding 1).
+const SEED := 1901
 const CLOSING_CARD := "The wood knows you now."
 const PLACE_COUNT := 5
 ## The bank's inner foot is at about 50.4 m; the boar's capsule stops short of it.
@@ -26,6 +29,8 @@ func _initialize() -> void:
 		if arg.begins_with("--shots="):
 			shots_dir = arg.trim_prefix("--shots=")
 	world = load(MAIN_SCENE).instantiate()
+	world.get_node("Fox").rng_seed = SEED
+	world.get_node("Sow").rng_seed = SEED
 	root.add_child(world)
 	boar = world.get_node("Boar")
 	card = world.get_node("Interface/PlaceCard")

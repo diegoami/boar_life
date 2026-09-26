@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The smoke gate: check every text file is UTF-8, import every asset headless,
-# parse every .gd file, run the main scene for FRAMES frames, then run the
+# parse every .gd file of the project (not under .claude/ or anything git
+# ignores), run the main scene for FRAMES frames, then run the
 # discovery test, the fox test, the camera test, the sow test, the courtship
 # test and the piglets test. Fails on a bad encoding, a non-zero exit, any
 # engine or script error line, or if any test does not report PASS.
@@ -39,15 +40,37 @@ if [ "$(not_utf8 "$canary" "$latin" "$clean")" != "$(printf '%s\n%s' "$canary" "
 	exit 1
 fi
 
-# The files to check: tracked and untracked-but-not-ignored in a git checkout,
-# otherwise everything outside .godot/ and .git/; minus the patterns
-# .gitattributes marks binary, so the two lists cannot drift apart.
-if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+# The project's files: tracked and untracked-but-not-ignored in a git checkout,
+# otherwise everything outside .godot/, .git/ and .claude/. The encoding check
+# and the parse step both use this list, so neither reads what git ignores,
+# such as another session's worktree under .claude/worktrees/, a checkout of
+# its own whose scripts clash with these (review 011, finding 6).
+# Git's list is trusted only when the project is the top of its own work tree:
+# a copy inside another repository may be ignored by it, whole or in part, and
+# git would then leave its files out (review 014, round 01, finding 3).
+if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+		&& [ -z "$(git -C "$PROJECT" rev-parse --show-prefix 2>/dev/null)" ]; then
 	mapfile -d '' candidates < <(git -C "$PROJECT" ls-files -z --cached --others --exclude-standard)
 else
-	mapfile -d '' candidates < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git \) -prune \
+	mapfile -d '' candidates < <(cd "$PROJECT" && find . \( -path ./.godot -o -path ./.git -o -path ./.claude \) -prune \
 		-o -type f -print0)
 fi
+# A list without this script, or without any script, is the wrong list, and
+# every check below would pass on nothing: a safety net under the rule above
+# (a copy that an enclosing repository ignored whole once listed no file).
+listed_gate=false
+listed_scripts=0
+for file in "${candidates[@]}"; do
+	[[ ${file#./} == tools/gates.sh ]] && listed_gate=true
+	[[ $file == *.gd ]] && listed_scripts=$((listed_scripts + 1))
+done
+if ! $listed_gate || [ "$listed_scripts" -eq 0 ]; then
+	echo "gates: FAIL — the project's file list holds ${#candidates[@]} file(s), $listed_scripts script(s) and $($listed_gate && echo "tools/gates.sh" || echo "not tools/gates.sh"): is $PROJECT in a folder git ignores?"
+	exit 1
+fi
+
+# The text files: the list minus the patterns .gitattributes marks binary, so
+# the two lists cannot drift apart.
 mapfile -t binary_patterns < <(awk '$2 == "binary" { print $1 }' "$PROJECT/.gitattributes" 2>/dev/null)
 text_files=()
 for file in "${candidates[@]}"; do
@@ -77,10 +100,12 @@ run() {
 
 run --import
 
-# Parse every script, so one that no scene loads is still checked.
+# Parse every script in the list, so one that no scene loads is still checked.
 while IFS= read -r script; do
 	run --check-only --script "res://${script#./}"
-done < <(cd "$PROJECT" && find . -name '*.gd' -not -path './.godot/*' | sort)
+done < <(for file in "${candidates[@]}"; do
+	[[ $file == *.gd && -f "$PROJECT/$file" ]] && printf '%s\n' "$file"
+done | sort)
 
 run --quit-after "$FRAMES"
 run --fixed-fps 60 --script res://tools/test_discovery.gd
