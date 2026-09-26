@@ -550,6 +550,165 @@
   test's boar retries the head approach from her other end and, held up
   again and again, sidesteps longer and farther round (seeds 1–10 pass).
 
+### F-3, second slice, follow-up — The courtship made playable
+
+- **Status:** accepted — iteration 8, branch `courtship-playable`
+- **The owner's words** (2026-09-25, quoted verbatim), after playing `main`:
+  "well my problem is that I hardly manage to reproduce, I spook here and the
+  only time I got to phase 2 I was not able to understand when to tap on
+  rythm". This is the courtship's done-when item "the owner … can court her by
+  following the instructions alone", waived at the merge, failing in play: a
+  defect, fixed by this change (`PRINCIPLES.md`).
+- **Player value:** the courtship is the game's minigame and its prize (the
+  piglets) comes after it. Today a player scares her in step 1 and cannot read
+  the beat in step 2. After this change, walking behind her is enough to win
+  step 1, the beat is shown so it can be hit, and a scare costs time, not the
+  whole courtship.
+- **Scope:**
+  - **Step 1, much easier** (owner decision 1). While the boar walks, not
+    runs, within about 3–12 m of her, she keeps leading him on through her home
+    and the bar fills; she no longer walks off from a walking boar in that
+    band. Nearer than about 3 m she steps on ahead instead of taking fright; if
+    he stops, she waits and the bar holds. Only running or attacking near her
+    scares her. Near the edge and the places she keeps the ways on that #13
+    gave her, so she never stands still for good.
+  - **Step 2, a rhythm bar** (owner decision 2). The panel shows a bar with a
+    marker sliding to a target on every beat, and a large "GRUNT" flash on the
+    beat; the beat is slower, about 1.2 s, and the window wider, about a
+    quarter of a second each side. Her ear flicks stay, on the same beat. Four
+    good grunts in a row finish it; three misses in a row start the row again,
+    within step 2.
+  - **A scare keeps the step reached** (owner decision 3). Running at her or
+    attacking near her makes her run as now; once she settles and he walks up
+    again, the courtship resumes at the step it had reached, with that step's
+    own progress begun again.
+  - **Steps 3 and 4** keep their rules; the panel shows where to stand for the
+    nudge (her flank, her middle) plainly enough to be found without trying.
+  - **The panel** says what to do at every moment, in words a first-time player
+    follows; the deferred tidy-up findings on it are answered here (the opening
+    line on a fall back, the advice at (−46, 0)).
+  - **Deferred from the tidy-up, answered here:** courtship seed 42, the
+    untested last fallback walk if still true, and the stale lines in the
+    `CLAUDE.md` courtship row.
+- **Done when:**
+  - `bash tools/gates.sh` is green, on fresh copies and in CI;
+  - `tools/test_courtship.gd`, changed to the new rules and made to fail first
+    against the old ones, checks each step, each failure and each scare;
+  - **a scripted first-time player**, new in the test, that knows nothing but
+    the panel: it reads the panel's text each frame for what to do and which
+    key to press, and in step 2 presses on the rhythm bar's cue, and it courts
+    her to the couple from several starts and seeds; the test fails if it
+    cannot — so the panel is shown to be enough;
+  - courtship seeds 1–10 and 42 pass; the sow, fox, camera, discovery and
+    piglets tests still pass;
+  - the frames show each step's panel, the rhythm bar mid-beat and on the beat;
+  - **the owner plays it and courts her to the couple by following the panel.**
+- **Out of scope:** sounds (the grunt and the beat stay visual), the nest's
+  look and the piglets' coat, a practice mode, difficulty settings.
+- **Owner decisions** (2026-09-25, the owner took the recommended default on
+  all three):
+  1. **Owner decision:** step 1 much easier: walking within about 3–12 m fills
+     the bar and only running or attacking scares her. Recommended default:
+     that. Reason: the owner could hardly get past step 1; stop-and-go
+     following was the hard part. The alternatives were a slightly easier
+     stop-and-go, or leaving step 1 as it is.
+  2. **Owner decision:** a rhythm bar on the panel, a slower beat and a wider
+     window. Recommended default: that. Reason: the owner could not tell when
+     to grunt from her ear flicks. The alternative was only a slower beat and a
+     wider window, with the ears as the cue.
+  3. **Owner decision:** a scare keeps the step reached. Recommended default:
+     that. Reason: losing the whole courtship to one mistake made it feel
+     impossible. The alternative was starting again from step 1, as now.
+  4. **Owner decision** (2026-09-26, after review 015, round 01, finding 4):
+     forgive misses. A miss no longer undoes the good grunts; only three
+     misses in a row start the four again, still in step 2, and a good grunt
+     clears the misses. Recommended default: that. Reason: as built, every
+     miss already started the row again, so the Misses counter meant
+     nothing, and forgiving a miss suits "much easier". The alternatives
+     were dropping the counter, or leaving it as built.
+  5. **Owner decision** (2026-09-26, after review 015, round 02, finding 1):
+     one grunt a beat counts. A second grunt on the same beat makes that
+     beat a miss, taking back its good grunt, and it counts towards the
+     three misses in a row; misses otherwise stay forgiven. Recommended
+     default: that. Reason: with misses forgiven, tapping steadily two or
+     three times a beat, without watching the beat, finished step 2 from
+     any phase, which made the step pointless. The alternative was
+     accepting that on the record.
+  6. **Owner decision** (2026-09-26, after review 015, round 03, finding 1):
+     forgive one miss. Two misses in a row, not three, start the four good
+     grunts again; decision 5's one grunt a beat stays. Recommended default:
+     that. Reason: with two misses forgiven, tapping every 0.8–0.9 s gave a
+     hit and two forgiven misses every two beats, so tapping without
+     watching the beat still won. The alternatives were accepting it on the
+     record, or narrowing the window, not recommended since it makes the
+     step hard at human reaction times. **Accepted on the record:** tapping
+     at about the beat's own pace, every 1.05–1.35 s, drifts through the
+     0.5 s window and can land four beats in a row; no rule about misses
+     closes it, only a narrower window, and it is close to keeping the
+     rhythm.
+- **Invented under artistic license** (reversible): the 3–12 m band, the
+  1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
+  stepping ahead nearer than 3 m, the panel's wording.
+  As built, all exports and constants in `scripts/sow.gd` unless named:
+  - **step 1:** it still begins when a walking boar comes within her comfort
+    distance, 5 m, while she is calm. The bar fills while he walks (0.2–3 m/s)
+    3–12 m from her, whatever way she finds; she leads on at 1.4 m/s, on the
+    walks on that #13 gave her. Nearer than 3.5 m she steps on ahead at 3 m/s,
+    faster than his walk, along her way on, until he is 4.5 m off, picking a
+    new way on when hers leads at him (review 015, finding 2: with him set on
+    her way she ran straight at him); only with no way on open does she turn
+    from him as when wary (in a pocket at the edge that took her back past him
+    within 2.2 m), and only cornered within 3.2 m does she run, so the first
+    slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she is
+    and the bar holds. Beyond 12 m it drains 1 s a second; with it empty and
+    him beyond 12 m for 5 s she loses interest;
+  - step 2:** a beat of 1.2 s and a window of 0.25 s either side; one miss is
+    forgiven and two misses in a row start the good grunts again, still in
+    step 2 (owner decisions 4 and 6); a second grunt on one beat makes it a
+    miss and takes back its good grunt (owner decision 5); a beat that passes
+    with no grunt near it, judged half a beat after it, is a miss too, and the
+    panel counts each, "a miss (1 of 2)"; she hears him within 12 m, and
+    nearer than 3.5 m she steps away from him. The rhythm bar
+    (`scripts/instruction_panel.gd`) is 440 px and spans one beat, half a beat
+    either side of a line in its middle; its marker slides from the left end
+    to the line on every beat and on to the right end, the window drawn green
+    about the line, and turns green on a hit and orange on a miss; "GRUNT!"
+    lights, and the window brightens, as the marker enters the window, 0.25 s
+    before the beat, until 0.2 s after it, so a player who answers it in
+    0.2–0.45 s, as a person does, is on the beat (review 015, finding 1: lit
+    0.1 s before the beat, a player answering in 0.35 s could not finish the
+    step); her ear flicks and their lamp stay;
+  - **a scare, or leaving her** (beyond 12 m for 5 s in steps 2–4, or with
+    the bar empty in step 1), stops the courtship and keeps the step it had
+    reached; once she is calm, walking up to her within her comfort
+    distance goes on at that step, its progress begun again, and for 4 s
+    the panel says the courtship goes on from that step;
+  - **steps 3 and 4:** a ring on the ground, yellow, green once a nudge
+    would reach her, 1.7 m out from her middle, square to her flank, on
+    the boar's side of her unless his body standing on it facing her (0.9 m
+    behind the ring) would meet a trunk there; the rules are unchanged;
+  - **the couple:** having stood once beside a standing boar, she wanders
+    next (the courtship test's seed 42: five stands in a row, 21 s);
+  - **the lead walks:** a walk on stays clear of him by her comfort
+    distance, or by where he stands when he is nearer; the random pass with
+    no home rule before the sweep is gone (review 009, round 02, finding 1:
+    no check saw it, and with the sweep in place the gate stayed green
+    without it);
+  - **the panel:** its lines are there; it keeps its 1000 px width, each
+    line of the rush notice on its own.
+- **Deferred from the tidy-up, as answered:** courtship seed 42 passes; the
+  untested random lead-walk pass is removed rather than tested; the
+  courtship's opening line shows only when it begins, and "goes on from
+  step N" when it goes on after a scare, never on a step reached in play
+  (review 009, round 02, finding 3); at (−46, 0), where no way on is open
+  while he stands, the bar no longer waits on her leading, and the panel
+  says she waits for him and to walk after her, which finishes the step
+  (review 013, round 04, finding 4) — no invented fix was needed; the
+  `CLAUDE.md` courtship row is rewritten, and its 64th-start freeze is
+  named as the first pocket, which #13 took on (review 013, round 04,
+  finding 2); `CLAUDE.md`'s unwrapped line is wrapped (review 014, round
+  02, finding 3).
+
 ### F-3, third slice — The piglets
 
 - **Status:** landed — 2026-09-25, pull request #11, tag `f3-piglets`
