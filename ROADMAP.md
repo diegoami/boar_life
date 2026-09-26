@@ -634,6 +634,18 @@
      three times a beat, without watching the beat, finished step 2 from
      any phase, which made the step pointless. The alternative was
      accepting that on the record.
+  6. **Owner decision** (2026-09-26, after review 015, round 03, finding 1):
+     forgive one miss. Two misses in a row, not three, start the four good
+     grunts again; decision 5's one grunt a beat stays. Recommended default:
+     that. Reason: with two misses forgiven, tapping every 0.8–0.9 s gave a
+     hit and two forgiven misses every two beats, so tapping without
+     watching the beat still won. The alternatives were accepting it on the
+     record, or narrowing the window, not recommended since it makes the
+     step hard at human reaction times. **Accepted on the record:** tapping
+     at about the beat's own pace, every 1.05–1.35 s, drifts through the
+     0.5 s window and can land four beats in a row; no rule about misses
+     closes it, only a narrower window, and it is close to keeping the
+     rhythm.
 - **Invented under artistic license** (reversible): the 3–12 m band, the
   1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
   stepping ahead nearer than 3 m, the panel's wording.
@@ -650,13 +662,13 @@
     slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she is
     and the bar holds. Beyond 12 m it drains 1 s a second; with it empty and
     him beyond 12 m for 5 s she loses interest;
-  - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; a miss is
-    forgiven and three misses in a row start the good grunts again, still in
-    step 2 (owner decision 4); a second grunt on one beat makes it a miss and
-    takes back its good grunt (owner decision 5); a beat that passes with no
-    grunt near it, judged half a beat after it, is a miss too, and the panel
-    counts each, "a miss (1 of 3)"; she hears him within 12 m, and nearer than
-    3.5 m she steps away from him. The rhythm bar
+  - step 2:** a beat of 1.2 s and a window of 0.25 s either side; one miss is
+    forgiven and two misses in a row start the good grunts again, still in
+    step 2 (owner decisions 4 and 6); a second grunt on one beat makes it a
+    miss and takes back its good grunt (owner decision 5); a beat that passes
+    with no grunt near it, judged half a beat after it, is a miss too, and the
+    panel counts each, "a miss (1 of 2)"; she hears him within 12 m, and
+    nearer than 3.5 m she steps away from him. The rhythm bar
     (`scripts/instruction_panel.gd`) is 440 px and spans one beat, half a beat
     either side of a line in its middle; its marker slides from the left end
     to the line on every beat and on to the right end, the window drawn green
