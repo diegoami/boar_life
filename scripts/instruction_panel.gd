@@ -379,6 +379,8 @@ func _grunt_status(distance: float) -> void:
 		_status("On the beat!    " + tally, GOOD)
 	elif verdict == &"miss":
 		_status("Off the beat — a miss (%d of %d).    %s" % [sow.misses_in_a_row, sow.misses_allowed, tally], WARN)
+	elif verdict == &"twice":
+		_status("Two grunts on one beat — that beat is a miss (%d of %d). One grunt a beat.    %s" % [sow.misses_in_a_row, sow.misses_allowed, tally], WARN)
 	elif verdict == &"silent":
 		_status("No grunt on that beat — a miss (%d of %d).    %s" % [sow.misses_in_a_row, sow.misses_allowed, tally], WARN)
 	elif verdict == &"again":

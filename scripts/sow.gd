@@ -101,7 +101,8 @@ signal piglets_born(count: int)
 ## Good grunts that finish the step. A miss is forgiven: only this many
 ## misses in a row start the good grunts again from none, still in step 2,
 ## and a good grunt clears the misses (owner decision 4 of the follow-up,
-## 2026-09-26). A beat that passes with no grunt is a miss too.
+## 2026-09-26). A beat that passes with no grunt is a miss too, and so is a
+## beat with two grunts, which loses its good grunt (owner decision 5).
 @export var grunts_needed := 4
 @export var misses_allowed := 3
 ## Step 3: the boar's snout within this of her flank, beside her middle and
@@ -253,8 +254,9 @@ var beats := 0
 var grunted_beat := 0
 var checked_beat := 0
 ## The last beat a grunt was nearest to, counted or not: a beat no grunt came
-## near is a miss once half a beat has passed.
-var touched_beat := 0
+## near is a miss once half a beat has passed, and a second grunt near one
+## makes it a miss.
+var touched_beat := -1
 var good_grunts := 0
 var misses_in_a_row := 0
 ## The whole courtship: how long the boar has been beyond the band.
@@ -555,8 +557,19 @@ func _on_boar_grunted() -> void:
 		return
 	var nearest := roundi(beat_clock / beat_interval)
 	var offset := beat_offset()
+	# One grunt a beat counts: a second grunt nearest the same beat makes
+	# that beat a miss, taking back its good grunt if it had one (owner
+	# decision 5 of the follow-up, 2026-09-26: with misses forgiven, tapping
+	# steadily two or three times a beat, never watching it, finished step
+	# 2 from any phase).
+	var second := nearest == touched_beat
 	touched_beat = nearest
-	if offset != INF and offset >= -beat_early and offset <= beat_late and nearest != grunted_beat:
+	if second:
+		if grunted_beat == nearest:
+			grunted_beat = -1
+			good_grunts = maxi(good_grunts - 1, 0)
+		_count_miss(&"twice")
+	elif offset != INF and offset >= -beat_early and offset <= beat_late:
 		grunted_beat = nearest
 		good_grunts += 1
 		misses_in_a_row = 0
@@ -568,8 +581,8 @@ func _on_boar_grunted() -> void:
 		_set_step(3)
 
 
-## A miss, `how` it came (&"miss", off the beat or a second grunt on one
-## beat; &"silent", a beat with no grunt): forgiven, unless it is the third
+## A miss, `how` it came (&"miss", off the beat; &"twice", a second grunt
+## on one beat; &"silent", a beat with no grunt): forgiven, unless it is the third
 ## in a row, which starts the good grunts again from none, still in step 2.
 func _count_miss(how: StringName) -> void:
 	misses_in_a_row += 1
@@ -666,7 +679,7 @@ func _set_step(step: int) -> void:
 	beats = 0
 	grunted_beat = 0
 	checked_beat = 0
-	touched_beat = 0
+	touched_beat = -1
 	good_grunts = 0
 	misses_in_a_row = 0
 	away_time = 0.0
