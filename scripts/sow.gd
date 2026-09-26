@@ -98,13 +98,15 @@ signal piglets_born(count: int)
 @export var beat_interval := 1.2
 @export var beat_early := 0.25
 @export var beat_late := 0.25
-## Good grunts that finish the step. A miss is forgiven: only this many
-## misses in a row start the good grunts again from none, still in step 2,
-## and a good grunt clears the misses (owner decision 4 of the follow-up,
-## 2026-09-26). A beat that passes with no grunt is a miss too, and so is a
-## beat with two grunts, which loses its good grunt (owner decision 5).
+## Good grunts that finish the step. One miss is forgiven: this many misses
+## in a row start the good grunts again from none, still in step 2, and a
+## good grunt clears the misses (owner decisions 4 and 6 of the follow-up,
+## 2026-09-26: with two forgiven, tapping every 0.8-0.9 s, never watching the
+## beat, got a hit and two misses every two beats, and finished the step). A
+## beat that passes with no grunt is a miss too, and so is a beat with two
+## grunts, which loses its good grunt (owner decision 5).
 @export var grunts_needed := 4
-@export var misses_allowed := 3
+@export var misses_allowed := 2
 ## Step 3: the boar's snout within this of her flank, beside her middle and
 ## facing her, and he nudges.
 @export var nudge_reach := 1.5

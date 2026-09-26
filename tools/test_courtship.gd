@@ -4,8 +4,11 @@ extends SceneTree
 ## grunts, nudges, rests, runs and attacks by key events. It checks that each
 ## step completes as described and the four make the couple, with the card;
 ## that each step's failure works, and that a scare keeps the step reached;
-## that holding keys, mashing them, tapping steadily without watching the
-## beat, and standing still never finish it; that the
+## that holding keys, mashing them, tapping without watching the beat — every
+## 0.4–0.9 s, or at random 0.5–1.0 s apart — and standing still never finish
+## it (tapping at about the beat's own pace, every 1.05–1.35 s, drifts
+## through the window and can land four beats: the owner accepted that, as
+## close to keeping the rhythm, and the test does not claim it); that the
 ## panel names the right step and keys at every stage, and in step 2 shows the
 ## beat on its rhythm bar; that the boar's gestures are head movements, never
 ## the attack clips; that as a couple she walks with the boar through the
@@ -38,7 +41,9 @@ const LOSE_INTEREST := 5.0
 const BEAT := 1.2
 const WINDOW := 0.25
 const GRUNTS := 4
-const MISSES := 3
+## Misses in a row that start the good grunts again (owner decision 6: one
+## miss is forgiven).
+const MISSES := 2
 const NUDGE_REACH := 1.5
 const REST_TIME := 3.0
 const FLOOR := 2.5
@@ -125,7 +130,10 @@ const SWEEP_SPOTS: Array[Array] = [
 const TRUNK_OUT := 2.82
 ## Steady tapping in step 2: a tap every so many seconds, from so many
 ## seconds after a flick.
-const TAP_RATES: Array[float] = [0.4, 0.5, 0.6, 0.7]
+const TAP_RATES: Array[float] = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+## Irregular tapping: this many trials of taps at random 0.5–1.0 s apart,
+## each from its own fixed seed.
+const IRREGULAR_TRIALS := 6
 const TAP_PHASES: Array[float] = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 ## Where the boar is set on her way on in step 1.
 const ON_HER_WAY_SPOTS: Array[Vector3] = [
@@ -627,13 +635,15 @@ func _step_one() -> void:
 
 ## The rhythm bar and her ears keep one steady beat; standing still and
 ## holding the grunt key do not finish it; grunts from too far are not heard;
-## the window is about a quarter of a second either side of the beat; three
-## misses start the row again within step 2; mashing does not finish it;
+## the window is about a quarter of a second either side of the beat; one
+## miss is forgiven and two start the row again within step 2; a second
+## grunt on a beat is a miss; mashing and tapping without watching the beat
+## do not finish it;
 ## walking at her, she steps away; an attack stops it, and walking up again
 ## goes on at step 2; four on the beat finish it.
 func _step_two() -> void:
 	_says("step 2: the panel says to grunt when the marker reaches the line and GRUNT flashes, with the keys and where to stand",
-		["Courtship 2 of 4", "grunt", "marker reaches the line", "GRUNT lights as it enters the green", "E / pad B", "3 misses in a row start them again", "Misses", "stay 4–12 m from her"])
+		["Courtship 2 of 4", "grunt", "marker reaches the line", "GRUNT lights as it enters the green", "E / pad B", "2 misses in a row start them again", "Misses", "stay 4–12 m from her"])
 	_check(not panel.text().contains("goes on"),
 		"reached from step 1, step 2's panel does not say the courtship goes on, as it does after a scare (%s)" % panel.status.text)
 	var flicks: Array[int] = []
@@ -739,10 +749,10 @@ func _step_two() -> void:
 		"two grunts on her flicks from %.1f m, beyond %.0f m, are not heard: neither counts on the beat nor as a miss, and the panel says she cannot hear him (%s, then %s; judged %s)"
 			% [far_from, FOLLOW_FAR, far_before, far_after, judged])
 	await _close_to(7.0, 8.0)
-	# Owner decision 4 of the follow-up: a miss is forgiven; three in a row
-	# start the good grunts again from none, still in step 2. One on the
-	# beat, then three 0.45 s off it: the first two misses leave the good
-	# grunt counted, the third clears it.
+	# Owner decisions 4 and 6 of the follow-up: one miss is forgiven; two in
+	# a row start the good grunts again from none, still in step 2. One on
+	# the beat, then two 0.45 s off it: the first miss leaves the good grunt
+	# counted, the second clears it.
 	await _grunt_at(0.0)
 	await _physics_frames(3)
 	var one_hit := _tally()
@@ -755,28 +765,26 @@ func _step_two() -> void:
 		misses.append(_tally())
 		said_misses.append(panel.text().contains("a miss (%d of %d)" % [miss + 1, MISSES]))
 		said_again = said_again or panel.text().contains("start again from none")
-	_check(sow.courtship_step == 2 and one_hit.x >= 1 and one_hit.y == 0 and misses[0] == Vector2i(one_hit.x, 1) and misses[1] == Vector2i(one_hit.x, 2)
-			and said_misses[0] and said_misses[1],
-		"a miss is forgiven: one on the beat, then two grunts 0.45 s off it, and the good grunts still count, the panel counting the misses (%s, then %s)" % [one_hit, misses.slice(0, 2)])
-	_check(sow.courtship_step == 2 and misses[2] == Vector2i(0, 0) and said_again,
-		"the third miss in a row starts the good grunts again from none, still in step 2, and the panel says so plainly (step %d; %s)" % [sow.courtship_step, misses[2]])
-	# The window: 0.2 s either side counts, 0.35 s either side misses without
-	# undoing the good grunts, and one on the beat clears the misses.
+	_check(sow.courtship_step == 2 and one_hit.x >= 1 and one_hit.y == 0 and misses[0] == Vector2i(one_hit.x, 1) and said_misses[0],
+		"one miss is forgiven: one on the beat, then a grunt 0.45 s off it, and the good grunt still counts, the panel counting the miss (%s, then %s)" % [one_hit, misses[0]])
+	_check(sow.courtship_step == 2 and misses[1] == Vector2i(0, 0) and said_again,
+		"the second miss in a row starts the good grunts again from none, still in step 2, and the panel says so plainly (step %d; %s)" % [sow.courtship_step, misses[1]])
+	# The window: 0.2 s either side counts, 0.35 s after and before misses
+	# without undoing the good grunts, and one on the beat clears the miss.
 	var tallies: Array[Vector2i] = []
-	for offset in [0.2, -0.2, 0.35, -0.35, 0.0]:
+	for offset in [0.2, -0.2, 0.35, 0.0, -0.35]:
 		await _grunt_at(offset)
 		await _physics_frames(3)
 		tallies.append(_tally())
 	_check(sow.courtship_step == 2 and tallies[0] == Vector2i(1, 0) and tallies[1] == Vector2i(2, 0),
 		"a grunt 0.2 s after a beat and one 0.2 s before the next both count: the window is about %.2f s either side (%s, then %s)" % [WINDOW, tallies[0], tallies[1]])
-	_check(sow.courtship_step == 2 and tallies[2] == Vector2i(2, 1) and tallies[3] == Vector2i(2, 2) and tallies[4] == Vector2i(3, 0),
-		"grunts 0.35 s after and before a beat miss, and leave her in step 2 with the good grunts kept; one on the beat clears the misses (%s, %s, then %s)" % [tallies[2], tallies[3], tallies[4]])
+	_check(sow.courtship_step == 2 and tallies[2] == Vector2i(2, 1) and tallies[3] == Vector2i(3, 0) and tallies[4] == Vector2i(3, 1),
+		"grunts 0.35 s after and before a beat miss, and leave her in step 2 with the good grunts kept; one on the beat between clears the miss (%s, %s, then %s)" % [tallies[2], tallies[3], tallies[4]])
 	await _shot("step2_grunt_miss")
-	# Three misses to start again, then two grunts on one flick, 0.05 s
+	# A second miss to start again, then two grunts on one flick, 0.05 s
 	# apart: the first is on the beat, and the second makes that beat a miss,
 	# taking its good grunt back (owner decision 5).
-	for miss in range(MISSES):
-		await _grunt_at(0.45)
+	await _grunt_at(0.45)
 	await _grunt_at(0.0)
 	await _physics_frames(3)
 	var first := _tally()
@@ -785,8 +793,10 @@ func _step_two() -> void:
 	var second := _tally()
 	_check(first == Vector2i(1, 0) and second == Vector2i(0, 1) and panel.text().contains("Two grunts on one beat"),
 		"a second grunt on the same flick makes that beat a miss, taking back its good grunt, and the panel says so (%s, then %s)" % [first, second])
-	# A beat that passes with no grunt is a miss too: two more, standing
-	# silent, make three in a row.
+	# A beat that passes with no grunt is a miss too: after one on the beat
+	# to clear the miss, a silent beat is a miss, and a second starts again.
+	await _grunt_at(0.0)
+	await _physics_frames(3)
 	var silent: Array[Vector2i] = []
 	var said_silent := false
 	for beat in range(2):
@@ -797,8 +807,8 @@ func _step_two() -> void:
 			if _tally() != before:
 				break
 		silent.append(_tally())
-	_check(sow.courtship_step == 2 and silent == [Vector2i(0, 2), Vector2i(0, 0)] and said_silent,
-		"a beat that passes with no grunt is a miss too, and the panel says so: two such after one off the beat start the good grunts again (%s)" % [silent])
+	_check(sow.courtship_step == 2 and silent == [Vector2i(1, 1), Vector2i(0, 0)] and said_silent,
+		"a beat that passes with no grunt is a miss too, and the panel says so: two such in a row start the good grunts again (%s)" % [silent])
 	# Mashing from a flick on, so that the first grunts land on the beat.
 	await _next_flick()
 	var reached_three := false
@@ -1561,11 +1571,32 @@ func _steady_tapping() -> void:
 				if sow.courtship_step != 2:
 					finished.append("every %.1f s from %.1f s after a flick: step %d after %.1f s" % [rate, phase, sow.courtship_step, frame / 60.0])
 					break
-	sow._set_step(2)
-	await _physics_frames(3)
 	_check(trials == TAP_RATES.size() * TAP_PHASES.size() and finished.is_empty(),
 		"tapping the grunt key steadily, never watching the beat, every %s s from %d phases of the beat, 20 s each, never finishes step 2 (%d trials; %s)"
 			% [TAP_RATES, TAP_PHASES.size(), trials, "none finished" if finished.is_empty() else "; ".join(finished)])
+	# Irregular tapping, 0.5–1.0 s apart, each trial on its own fixed seed
+	# (review 015, round 03: 4 of 6 such trials finished with two misses
+	# forgiven).
+	var irregular: Array[String] = []
+	var gaps := RandomNumberGenerator.new()
+	for trial in range(IRREGULAR_TRIALS):
+		gaps.seed = 1000 + trial
+		sow._set_step(2)
+		await _next_flick()
+		var next_tap := 0.0
+		for frame in range(30 * 60):
+			if frame / 60.0 >= next_tap:
+				_key_tap(KEY_E)
+				next_tap += gaps.randf_range(0.5, 1.0)
+			await physics_frame
+			if sow.courtship_step != 2:
+				irregular.append("trial %d: step %d after %.1f s" % [trial, sow.courtship_step, frame / 60.0])
+				break
+	sow._set_step(2)
+	await _physics_frames(3)
+	_check(irregular.is_empty(),
+		"tapping the grunt key at random 0.5–1.0 s apart, never watching the beat, %d trials of 30 s, never finishes step 2 (%s)"
+			% [IRREGULAR_TRIALS, "none finished" if irregular.is_empty() else "; ".join(irregular)])
 
 
 ## Four grunts on the beat finish step 2; each counts on the panel. The
