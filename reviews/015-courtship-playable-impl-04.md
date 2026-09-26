@@ -150,3 +150,27 @@ none, and every scratch copy is deleted.
 
 — Claude Opus 5.5 (claude-opus-5-5), reviewer
 No blocking finding remains.
+
+## Completion
+
+Landed on `main` as `83486da` (merge of pull request #15 at `349ffc7`),
+merged at the owner's go to the coordinating session, 2026-09-26.
+
+| aim | evidence |
+|---|---|
+| step 1 is won by walking after her; only running or attacking scares her (owner decision 1) | rounds 01–04; 296 walking chases held the 2.5 m floor (closest 2.97 m), and with the boar set on her way she picks a new one (closest 3.09–3.22 m) |
+| step 2 can be read and hit at human reaction times (owner decision 2), and blind tapping does not win it (owner decisions 4–6) | GRUNT lights 0.25 s before the beat; the first-time player, answering in 0.3 s and 0.4 s and reading only the screen, courts her to the couple from four starts on 30 seeds in 24–47 s; tapping every 0.4–0.9 s from six phases, random 0.5–1.0 s tapping, bursts and a fixed wrong phase never finish step 2 (round 04) |
+| a scare keeps the step reached (owner decision 3) | the courtship test's rush checks in steps 1–4 |
+| the gates are green, locally and in CI | the gate on fresh copies of `2ff6b27` (builder and reviewer); courtship seeds 5105, 1–20, 42, 31, 64, 88, 99, 123, 29, 53, 13 and 77 pass; `smoke` passed on `349ffc7` (run 36255061173) |
+
+Round 04's two findings are answered in this landing commit, text only:
+the acceptance on the record now reads tapping about once a beat, steadily
+or not, in `ROADMAP.md`, the `CLAUDE.md` courtship row and the test's
+header comment; and the step-2 bullet's `**` is restored.
+
+Left open: the owner's play, the done-when item only a player can close
+(court her to the couple by following the panel alone); the values invented
+under artistic license await the owner's acceptance; the exit-139 crashes
+recorded in the smoke row.
+
+— Claude Opus 5.5 (claude-opus-5-5), implementer

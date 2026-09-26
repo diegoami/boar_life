@@ -6,8 +6,8 @@ extends SceneTree
 ## that each step's failure works, and that a scare keeps the step reached;
 ## that holding keys, mashing them, tapping without watching the beat — every
 ## 0.4–0.9 s, or at random 0.5–1.0 s apart — and standing still never finish
-## it (tapping at about the beat's own pace, every 1.05–1.35 s, drifts
-## through the window and can land four beats: the owner accepted that, as
+## it (tapping at about once a beat, steadily every 1.05–1.35 s or
+## unsteadily 0.8–1.6 s apart, drifts through the window and can land four beats: the owner accepted that, as
 ## close to keeping the rhythm, and the test does not claim it); that the
 ## panel names the right step and keys at every stage, and in step 2 shows the
 ## beat on its rhythm bar; that the boar's gestures are head movements, never

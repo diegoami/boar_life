@@ -552,7 +552,7 @@
 
 ### F-3, second slice, follow-up — The courtship made playable
 
-- **Status:** accepted — iteration 8, branch `courtship-playable`
+- **Status:** landed — 2026-09-26, pull request #15, tag `f3-courtship-playable`
 - **The owner's words** (2026-09-25, quoted verbatim), after playing `main`:
   "well my problem is that I hardly manage to reproduce, I spook here and the
   only time I got to phase 2 I was not able to understand when to tap on
@@ -642,10 +642,12 @@
      watching the beat still won. The alternatives were accepting it on the
      record, or narrowing the window, not recommended since it makes the
      step hard at human reaction times. **Accepted on the record:** tapping
-     at about the beat's own pace, every 1.05–1.35 s, drifts through the
-     0.5 s window and can land four beats in a row; no rule about misses
-     closes it, only a narrower window, and it is close to keeping the
-     rhythm.
+     at about once a beat, steadily at the beat's own pace (every
+     1.05–1.35 s) or unsteadily (0.8–1.6 s apart), drifts through the 0.5 s
+     window and can land four beats in a row; no rule about misses closes
+     it, only a narrower window, and it is close to keeping the rhythm
+     (review 015, round 04, finding 1: the round-03 table the owner decided
+     from showed both).
 - **Invented under artistic license** (reversible): the 3–12 m band, the
   1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
   stepping ahead nearer than 3 m, the panel's wording.
@@ -662,7 +664,7 @@
     slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she is
     and the bar holds. Beyond 12 m it drains 1 s a second; with it empty and
     him beyond 12 m for 5 s she loses interest;
-  - step 2:** a beat of 1.2 s and a window of 0.25 s either side; one miss is
+  - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; one miss is
     forgiven and two misses in a row start the good grunts again, still in
     step 2 (owner decisions 4 and 6); a second grunt on one beat makes it a
     miss and takes back its good grunt (owner decision 5); a beat that passes
