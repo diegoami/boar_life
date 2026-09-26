@@ -98,8 +98,10 @@ signal piglets_born(count: int)
 @export var beat_interval := 1.2
 @export var beat_early := 0.25
 @export var beat_late := 0.25
-## Good grunts in a row that finish the step; a miss breaks the row, and this
-## many misses in a row start it again, still in step 2.
+## Good grunts that finish the step. A miss is forgiven: only this many
+## misses in a row start the good grunts again from none, still in step 2,
+## and a good grunt clears the misses (owner decision 4 of the follow-up,
+## 2026-09-26). A beat that passes with no grunt is a miss too.
 @export var grunts_needed := 4
 @export var misses_allowed := 3
 ## Step 3: the boar's snout within this of her flank, beside her middle and
@@ -250,6 +252,9 @@ var beat_clock := 0.0
 var beats := 0
 var grunted_beat := 0
 var checked_beat := 0
+## The last beat a grunt was nearest to, counted or not: a beat no grunt came
+## near is a miss once half a beat has passed.
+var touched_beat := 0
 var good_grunts := 0
 var misses_in_a_row := 0
 ## The whole courtship: how long the boar has been beyond the band.
@@ -425,13 +430,20 @@ func _physics_process(delta: float) -> void:
 		speed = run_speed if running else walk_speed
 		_play(&"Run" if running else &"Walk", speed)
 	elif stepping_ahead and courtship_step == 1:
-		# In step 1 she hurries on along her way on, which never takes her
-		# nearer him (_start_lead_walk), at a run when he corners her; only
-		# with none open does she turn from him as she does when wary (at the
-		# edge, turning from him took her back past him within 2.2 m in the
-		# courtship test's pocket, and a cornered run from him within 2.5 m
-		# in the floor probe, iteration 8).
+		# In step 1 she hurries on along her way on, at a run when he corners
+		# her. A way on never leads nearer him when it is picked
+		# (_start_lead_walk), but he may since have come round onto it: then
+		# she picks a new one (review 015, finding 2: with him set on her
+		# way, she ran straight at him). Only with none open does she turn
+		# from him as she does when wary (at the edge, turning from him took
+		# her back past him within 2.2 m in the courtship test's pocket, and
+		# a cornered run from him within 2.5 m in the floor probe).
 		direction = _calm_direction(delta)
+		if direction != Vector3.ZERO and boar_distance > 0.001 and direction.dot(-from_boar / boar_distance) > 0.0:
+			activity_time_left = 0.0
+			direction = _calm_direction(delta)
+			if direction.dot(-from_boar / boar_distance) > 0.0:
+				direction = Vector3.ZERO
 		if direction == Vector3.ZERO:
 			direction = _steer_away(from_boar, delta)
 		speed = run_speed if running else step_ahead_speed
@@ -505,11 +517,12 @@ func _court(boar_distance: float, boar_speed: float, delta: float) -> void:
 				beats += 1
 				flick_time_left = FLICK_TIME
 				ears_flicked.emit()
-			# A beat whose window closed with no grunt breaks the row.
-			if checked_beat < beats and beat_clock > float(beats) * beat_interval + beat_late:
+			# A beat that passed with no grunt near it, judged half a beat
+			# after it, when no later grunt can be nearest to it, is a miss.
+			if checked_beat < beats and beat_clock >= (float(beats) + 0.5) * beat_interval:
 				checked_beat = beats
-				if grunted_beat != beats:
-					good_grunts = 0
+				if touched_beat != beats and grunted_beat != beats:
+					_count_miss(&"silent")
 			if away_time >= lose_interest_time:
 				_stop_courtship()
 		3:
@@ -528,7 +541,8 @@ func _court(boar_distance: float, boar_speed: float, delta: float) -> void:
 
 
 ## Where the rhythm is in step 2: seconds from the nearest beat, negative
-## before it; INF before the first beat is half a beat off.
+## before it; INF before the first beat is half a beat off. The grunt is
+## judged by it, and the panel's rhythm bar is drawn from it.
 func beat_offset() -> float:
 	var nearest := roundi(beat_clock / beat_interval)
 	if nearest < 1:
@@ -540,23 +554,32 @@ func _on_boar_grunted() -> void:
 	if bonded or courtship_step != 2 or _boar_distance() > follow_far_distance:
 		return
 	var nearest := roundi(beat_clock / beat_interval)
-	var offset := beat_clock - float(nearest) * beat_interval
-	if nearest >= 1 and offset >= -beat_early and offset <= beat_late and nearest != grunted_beat:
+	var offset := beat_offset()
+	touched_beat = nearest
+	if offset != INF and offset >= -beat_early and offset <= beat_late and nearest != grunted_beat:
 		grunted_beat = nearest
 		good_grunts += 1
 		misses_in_a_row = 0
 		grunt_verdict = &"hit"
+		grunt_verdict_time_left = 0.6
 	else:
-		good_grunts = 0
-		misses_in_a_row += 1
-		grunt_verdict = &"miss"
-		if misses_in_a_row >= misses_allowed:
-			# The row starts again, still in step 2.
-			misses_in_a_row = 0
-			grunt_verdict = &"again"
-	grunt_verdict_time_left = 1.2 if grunt_verdict == &"again" else 0.6
+		_count_miss(&"miss")
 	if good_grunts >= grunts_needed:
 		_set_step(3)
+
+
+## A miss, `how` it came (&"miss", off the beat or a second grunt on one
+## beat; &"silent", a beat with no grunt): forgiven, unless it is the third
+## in a row, which starts the good grunts again from none, still in step 2.
+func _count_miss(how: StringName) -> void:
+	misses_in_a_row += 1
+	grunt_verdict = how
+	grunt_verdict_time_left = 0.9
+	if misses_in_a_row >= misses_allowed:
+		good_grunts = 0
+		misses_in_a_row = 0
+		grunt_verdict = &"again"
+		grunt_verdict_time_left = 1.5
 
 
 func _on_boar_nudged() -> void:
@@ -643,6 +666,7 @@ func _set_step(step: int) -> void:
 	beats = 0
 	grunted_beat = 0
 	checked_beat = 0
+	touched_beat = 0
 	good_grunts = 0
 	misses_in_a_row = 0
 	away_time = 0.0

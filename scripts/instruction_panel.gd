@@ -34,13 +34,18 @@ const OPENING_TIME := 4.0
 ## either side of the line in its middle, where the marker is on the beat.
 const RHYTHM_WIDTH := 440.0
 const RHYTHM_HEIGHT := 26.0
-## GRUNT flashes from this long before the beat until this long before the
-## window closes, so that a player who answers the flash is on the beat.
-const FLASH_LEAD := 0.1
+## GRUNT lights as the marker enters the green window, the window's early
+## side before the beat, and stays lit until this long before the window
+## closes: a player who answers the flash within 0.2–0.45 s, as a person
+## does, is on the beat, and one who watches the marker reach the line needs
+## no flash at all (review 015, finding 1: lit 0.1 s before the beat, a
+## player answering in 0.35 s missed).
 const FLASH_TAIL := 0.05
 const LINE := Color(1.0, 0.95, 0.75)
 const MARKER := Color(1.0, 1.0, 1.0)
 const WINDOW := Color(0.45, 0.85, 0.4, 0.45)
+## The window, brighter while the marker is in it.
+const WINDOW_LIT := Color(0.55, 1.0, 0.45, 0.8)
 const TRACK := Color(0.12, 0.13, 0.11, 0.9)
 ## The keys that stop the boar and stop it running.
 const STOP_KEYS := "Let go of WASD / left stick  stop   •   Space / let go of RT  walk, not run"
@@ -221,8 +226,8 @@ func _update() -> void:
 			_meter(sow.follow_progress, sow.follow_time)
 		&"grunt":
 			_show("Courtship 2 of 4 — grunt with her",
-				"She stands, and her ears flick on a steady beat. Grunt when the marker reaches the line and GRUNT flashes.\n"
-				+ "E / pad B  grunt   •   %d on the beat in a row   •   stay %.0f–%.0f m from her" % [sow.grunts_needed, ceilf(sow.step_ahead_distance), sow.follow_far_distance])
+				"Her ears flick on a steady beat. Grunt as the marker reaches the line: GRUNT lights as it enters the green.\n"
+				+ "E / pad B  grunt   •   %d on the beat; %d misses in a row start them again   •   stay %.0f–%.0f m from her" % [sow.grunts_needed, sow.misses_allowed, ceilf(sow.step_ahead_distance), sow.follow_far_distance])
 			_grunt_status(distance)
 			meter.visible = true
 			flick.visible = true
@@ -373,16 +378,19 @@ func _grunt_status(distance: float) -> void:
 	elif verdict == &"hit":
 		_status("On the beat!    " + tally, GOOD)
 	elif verdict == &"miss":
-		_status("Off the beat — a miss: the row starts again.    " + tally, WARN)
+		_status("Off the beat — a miss (%d of %d).    %s" % [sow.misses_in_a_row, sow.misses_allowed, tally], WARN)
+	elif verdict == &"silent":
+		_status("No grunt on that beat — a miss (%d of %d).    %s" % [sow.misses_in_a_row, sow.misses_allowed, tally], WARN)
 	elif verdict == &"again":
-		_status("%d misses — start the row again: grunt when the marker reaches the line.    %s" % [sow.misses_allowed, tally], WARN)
+		_status("%d misses in a row — the grunts on the beat start again from none.    %s" % [sow.misses_allowed, tally], WARN)
 	else:
 		_status("Grunt when the marker reaches the line.    " + tally, PLAIN)
 
 
 ## The rhythm bar: the window about the beat, and the marker, which slides
 ## from the left end to the line in the middle on every beat and on to the
-## right end half a beat after it; GRUNT lights about the beat.
+## right end half a beat after it; GRUNT lights, and the window brightens,
+## while the marker is in the window.
 func _show_rhythm() -> void:
 	rhythm.visible = true
 	var beat := sow.beat_interval
@@ -390,13 +398,16 @@ func _show_rhythm() -> void:
 	var window_right := (0.5 + sow.beat_late / beat) * RHYTHM_WIDTH
 	rhythm_window.position = Vector2(window_left, 0.0)
 	rhythm_window.size = Vector2(window_right - window_left, RHYTHM_HEIGHT)
-	# Seconds from the nearest beat; before the first comes near, none shows.
-	var offset := sow.beat_clock - beat * roundf(sow.beat_clock / beat)
-	var shown := sow.beat_clock >= beat * 0.5
+	# Seconds from the nearest beat, as the sow counts it; before the first
+	# comes near, none shows.
+	var offset := sow.beat_offset()
+	var shown := offset != INF
 	rhythm_marker.visible = shown
-	rhythm_marker.position = Vector2((0.5 + offset / beat) * RHYTHM_WIDTH - rhythm_marker.size.x * 0.5, 0.0)
-	var lit := shown and offset >= -FLASH_LEAD and offset <= sow.beat_late - FLASH_TAIL
+	if shown:
+		rhythm_marker.position = Vector2((0.5 + offset / beat) * RHYTHM_WIDTH - rhythm_marker.size.x * 0.5, 0.0)
+	var lit := shown and offset >= -sow.beat_early and offset <= sow.beat_late - FLASH_TAIL
 	grunt_flash.modulate = Color(1.0, 1.0, 1.0, 1.0 if lit else 0.12)
+	rhythm_window.color = WINDOW_LIT if lit else WINDOW
 	var verdict := sow.grunt_verdict if sow.grunt_verdict_time_left > 0.0 else &""
 	rhythm_marker.color = GOOD if verdict == &"hit" else WARN if verdict != &"" else MARKER
 

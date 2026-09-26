@@ -122,6 +122,12 @@ const SWEEP_SPOTS: Array[Array] = [
 ]
 ## How far out from her middle the trunk stands in the ring's check.
 const TRUNK_OUT := 2.82
+## Where the boar is set on her way on in step 1.
+const ON_HER_WAY_SPOTS: Array[Vector3] = [
+	Vector3(-28.0, 0.0, 10.0), Vector3(-10.0, 0.0, 0.0), Vector3(10.0, 0.0, -15.0),
+	Vector3(-20.0, 0.0, -25.0), Vector3(20.0, 0.0, 20.0), Vector3(0.0, 0.0, 30.0),
+	Vector3(-35.0, 0.0, 5.0),
+]
 ## The one spot of the census where no way on is open (review 013, round 04,
 ## finding 4): 46 m out, the boar 5.7 m off at 45° from her inward side.
 const NO_WAY := Vector3(-46.0, 0.0, 0.0)
@@ -138,8 +144,11 @@ const FIRST_STARTS: Array[Array] = [
 ## A first-time player courts her to the couple within this, from each start.
 const FIRST_LIMIT := 300.0
 ## The first-time player answers the GRUNT flash this many frames after it
-## lights, as a person does.
-const REACTION_FRAMES := 7
+## lights: 0.3 s and 0.4 s, as a person does, a simple reaction to a light
+## taking about 0.2–0.25 s before a screen and a keyboard add theirs. It
+## courts her from every start at each (review 015, finding 1: it answered
+## in 0.117 s, and at 0.35 s it could not finish step 2 from any start).
+const REACTIONS: Array[int] = [18, 24]
 
 var world: Node3D
 var boar: CharacterBody3D
@@ -228,6 +237,7 @@ var head_push := 0.0
 var held_keys := {}
 var first_flash_was := false
 var first_press_in := -1
+var first_reaction := 18
 
 
 func _initialize() -> void:
@@ -273,8 +283,10 @@ func _run() -> void:
 	await _sweep_grain()
 	await _ring_beside_a_trunk()
 	await _no_way_on()
-	for index in range(FIRST_STARTS.size()):
-		await _first_time_player(index)
+	await _boar_on_her_way()
+	for reaction in REACTIONS:
+		for index in range(FIRST_STARTS.size()):
+			await _first_time_player(index, reaction)
 	_check(longest_still <= LEAD_STILL,
 		"in step 1 she always leads him on: with him walking in the band she never stands still longer than %.0f s (longest %.1f s, at (%.0f, %.0f), %.0f m from the Wallow)"
 			% [LEAD_STILL, longest_still, still_at.x, still_at.z, _flat(still_at - sow.home.global_position).length()])
@@ -614,7 +626,7 @@ func _step_one() -> void:
 ## goes on at step 2; four on the beat finish it.
 func _step_two() -> void:
 	_says("step 2: the panel says to grunt when the marker reaches the line and GRUNT flashes, with the keys and where to stand",
-		["Courtship 2 of 4", "grunt", "marker reaches the line", "GRUNT flashes", "E / pad B", "Misses", "stay 4–12 m from her"])
+		["Courtship 2 of 4", "grunt", "marker reaches the line", "GRUNT lights as it enters the green", "E / pad B", "3 misses in a row start them again", "Misses", "stay 4–12 m from her"])
 	_check(not panel.text().contains("goes on"),
 		"reached from step 1, step 2's panel does not say the courtship goes on, as it does after a scare (%s)" % panel.status.text)
 	var flicks: Array[int] = []
@@ -655,9 +667,9 @@ func _step_two() -> void:
 		"the rhythm bar's marker slides left to right once a beat and is at the line on every flick (at %s; %d wraps for %d flicks, %d frames it went back)"
 			% [at_line.map(func(marker: float) -> String: return "%.3f" % marker), wraps, flicks.size(), backwards])
 	var flash_before := flicks.all(func(flick: int) -> bool:
-		return flashes.any(func(flash: int) -> bool: return flash <= flick and flash >= flick - 9))
+		return flashes.any(func(flash: int) -> bool: return flash <= flick - 12 and flash >= flick - 18))
 	_check(flash_before and absi(flashes.size() - flicks.size()) <= 1,
-		"GRUNT flashes on the panel with every beat, lighting at most 0.15 s before it (flashes at %s, flicks at %s)" % [flashes, flicks])
+		"GRUNT lights on the panel with every beat, 0.2–0.3 s before it, as the marker enters the green window, so a player answering in 0.2–0.45 s is on the beat (flashes at %s, flicks at %s)" % [flashes, flicks])
 	_check(sow.courtship_step == 2,
 		"standing still, with no grunt, for 6 s does not finish step 2 (step %d)" % sow.courtship_step)
 	# The rhythm bar between beats and on the beat, for the frames.
@@ -705,11 +717,33 @@ func _step_two() -> void:
 	await _physics_frames(3)
 	var far_after := _tally()
 	var unheard := panel.text().contains("cannot hear you")
-	_check(sow.courtship_step == 2 and far_from > FOLLOW_FAR and far_after.x == 0 and far_after.y == far_before.y and unheard,
-		"two grunts on her flicks from %.1f m, beyond %.0f m, are not heard: none counts, and the panel says she cannot hear him (%s, then %s)"
+	_check(sow.courtship_step == 2 and far_from > FOLLOW_FAR and far_after.x <= far_before.x and unheard,
+		"two grunts on her flicks from %.1f m, beyond %.0f m, are not heard: none counts on the beat, and the panel says she cannot hear him (%s, then %s)"
 			% [far_from, FOLLOW_FAR, far_before, far_after])
 	await _close_to(7.0, 8.0)
-	# The window: 0.2 s either side counts, 0.35 s either side misses.
+	# Owner decision 4 of the follow-up: a miss is forgiven; three in a row
+	# start the good grunts again from none, still in step 2. One on the
+	# beat, then three 0.45 s off it: the first two misses leave the good
+	# grunt counted, the third clears it.
+	await _grunt_at(0.0)
+	await _physics_frames(3)
+	var one_hit := _tally()
+	var misses: Array[Vector2i] = []
+	var said_misses: Array[bool] = []
+	var said_again := false
+	for miss in range(MISSES):
+		await _grunt_at(0.45)
+		await _physics_frames(3)
+		misses.append(_tally())
+		said_misses.append(panel.text().contains("a miss (%d of %d)" % [miss + 1, MISSES]))
+		said_again = said_again or panel.text().contains("start again from none")
+	_check(sow.courtship_step == 2 and one_hit.x >= 1 and one_hit.y == 0 and misses[0] == Vector2i(one_hit.x, 1) and misses[1] == Vector2i(one_hit.x, 2)
+			and said_misses[0] and said_misses[1],
+		"a miss is forgiven: one on the beat, then two grunts 0.45 s off it, and the good grunts still count, the panel counting the misses (%s, then %s)" % [one_hit, misses.slice(0, 2)])
+	_check(sow.courtship_step == 2 and misses[2] == Vector2i(0, 0) and said_again,
+		"the third miss in a row starts the good grunts again from none, still in step 2, and the panel says so plainly (step %d; %s)" % [sow.courtship_step, misses[2]])
+	# The window: 0.2 s either side counts, 0.35 s either side misses without
+	# undoing the good grunts, and one on the beat clears the misses.
 	var tallies: Array[Vector2i] = []
 	for offset in [0.2, -0.2, 0.35, -0.35, 0.0]:
 		await _grunt_at(offset)
@@ -717,31 +751,35 @@ func _step_two() -> void:
 		tallies.append(_tally())
 	_check(sow.courtship_step == 2 and tallies[0] == Vector2i(1, 0) and tallies[1] == Vector2i(2, 0),
 		"a grunt 0.2 s after a beat and one 0.2 s before the next both count: the window is about %.2f s either side (%s, then %s)" % [WINDOW, tallies[0], tallies[1]])
-	_check(sow.courtship_step == 2 and tallies[2] == Vector2i(0, 1) and tallies[3] == Vector2i(0, 2) and tallies[4] == Vector2i(1, 0),
-		"grunts 0.35 s after and before a beat miss, and leave her in step 2; one on the beat clears the misses (%s, %s, then %s)" % [tallies[2], tallies[3], tallies[4]])
+	_check(sow.courtship_step == 2 and tallies[2] == Vector2i(2, 1) and tallies[3] == Vector2i(2, 2) and tallies[4] == Vector2i(3, 0),
+		"grunts 0.35 s after and before a beat miss, and leave her in step 2 with the good grunts kept; one on the beat clears the misses (%s, %s, then %s)" % [tallies[2], tallies[3], tallies[4]])
 	await _shot("step2_grunt_miss")
-	# Two grunts on one flick, 0.05 s apart: the first is on the beat, the
-	# second a miss that breaks the row.
+	# Three misses to start again, then two grunts on one flick, 0.05 s
+	# apart: the first is on the beat, the second a miss, not a second beat.
+	for miss in range(MISSES):
+		await _grunt_at(0.45)
 	await _grunt_at(0.0)
 	await _physics_frames(3)
 	var first := _tally()
 	_key_tap(KEY_E)
 	await _physics_frames(3)
 	var second := _tally()
-	_check(first == Vector2i(2, 0) and second == Vector2i(0, 1),
+	_check(first == Vector2i(1, 0) and second == Vector2i(1, 1),
 		"a second grunt on the same flick counts as a miss, not a second beat (%s, then %s)" % [first, second])
-	# Three misses in a row, half a beat off: the row starts again, still in
-	# step 2.
-	await _grunt_at(0.0)
-	var misses: Array[Vector2i] = []
-	var said_again := false
-	for miss in range(MISSES):
-		await _grunt_at(BEAT * 0.5)
-		await _physics_frames(3)
-		misses.append(_tally())
-		said_again = said_again or panel.text().contains("start the row again")
-	_check(sow.courtship_step == 2 and misses == [Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 0)] and said_again,
-		"three grunts off the beat in a row start the row again, still in step 2, and the panel says so (step %d; %s)" % [sow.courtship_step, misses])
+	# A beat that passes with no grunt is a miss too: two more, standing
+	# silent, make three in a row.
+	var silent: Array[Vector2i] = []
+	var said_silent := false
+	for beat in range(2):
+		var before := _tally()
+		for frame in range(int(BEAT * 60 * 1.5)):
+			await physics_frame
+			said_silent = said_silent or panel.text().contains("No grunt on that beat")
+			if _tally() != before:
+				break
+		silent.append(_tally())
+	_check(sow.courtship_step == 2 and silent == [Vector2i(1, 2), Vector2i(0, 0)] and said_silent,
+		"a beat that passes with no grunt is a miss too, and the panel says so: two such after one off the beat start the good grunts again (%s)" % [silent])
 	# Mashing from a flick on, so that the first grunts land on the beat.
 	await _next_flick()
 	var reached_three := false
@@ -1311,6 +1349,51 @@ func _boar_fits_at(spot: Vector3) -> bool:
 	return world.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+## In step 1, with her walk on under way, the boar is set on it, 6 m and
+## 9 m ahead of her, and walks at her for 4 s, from seven spots round the
+## wood (review 015, finding 2: she hurried on along her walk, then ran,
+## straight at him, to 0.01 m): she keeps the floor, and never comes at him
+## faster than 1.5 m/s while he is within her step-ahead distance.
+func _boar_on_her_way() -> void:
+	var nearest := INF
+	var nearest_at := ""
+	var charging := 0
+	var trials := 0
+	for spot in ON_HER_WAY_SPOTS:
+		for ahead in [6.0, 9.0]:
+			_place_sow(spot)
+			_teleport_boar(spot - Vector3(1.0, 0.0, 0.3).normalized() * 7.0)
+			await _physics_frames(3)
+			# He walks at her, so that she begins it and leads on.
+			var under_way := false
+			for frame in range(8 * 60):
+				_drive(_to_sow(), true)
+				await physics_frame
+				if sow.courtship_step == 1 and sow.activity == &"Walk" and _flat(sow.target - sow.global_position).length() > 2.0 and not sow.stepping_ahead:
+					under_way = true
+					break
+			_drive(Vector3.ZERO, false)
+			if not under_way:
+				continue
+			trials += 1
+			var way := _flat(sow.target - sow.global_position).normalized()
+			_teleport_boar(sow.global_position + way * ahead)
+			for frame in range(4 * 60):
+				_drive(_to_sow(), true)
+				await physics_frame
+				var gap := _distance()
+				if gap < nearest:
+					nearest = gap
+					nearest_at = "from (%.0f, %.0f), %.0f m ahead" % [spot.x, spot.z, ahead]
+				if gap < STEP_AHEAD and _flat(sow.velocity).dot(-_to_sow().normalized()) > 1.5:
+					charging += 1
+			_drive(Vector3.ZERO, false)
+	_check(trials == ON_HER_WAY_SPOTS.size() * 2 and nearest >= FLOOR and charging == 0,
+		"in step 1, with the boar set on her way on and walking at her, she picks a new way: never within %.1f m, never coming at him faster than 1.5 m/s within %.1f m (%d trials; nearest %.2f m, %s; %d frames coming at him)"
+			% [FLOOR, STEP_AHEAD, trials, nearest, nearest_at, charging])
+	await _home_again()
+
+
 ## The sow's count of walks her last pass's sweep has picked; 0 on a sow that
 ## has none, so that the test runs, and fails, against one from before it.
 func _swept_walks() -> int:
@@ -1659,11 +1742,12 @@ func _tally() -> Vector2i:
 # --- The first-time player -----------------------------------------------------
 
 ## A player who has never played: each frame it reads the panel's text for
-## what to do and which key does it, and in step 2 grunts when the panel's
-## GRUNT flashes, answering REACTION_FRAMES later. It sees where she is, where
-## the boar is, and the ring on the ground; it never reads the sow's state or
-## the courtship's workings. From each start it courts her to the couple.
-func _first_time_player(index: int) -> void:
+## what to do and which key does it, doing nothing the panel does not say,
+## and in step 2 grunts when the panel's GRUNT lights, answering `reaction`
+## frames later. It sees where she is, where the boar is, and the ring on the
+## ground; it never reads the sow's state or the courtship's workings. From
+## each start it courts her to the couple.
+func _first_time_player(index: int, reaction: int) -> void:
 	var start: Array = FIRST_STARTS[index]
 	var her: Vector3 = sow.home.global_position if start[0] == Vector3.INF else start[0]
 	var him: Vector3
@@ -1680,6 +1764,7 @@ func _first_time_player(index: int) -> void:
 	held_keys.clear()
 	first_flash_was = false
 	first_press_in = -1
+	first_reaction = reaction
 	var headings: Array[String] = []
 	var bonded_at := -1.0
 	for frame in range(int(FIRST_LIMIT * 60)):
@@ -1695,10 +1780,10 @@ func _first_time_player(index: int) -> void:
 	_drive(Vector3.ZERO, false)
 	_release_first_timer_keys()
 	_check(bonded_at >= 0.0,
-		"a first-time player who reads only the panel courts her to the couple from (%.0f, %.0f), the boar at (%.0f, %.0f) (%s; the panel went %s)"
-			% [her.x, her.z, him.x, him.z, "in %.0f s" % bonded_at if bonded_at >= 0.0 else "not in %.0f s: '%s'" % [FIRST_LIMIT, panel.text().replace("\n", " / ")],
+		"a first-time player who reads only the panel and answers GRUNT in %.2f s courts her to the couple from (%.0f, %.0f), the boar at (%.0f, %.0f) (%s; the panel went %s)"
+			% [reaction / 60.0, her.x, her.z, him.x, him.z, "in %.0f s" % bonded_at if bonded_at >= 0.0 else "not in %.0f s: '%s'" % [FIRST_LIMIT, panel.text().replace("\n", " / ")],
 				" → ".join(headings)])
-	if index == 0:
+	if index == 0 and reaction == REACTIONS[0]:
 		await _shot("first_timer_couple")
 	await _home_again()
 
@@ -1742,15 +1827,18 @@ func _play_as_first_timer(text: String) -> void:
 			_drive(Vector3.ZERO, false)
 		var lit := panel.grunt_flash_lit()
 		if lit and not first_flash_was:
-			first_press_in = REACTION_FRAMES
+			first_press_in = first_reaction
 		first_flash_was = lit
 		if first_press_in >= 0:
 			first_press_in -= 1
 			if first_press_in < 0:
 				_key_tap(grunt_key)
 		return
-	if text.contains("Walk after her"):
-		_drive(_to_sow(), true)
+	if text.contains("follow her"):
+		# Step 1: it walks after her only while the panel says to, and a
+		# panel that says to stand has it stand (review 015, finding 3).
+		var walk := text.contains("alk after her") and not text.contains("Stand still") and not text.contains("stand still")
+		_drive(_to_sow(), walk)
 		return
 	if text.contains("She is wary") or text.contains("You rushed her"):
 		var back := RegEx.create_from_string("more than (\\d+) m").search(text)
@@ -1760,8 +1848,8 @@ func _play_as_first_timer(text: String) -> void:
 		else:
 			_drive(Vector3.ZERO, false)
 		return
-	# The sow in sight, or the wood: walk up to her.
-	_drive(_to_sow(), true)
+	# The sow in sight: walk up to her, if the panel says so; else it stands.
+	_drive(_to_sow(), text.contains("Walk up to her") or text.contains("walk up to her"))
 
 
 ## Walks to the ring the player sees on the ground, and on it, a step towards
