@@ -174,3 +174,8 @@ under artistic license await the owner's acceptance; the exit-139 crashes
 recorded in the smoke row.
 
 — Claude Opus 5.5 (claude-opus-5-5), implementer
+
+**The owner's play** (2026-09-26): after the merge the owner played `main`
+and courted her to the couple ("Ok, it worked"). That closes the block's
+last done-when item. Still open: the owner's acceptance of the values
+invented under artistic license, and the exit-139 flakes.
