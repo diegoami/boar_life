@@ -146,8 +146,10 @@ const FIRST_STARTS: Array[Array] = [
 	[NO_WAY, Vector3.INF],
 	[Vector3(0.0, 0.0, -38.0), Vector3(0.0, 0.0, -22.0)],
 ]
-## A first-time player courts her to the couple within this, from each start.
-const FIRST_LIMIT := 300.0
+## A first-time player courts her to the couple within this, from each start:
+## about twice the slowest seen, 40 s (review 015, round 02: at 300 s, a
+## player that took 153 s to reach her flank on seed 17 passed).
+const FIRST_LIMIT := 90.0
 ## The first-time player answers the GRUNT flash this many frames after it
 ## lights: 0.3 s and 0.4 s, as a person does, a simple reaction to a light
 ## taking about 0.2–0.25 s before a screen and a keyboard add theirs. It
@@ -707,9 +709,11 @@ func _step_two() -> void:
 		"holding the grunt key for 4 s counts one grunt at most, and does not finish step 2 (step %d, %d on the beat)" % [sow.courtship_step, _tally().x])
 	_check(dip <= -HEAD_TIP,
 		"a grunt dips the boar's head: tipped %.0f° down from where the Idle clip holds it" % rad_to_deg(-dip))
-	# Grunts from beyond the band: she does not hear them.
-	for frame in range(8 * 60):
-		if _distance() > FOLLOW_FAR + 0.8:
+	# Grunts from beyond the band: she does not hear them. He walks well
+	# beyond it, round the trees if need be: on seed 16 a trunk held him at
+	# 12.0 m, where she could hear him.
+	for frame in range(15 * 60):
+		if _distance() > FOLLOW_FAR + 1.5:
 			break
 		_drive(-_to_sow(), true)
 		await physics_frame
@@ -731,7 +735,7 @@ func _step_two() -> void:
 	var far_after := _tally()
 	var unheard := panel.text().contains("cannot hear you")
 	var judged := far_verdicts.filter(func(verdict: StringName) -> bool: return verdict != &"" and verdict != &"silent")
-	_check(sow.courtship_step == 2 and far_from > FOLLOW_FAR and far_after.x <= far_before.x and judged.is_empty() and unheard,
+	_check(sow.courtship_step == 2 and far_from > FOLLOW_FAR + 0.5 and far_after.x <= far_before.x and judged.is_empty() and unheard,
 		"two grunts on her flicks from %.1f m, beyond %.0f m, are not heard: neither counts on the beat nor as a miss, and the panel says she cannot hear him (%s, then %s; judged %s)"
 			% [far_from, FOLLOW_FAR, far_before, far_after, judged])
 	await _close_to(7.0, 8.0)
@@ -1827,8 +1831,8 @@ func _first_time_player(index: int, reaction: int) -> void:
 	for frame in range(int(FIRST_LIMIT * 60)):
 		var text := panel.text()
 		var heading := panel.heading.text
-		if headings.is_empty() or headings[-1] != heading:
-			headings.append(heading)
+		if headings.is_empty() or not headings[-1].begins_with(heading):
+			headings.append("%s (%.0f s)" % [heading, frame / 60.0])
 		if text.contains("She walks with you now"):
 			bonded_at = frame / 60.0
 			break
@@ -1909,13 +1913,21 @@ func _play_as_first_timer(text: String) -> void:
 	_drive(_to_sow(), text.contains("Walk up to her") or text.contains("walk up to her"))
 
 
-## Walks to the ring the player sees on the ground, and on it, a step towards
-## her.
+## Walks to the ring the player sees on the ground, coming onto it from
+## straight out from her, as a person walks round to her side, and on it, a
+## step towards her. Walking at the ring from wherever he stood, round the
+## trunks beside it, took 153 s on seed 17 (review 015, round 02).
 func _walk_to_the_ring() -> void:
 	var ring: Node3D = sow.get_node("NudgeRing")
-	var way := _flat(ring.global_position - boar.global_position)
+	var at := _flat(ring.global_position)
+	var way := at - _flat(boar.global_position)
 	if not ring.is_visible_in_tree() or way.length() < 0.25:
 		_drive(_to_sow(), true)
+		return
+	var out := (at - _flat(sow.global_position)).normalized()
+	var approach := at + out * 1.5
+	if (_flat(boar.global_position) - at).dot(out) < 0.5 and _flat(approach - boar.global_position).length() > 0.4:
+		_drive(approach - _flat(boar.global_position), true)
 	else:
 		_drive(way, true)
 
