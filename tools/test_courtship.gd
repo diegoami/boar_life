@@ -120,6 +120,8 @@ const SWEEP_SPOTS: Array[Array] = [
 	[20.0, 45.5, 225.0, "a way 1 m long"],
 	[180.0, 46.5, 45.0, "a way less than 5° wide"],
 ]
+## How far out from her middle the trunk stands in the ring's check.
+const TRUNK_OUT := 2.82
 ## The one spot of the census where no way on is open (review 013, round 04,
 ## finding 4): 46 m out, the boar 5.7 m off at 45° from her inward side.
 const NO_WAY := Vector3(-46.0, 0.0, 0.0)
@@ -269,6 +271,7 @@ func _run() -> void:
 	for pocket in EDGE_POCKETS:
 		await _edge_pocket(pocket[0], pocket[1], pocket[2])
 	await _sweep_grain()
+	await _ring_beside_a_trunk()
 	await _no_way_on()
 	for index in range(FIRST_STARTS.size()):
 		await _first_time_player(index)
@@ -1176,17 +1179,27 @@ func _sweep_grain() -> void:
 
 
 ## At the census's one spot with no way on (review 013, round 04, finding 4),
-## the courtship begun as he walks at her: walking after her as the panel
-## says still finishes step 1, since the bar fills while he walks in the band
-## whatever way she finds, and the panel never tells him to stand.
+## the courtship begun there with the boar standing where the census put him:
+## she waits, and the panel says so and to walk after her, which he can do
+## (the old line told him to walk after her when she pulled ahead, which she
+## could not); walking after her as it says finishes step 1, since the bar
+## fills while he walks in the band, and the panel never tells him to stop or
+## stand.
 func _no_way_on() -> void:
 	var side := deg_to_rad(NO_WAY_BOAR_BEARING)
 	_place_sow(NO_WAY)
 	_teleport_boar(NO_WAY + Vector3(cos(side), 0.0, sin(side)) * 5.7)
 	await _physics_frames(3)
-	_drive(_to_sow(), true)
-	await physics_frame
 	sow._begin_courtship()
+	var moved := 0.0
+	var start := sow.global_position
+	# Past the opening line, 4 s.
+	await _physics_frames(300)
+	moved = _flat(sow.global_position - start).length()
+	var advice := panel.status.text
+	_check(sow.courtship_step == 1 and moved < 0.5 and advice.contains("She waits for you") and advice.contains("walk after her"),
+		"at (%.0f, %.0f), where no way on is open, with him standing 5.7 m off, she waits and the panel says so and to walk after her (moved %.1f m; '%s')"
+			% [NO_WAY.x, NO_WAY.z, moved, advice])
 	band_time = 0.0
 	out_time = 0.0
 	var said_stand := false
@@ -1206,6 +1219,76 @@ func _no_way_on() -> void:
 		"at (%.0f, %.0f), where no way on is open, walking after her as the panel says finishes step 1 (%s), and the panel never tells him to stop or stand"
 			% [NO_WAY.x, NO_WAY.z, "in %.1f s" % took if done else "not in 60 s"])
 	await _home_again()
+
+
+## Beside a trunk that stands where the boar's body would be as he stands on
+## the ring facing her, on his side of her, the ring goes to her other side,
+## where he fits (the windowed run, 2026-09-26: set beside a trunk, the ring
+## was where he could not stand, and the test's boar never reached her flank).
+## The trunk is 2.82 m out from her middle, where his body, 1.7 m long and
+## 1 m wide, standing on the ring, meets it, and where the ring's side check as
+## first built, sweeping 0.2 m beyond the ring, did not.
+func _ring_beside_a_trunk() -> void:
+	var case := _trunk_case()
+	var trunk: Vector3 = case[0]
+	var out: Vector3 = case[1]
+	var her := trunk - out * TRUNK_OUT
+	_place_sow(her)
+	# Her right side, +x, faces the trunk.
+	sow.rotation.y = atan2(-out.z, out.x)
+	sow._set_step(3)
+	var ahead := -_flat(sow.global_basis.z).normalized()
+	_teleport_boar(her + out * 1.0 + ahead * 5.0)
+	await _physics_frames(3)
+	var ring := _ring()
+	var ring_spot: Vector3 = sow.get_node("NudgeRing").global_position
+	var side := signf(_flat(ring_spot - sow.global_position).dot(out))
+	var fits := _boar_fits_at(ring_spot)
+	_check(ring.z > 0.0 and side < 0.0 and fits,
+		"with a trunk %.2f m out from her flank on his side of her, at (%.1f, %.1f), the ring goes to her other side, where he fits, facing her (%s side, %s)"
+			% [TRUNK_OUT, trunk.x, trunk.z, "his" if side > 0.0 else "the other", "he fits" if fits else "his body meets something there"])
+	await _home_again()
+
+
+## A trunk 16–38 m from the centre and a way out from it, such that she can
+## stand TRUNK_OUT from it along that way with no other trunk within 3 m of
+## her or of the ring's spot on her other side, clear of the places.
+func _trunk_case() -> Array:
+	var trunks: Array[Vector3] = []
+	for shape in world.find_children("*", "CollisionShape3D", true, false):
+		if shape.shape is CylinderShape3D and absf(shape.shape.radius - 0.32) < 0.01:
+			trunks.append(_flat(shape.global_position))
+	for trunk in trunks:
+		if trunk.length() < 16.0 or trunk.length() > 38.0:
+			continue
+		for turn in range(24):
+			var out := Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, TAU * turn / 24.0)
+			var her := trunk - out * TRUNK_OUT
+			var other_ring := her - out * 1.7
+			var crowded := trunks.any(func(other: Vector3) -> bool:
+				return other != trunk and (other.distance_to(her) < 3.0 or other.distance_to(other_ring) < 3.0))
+			var in_place := false
+			for place in world.get_node("Places").get_children():
+				if _flat(place.global_position).distance_to(her) < place.clear_radius + 3.0:
+					in_place = true
+			if not crowded and not in_place:
+				return [trunk, out]
+	_check(false, "a trunk for the ring's check is found (%d trunks)" % trunks.size())
+	return [Vector3(30.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)]
+
+
+## True if the boar's body, standing at `spot` and facing her, meets no trunk,
+## stone or bank.
+func _boar_fits_at(spot: Vector3) -> bool:
+	var body: CollisionShape3D = boar.get_node("CollisionShape3D")
+	var facing := _flat(sow.global_position - spot)
+	var yaw := atan2(-facing.x, -facing.z)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body.shape
+	query.collision_mask = 1
+	query.exclude = [boar.get_rid()]
+	query.transform = Transform3D(Basis(Vector3.UP, yaw), _flat(spot) + Vector3.UP * boar.global_position.y) * body.transform
+	return world.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## The sow's count of walks her last pass's sweep has picked; 0 on a sow that

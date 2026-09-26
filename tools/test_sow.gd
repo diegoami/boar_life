@@ -31,6 +31,10 @@ const DISTANCE_FLOOR := 2.5
 ## calm walks at home end within it.
 const WALLOW_AREA := 5.0
 const HOME_RANGE := 15.0
+## In the courtship's first step she steps on ahead of a walking boar this
+## near, not at her comfort distance ("F-3, second slice, follow-up" in
+## ROADMAP.md: about 3 m, as built).
+const STEP_AHEAD := 3.5
 const WOOD_RADIUS := 47.0
 ## She may react this much off her settings: the boar closes up to 0.07 m a
 ## frame.
@@ -541,9 +545,9 @@ func _chase(sow_start: Vector3, towards_boar: Vector3, mode: Mode, label: String
 			# Iteration 8: in the courtship's first step she leads a walking
 			# boar on and steps on ahead of him, and never takes fright.
 			_check(absf(began_at - sow.comfort_distance) <= REACTION_SLACK and began_at < fox.comfort_distance and wary_at < 0.0
-					and absf(stepped_at - sow.step_ahead_distance) <= REACTION_SLACK,
+					and absf(stepped_at - STEP_AHEAD) <= REACTION_SLACK,
 				"%s, the walking boar begins the courtship at her comfort distance of %.1f m, closer than the fox's %.1f m, and she never takes fright: she steps on ahead once he is within %.1f m (began %s, stepped ahead %s, took fright %s)"
-					% [label, sow.comfort_distance, fox.comfort_distance, sow.step_ahead_distance, _at(began_at), _at(stepped_at), _at(wary_at)])
+					% [label, sow.comfort_distance, fox.comfort_distance, STEP_AHEAD, _at(began_at), _at(stepped_at), _at(wary_at)])
 			var cornered := mode == Mode.CORNER
 			_check((ran_at < 0.0 and not cornered) or absf(ran_at - sow.run_distance) <= REACTION_SLACK,
 				"%s, she runs %s the walking boar corners her within %.1f m (%s)"
