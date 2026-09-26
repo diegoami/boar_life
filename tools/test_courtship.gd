@@ -1034,7 +1034,7 @@ func _rush_by_running(label: String) -> void:
 			break
 	_drive(Vector3.ZERO, false)
 	_key_tap(KEY_SPACE)
-	await _rushed(label, step, "running at her", ran_at, 60)
+	await _rushed(label, step, "running at her", ran_at, 20)
 
 
 ## The boar attacks where it stands: she runs, and the courtship stops.

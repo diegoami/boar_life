@@ -424,16 +424,18 @@ func _physics_process(delta: float) -> void:
 		direction = _steer_away(from_boar, delta)
 		speed = run_speed if running else walk_speed
 		_play(&"Run" if running else &"Walk", speed)
-	elif stepping_ahead and courtship_step == 1 and not running:
+	elif stepping_ahead and courtship_step == 1:
 		# In step 1 she hurries on along her way on, which never takes her
-		# nearer him (_start_lead_walk); only with none open does she turn
-		# from him as she does when wary (at the edge, turning from him took
-		# her back past him within 2.2 m: the courtship test's pocket).
+		# nearer him (_start_lead_walk), at a run when he corners her; only
+		# with none open does she turn from him as she does when wary (at the
+		# edge, turning from him took her back past him within 2.2 m in the
+		# courtship test's pocket, and a cornered run from him within 2.5 m
+		# in the floor probe, iteration 8).
 		direction = _calm_direction(delta)
 		if direction == Vector3.ZERO:
 			direction = _steer_away(from_boar, delta)
-		speed = step_ahead_speed
-		_play(&"Walk", speed)
+		speed = run_speed if running else step_ahead_speed
+		_play(&"Run" if running else &"Walk", speed)
 	elif stepping_ahead:
 		direction = _steer_away(from_boar, delta)
 		speed = run_speed if running else step_ahead_speed

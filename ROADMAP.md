@@ -622,6 +622,58 @@
 - **Invented under artistic license** (reversible): the 3–12 m band, the
   1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
   stepping ahead nearer than 3 m, the panel's wording.
+  As built, all exports and constants in `scripts/sow.gd` unless named:
+  - **step 1:** it still begins when a walking boar comes within her
+    comfort distance, 5 m, while she is calm. The bar fills while he walks
+    (0.2–3 m/s) 3–12 m from her, whatever way she finds; she leads on at
+    1.4 m/s, on the walks on that #13 gave her. Nearer than 3.5 m she steps
+    on ahead at 3 m/s, faster than his walk, along her way on, until he is
+    4.5 m off; only with no way on open does she turn from him as when
+    wary (in a pocket at the edge that took her back past him within
+    2.2 m), and only cornered within 3.2 m does she run, so the first
+    slice's 2.5 m floor holds. Once he has stood 0.3 s she waits where she
+    is and the bar holds. Beyond 12 m it drains 1 s a second; with it empty
+    and him beyond 12 m for 5 s she loses interest;
+  - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; a miss
+    or a beat with no grunt breaks the row, and three misses in a row start
+    it again, still in step 2; she hears him within 12 m, and nearer than
+    3.5 m she steps away from him. The rhythm bar
+    (`scripts/instruction_panel.gd`) is 440 px and spans one beat, half a beat either side of a line in its
+    middle; its marker slides from the left end to the line on every beat
+    and on to the right end, the window drawn green about the line, and
+    turns green on a hit and orange on a miss; "GRUNT!" lights from 0.1 s
+    before the beat to 0.2 s after it, so a player who answers it is on
+    the beat; her ear flicks and their lamp stay;
+  - **a scare, or leaving her** (beyond 12 m for 5 s in steps 2–4, or with
+    the bar empty in step 1), stops the courtship and keeps the step it had
+    reached; once she is calm, walking up to her within her comfort
+    distance goes on at that step, its progress begun again, and for 4 s
+    the panel says the courtship goes on from that step;
+  - **steps 3 and 4:** a ring on the ground, yellow, green once a nudge
+    would reach her, 1.7 m out from her middle, square to her flank, on
+    the boar's side of her unless his body standing on it facing her (0.9 m
+    behind the ring) would meet a trunk there; the rules are unchanged;
+  - **the couple:** having stood once beside a standing boar, she wanders
+    next (the courtship test's seed 42: five stands in a row, 21 s);
+  - **the lead walks:** a walk on stays clear of him by her comfort
+    distance, or by where he stands when he is nearer; the random pass with
+    no home rule before the sweep is gone (review 009, round 02, finding 1:
+    no check saw it, and with the sweep in place the gate stayed green
+    without it);
+  - **the panel:** its lines are there; it keeps its 1000 px width, each
+    line of the rush notice on its own.
+- **Deferred from the tidy-up, as answered:** courtship seed 42 passes; the
+  untested random lead-walk pass is removed rather than tested; the
+  courtship's opening line shows only when it begins, and "goes on from
+  step N" when it goes on after a scare, never on a step reached in play
+  (review 009, round 02, finding 3); at (−46, 0), where no way on is open
+  while he stands, the bar no longer waits on her leading, and the panel
+  says she waits for him and to walk after her, which finishes the step
+  (review 013, round 04, finding 4) — no invented fix was needed; the
+  `CLAUDE.md` courtship row is rewritten, and its 64th-start freeze is
+  named as the first pocket, which #13 took on (review 013, round 04,
+  finding 2); `CLAUDE.md`'s unwrapped line is wrapped (review 014, round
+  02, finding 3).
 
 ### F-3, third slice — The piglets
 
