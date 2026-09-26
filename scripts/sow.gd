@@ -84,10 +84,11 @@ signal piglets_born(count: int)
 ## Once the boar has stood still this long she waits for him, standing.
 @export var wait_after := 0.3
 ## In steps 1 and 2, a walking boar nearer than this makes her step on ahead,
-## at her walk-off pace, until he is STEP_AHEAD_MARGIN farther off; within her
-## run distance, cornered, she runs ahead. It is no fright: the courtship goes
-## on.
+## at a brisk walk, faster than his, until he is STEP_AHEAD_MARGIN farther
+## off; within her run distance, cornered, she runs ahead. It is no fright:
+## the courtship goes on.
 @export var step_ahead_distance := 3.5
+@export var step_ahead_speed := 3.0
 ## With no progress left and the boar beyond the band this long, or in steps
 ## 2–4 beyond it this long, she loses interest: the courtship waits at the
 ## step it had reached until he walks up to her again.
@@ -422,9 +423,19 @@ func _physics_process(delta: float) -> void:
 		direction = _steer_away(from_boar, delta)
 		speed = run_speed if running else walk_speed
 		_play(&"Run" if running else &"Walk", speed)
+	elif stepping_ahead and courtship_step == 1 and not running:
+		# In step 1 she hurries on along her way on, which never takes her
+		# nearer him (_start_lead_walk); only with none open does she turn
+		# from him as she does when wary (at the edge, turning from him took
+		# her back past him within 2.2 m: the courtship test's pocket).
+		direction = _calm_direction(delta)
+		if direction == Vector3.ZERO:
+			direction = _steer_away(from_boar, delta)
+		speed = step_ahead_speed
+		_play(&"Walk", speed)
 	elif stepping_ahead:
 		direction = _steer_away(from_boar, delta)
-		speed = run_speed if running else walk_speed
+		speed = run_speed if running else step_ahead_speed
 		_play(&"Run" if running else &"Walk", speed)
 		# Once he is far enough off she leads on, on a new walk.
 		activity_time_left = 0.0
@@ -455,8 +466,8 @@ func _settle() -> void:
 ## Begins the courtship, or goes on with it from the step a scare or a lapse
 ## stopped it at, with that step's progress begun again.
 func _begin_courtship() -> void:
-	courtship_resumed = resume_step > 0
 	_set_step(maxi(resume_step, 1))
+	courtship_resumed = resume_step > 0
 	frightened = false
 	stopped_his_run = false
 	stepping_ahead = false
@@ -636,6 +647,7 @@ func _set_step(step: int) -> void:
 	rest_progress = 0.0
 	following_well = false
 	stepping_ahead = false
+	courtship_resumed = false
 	grunt_verdict = &""
 	grunt_verdict_time_left = 0.0
 	nudge_missed_time_left = 0.0

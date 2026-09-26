@@ -346,7 +346,7 @@ func _meter(value: float, full: float) -> void:
 
 
 func _follow_status(distance: float) -> void:
-	if sow.step_time < OPENING_TIME and sow.follow_progress <= 0.0 and distance <= sow.follow_far_distance:
+	if sow.step_time < OPENING_TIME and distance <= sow.follow_far_distance:
 		# Begun, or going on after a scare: not a fault (review 009, round 02,
 		# finding 3: the opening line showed on a fall back to step 1).
 		_status(("The courtship goes on from step 1" if sow.courtship_resumed else "The courtship has begun")
