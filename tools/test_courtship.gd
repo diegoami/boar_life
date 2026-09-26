@@ -1016,6 +1016,26 @@ func _as_a_couple() -> void:
 	_check(longest <= GIVE_WAY_FRAMES,
 		"he walks straight through where she stands three times, from %.1f m at the nearest: each time she is out of his way within %.2f s (longest %.2f s)" % [closest_start, GIVE_WAY_FRAMES / 60.0, longest / 60.0])
 	_says("as a couple, the panel still says she walks with him", ["She walks with you now"])
+	# Having stood once beside him, she wanders next, whatever her draw says
+	# (seed 42, before the cornered-run change: five stands in a row, 21 s,
+	# left her still beside him). Her draw is set to one that would have her
+	# stand again, and then put back.
+	var draws := sow.rng.state
+	var standing_draw := 1
+	var probe := RandomNumberGenerator.new()
+	for candidate in range(1, 200):
+		probe.seed = candidate
+		if probe.randf() >= 0.6:
+			standing_draw = candidate
+			break
+	sow.rng.seed = standing_draw
+	sow._start_stationary(&"Idle")
+	var coming_home := sow._coming_home()
+	sow._next_activity()
+	var wandered := sow.activity == &"Walk"
+	sow.rng.state = draws
+	_check(wandered and not coming_home,
+		"as a couple, having stood once beside him, she wanders next even on a draw that would have her stand (%s)" % sow.activity)
 
 
 # --- Rushing -------------------------------------------------------------------
