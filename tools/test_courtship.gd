@@ -920,18 +920,20 @@ func _step_four() -> void:
 	await _physics_frames(10)
 	_check(not sow.bonded and half > 0.5 and panel.progress.value == 0.0,
 		"holding the key for half the time fills the bar, and letting go empties it (%.1f s, then %.1f s)" % [half, panel.progress.value])
-	# Holding the key while inching in towards her middle and back, a short
-	# step of 4 frames every third of a second, in and out by turns: he never
-	# stands still for long, so the rest never builds. The steps must move
-	# him: on seed 13 a trunk stood between him and her, a one-frame press
-	# only turned him, and he stood while the rest filled (review 015, round
-	# 02, finding 2); the steps out move him where the steps in cannot.
+	# Holding the key while inching in towards her middle from 3.4 m out
+	# beside her flank, on a side with no trunk between, a short step of 4
+	# frames every third of a second: he is in reach for most of it, but
+	# never stands still for long, so the rest never builds. The steps must
+	# move him: on seed 13 a trunk stood between him and her, a one-frame
+	# press only turned him, and he stood while the rest filled (review 015,
+	# round 02, finding 2).
+	await _come_to(_beside_flank(3.4), 20.0, 0.1)
 	_key(KEY_F, true)
 	var inching_bar := 0.0
 	var inched := 0.0
 	var last := boar.global_position
 	for frame in range(int((REST_TIME + 0.5) * 60)):
-		_drive(_to_sow() if (frame / 20) % 2 == 0 else -_to_sow(), frame % 20 < 4)
+		_drive(_to_sow(), frame % 20 < 4)
 		await physics_frame
 		inched += _flat(boar.global_position - last).length()
 		last = boar.global_position
@@ -940,7 +942,7 @@ func _step_four() -> void:
 	_key(KEY_F, false)
 	await _physics_frames(10)
 	_check(not sow.bonded and sow.courtship_step == 4 and inched >= 1.0 and inching_bar < 1.0,
-		"holding the key for %.1f s while inching in towards her and back, %.1f m in short steps, does not finish step 4: the bar never reaches 1 s (at most %.1f s)"
+		"holding the key for %.1f s while inching in towards her from beside her flank, %.1f m in short steps, does not finish step 4: the bar never reaches 1 s (at most %.1f s)"
 			% [REST_TIME + 0.5, inched, inching_bar])
 	await _come_to(sow.global_position + (boar.global_position - sow.global_position).normalized() * 4.5, 10.0)
 	_key(KEY_F, true)
