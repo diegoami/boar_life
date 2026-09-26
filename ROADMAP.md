@@ -626,6 +626,14 @@
      miss already started the row again, so the Misses counter meant
      nothing, and forgiving a miss suits "much easier". The alternatives
      were dropping the counter, or leaving it as built.
+  5. **Owner decision** (2026-09-26, after review 015, round 02, finding 1):
+     one grunt a beat counts. A second grunt on the same beat makes that
+     beat a miss, taking back its good grunt, and it counts towards the
+     three misses in a row; misses otherwise stay forgiven. Recommended
+     default: that. Reason: with misses forgiven, tapping steadily two or
+     three times a beat, without watching the beat, finished step 2 from
+     any phase, which made the step pointless. The alternative was
+     accepting that on the record.
 - **Invented under artistic license** (reversible): the 3–12 m band, the
   1.2 s beat and the window, the bar's look and the "GRUNT" flash, her
   stepping ahead nearer than 3 m, the panel's wording.
@@ -644,18 +652,20 @@
     him beyond 12 m for 5 s she loses interest;
   - **step 2:** a beat of 1.2 s and a window of 0.25 s either side; a miss is
     forgiven and three misses in a row start the good grunts again, still in
-    step 2 (owner decision 4); a beat that passes with no grunt near it,
-    judged half a beat after it, is a miss too, and the panel counts each, "a
-    miss (1 of 3)"; she hears him within 12 m, and nearer than 3.5 m she steps
-    away from him. The rhythm bar (`scripts/instruction_panel.gd`) is 440 px
-    and spans one beat, half a beat either side of a line in its middle; its
-    marker slides from the left end to the line on every beat and on to the
-    right end, the window drawn green about the line, and turns green on a hit
-    and orange on a miss; "GRUNT!" lights, and the window brightens, as the
-    marker enters the window, 0.25 s before the beat, until 0.2 s after it, so
-    a player who answers it in 0.2–0.45 s, as a person does, is on the beat
-    (review 015, finding 1: lit 0.1 s before the beat, a player answering in
-    0.35 s could not finish the step); her ear flicks and their lamp stay;
+    step 2 (owner decision 4); a second grunt on one beat makes it a miss and
+    takes back its good grunt (owner decision 5); a beat that passes with no
+    grunt near it, judged half a beat after it, is a miss too, and the panel
+    counts each, "a miss (1 of 3)"; she hears him within 12 m, and nearer than
+    3.5 m she steps away from him. The rhythm bar
+    (`scripts/instruction_panel.gd`) is 440 px and spans one beat, half a beat
+    either side of a line in its middle; its marker slides from the left end
+    to the line on every beat and on to the right end, the window drawn green
+    about the line, and turns green on a hit and orange on a miss; "GRUNT!"
+    lights, and the window brightens, as the marker enters the window, 0.25 s
+    before the beat, until 0.2 s after it, so a player who answers it in
+    0.2–0.45 s, as a person does, is on the beat (review 015, finding 1: lit
+    0.1 s before the beat, a player answering in 0.35 s could not finish the
+    step); her ear flicks and their lamp stay;
   - **a scare, or leaving her** (beyond 12 m for 5 s in steps 2–4, or with
     the bar empty in step 1), stops the courtship and keeps the step it had
     reached; once she is calm, walking up to her within her comfort

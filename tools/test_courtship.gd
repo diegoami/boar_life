@@ -147,7 +147,7 @@ const FIRST_STARTS: Array[Array] = [
 	[Vector3(0.0, 0.0, -38.0), Vector3(0.0, 0.0, -22.0)],
 ]
 ## A first-time player courts her to the couple within this, from each start:
-## about twice the slowest seen, 40 s (review 015, round 02: at 300 s, a
+## about twice the slowest seen, 47 s (review 015, round 02: at 300 s, a
 ## player that took 153 s to reach her flank on seed 17 passed).
 const FIRST_LIMIT := 90.0
 ## The first-time player answers the GRUNT flash this many frames after it
