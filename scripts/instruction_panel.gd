@@ -242,12 +242,12 @@ func _update() -> void:
 			_meter(sow.rest_progress, sow.rest_time)
 		&"rushed":
 			_show("You rushed her — she is wary",
-				"Running or attacking near her frightened her.%s %s\n" % [walk_again, _kept()]
+				"Running or attacking near her frightened her.%s\n%s\n" % [walk_again, _kept()]
 				+ _stay_back() + "\n" + STOP_KEYS)
 			_wary_status(distance)
 		&"wary":
 			_show("She is wary of you",
-				("Running or attacking near her frightened her.%s %s\n" % [walk_again, _kept()] if walks_again or sow.resume_step > 0 else "")
+				("Running or attacking near her frightened her.%s\n%s\n" % [walk_again, _kept()] if walks_again or sow.resume_step > 0 else "")
 				+ _stay_back() + "\n" + STOP_KEYS)
 			_wary_status(distance)
 		&"sow":
@@ -299,7 +299,7 @@ func _mode() -> StringName:
 func _kept() -> String:
 	if sow.resume_step <= 0:
 		return "Once she is calm, walk up to her again and the courtship begins."
-	return "The courtship waits at step %d of 4: once she is calm, walk up to her again and it goes on from there." % sow.resume_step
+	return "The courtship waits at step %d of 4: once she is calm, walk up to her again to go on." % sow.resume_step
 
 
 ## What to do while she is wary: the first slice's settle rule, in words.

@@ -179,6 +179,7 @@ const FLICK_TIME := 0.25
 ## yellow, and green once a nudge would reach her.
 const RING_OUT := FLANK_WIDTH + SNOUT_REACH + 0.5
 const RING_HEIGHT := 0.2
+const RING_BODY := 0.9
 const RING_WAITING := Color(1.0, 0.84, 0.3)
 const RING_READY := Color(0.55, 1.0, 0.45)
 ## How often the ring checks which side of her is open.
@@ -797,8 +798,9 @@ func _show_ring(delta: float) -> void:
 	ring_material.albedo_color = RING_READY if nudge_fault() == &"" else RING_WAITING
 
 
-## True if the boar fits on the ring's spot on that side of her, with nothing
-## between it and her flank.
+## True if the boar fits on the ring's spot on that side of her, facing her,
+## with nothing between it and her flank: his body reaches RING_BODY behind
+## the ring.
 func _ring_open(side: float) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	var probe := SphereShape3D.new()
@@ -808,7 +810,7 @@ func _ring_open(side: float) -> bool:
 	query.exclude = [get_rid()]
 	var out := _flat(global_basis.x).normalized() * side
 	query.transform = Transform3D(Basis(), global_position + Vector3.UP * 0.8 + out * 0.6)
-	query.motion = out * (RING_OUT + 0.2 - 0.6)
+	query.motion = out * (RING_OUT + RING_BODY - 0.6)
 	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 

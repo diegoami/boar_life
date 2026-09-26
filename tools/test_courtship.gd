@@ -197,6 +197,10 @@ var nearest_early := INF
 var nearest_early_at := ""
 var nearest_late := INF
 var farthest_out := 0.0
+## The widest the panel has been, and the text it held then: it must fit
+## the screen.
+var widest_panel := 0.0
+var widest_text := ""
 var stray_attacks := 0
 var attack_pressed_frame := -1000
 var frame_count := 0
@@ -284,6 +288,17 @@ func _run() -> void:
 		"in step 1 the bar drains only beyond %.0f m: standing, or near her as she steps on ahead, it holds (%d frames it fell within the band)" % [FOLLOW_FAR, fell_in_band])
 	_check(stray_attacks == 0,
 		"grunting, nudging and resting never play an attack clip (%d frames of one with no attack key pressed)" % stray_attacks)
+	# Headless, no font is drawn and every line measures nothing: only a
+	# windowed run (the frames run) measures the panel.
+	var screen := root.get_visible_rect().size.x
+	var designed := panel.offset_right - panel.offset_left
+	if DisplayServer.get_name() == "headless":
+		print("  (the panel's width is measured only in a windowed run)")
+	else:
+		_check(widest_panel <= designed + 0.5,
+			"the panel keeps its width of %.0f px on the %.0f px screen, every line fitting: at its widest %.0f px (%s)"
+				% [designed, screen, widest_panel, widest_text.replace("
+", " / ")])
 	_check(farthest_out < WOOD_RADIUS,
 		"over the whole test she stays in the wood (farthest %.1f m from the centre)" % farthest_out)
 
@@ -1334,25 +1349,31 @@ func _come_to(spot: Vector3, seconds: float, near := 0.35) -> bool:
 	return false
 
 
-## Walks the boar onto the ring, then a step towards her until he faces her.
-## Returns where his snout is against her flank, by the test's measure.
+## Walks the boar onto the ring, then a step towards her until he faces her,
+## as a player does; held up, it backs off and comes again, up to three
+## times. Returns where his snout is against her flank, by the test's measure.
 func _to_the_ring() -> Vector3:
 	var ring: Node3D = sow.get_node("NudgeRing")
-	for frame in range(20 * 60):
-		var way := _flat(ring.global_position - boar.global_position)
-		if way.length() < 0.2:
-			break
-		_drive(way, true)
-		await physics_frame
-	_drive(Vector3.ZERO, false)
-	await _physics_frames(5)
-	for frame in range(60):
-		if _snout().z > 0.9:
-			break
-		_drive(_to_sow(), true)
-		await physics_frame
-	_drive(Vector3.ZERO, false)
-	await _physics_frames(10)
+	for attempt in range(3):
+		for frame in range(15 * 60):
+			var way := _flat(ring.global_position - boar.global_position)
+			if way.length() < 0.2:
+				break
+			_drive(way, true)
+			await physics_frame
+		_drive(Vector3.ZERO, false)
+		await _physics_frames(5)
+		for frame in range(60):
+			if _snout().z > 0.9:
+				break
+			_drive(_to_sow(), true)
+			await physics_frame
+		_drive(Vector3.ZERO, false)
+		await _physics_frames(10)
+		var snout := _snout()
+		if snout.y <= NUDGE_REACH - 0.2 and absf(snout.x) <= MIDDLE - 0.1 and snout.z > 0.8:
+			return snout
+		await _come_to(sow.global_position + _flat(boar.global_position - sow.global_position).normalized() * 4.0, 5.0)
 	return _snout()
 
 
@@ -1689,6 +1710,9 @@ func _watch() -> void:
 		nearest_late = minf(nearest_late, distance)
 	if StringName(boar.animation_player.current_animation) in [&"Attack1", &"Attack2"] and frame_count - attack_pressed_frame > 90:
 		stray_attacks += 1
+	if panel.size.x > widest_panel:
+		widest_panel = panel.size.x
+		widest_text = panel.text()
 	var lit := panel.flick_lit()
 	if lit and not flick_was:
 		flick_frame = frame_count
