@@ -63,7 +63,9 @@ bootstrap applies as written there — one review, not two stages.
   `design/`, `docs/` (`docs/assets/` for converting and sourcing assets).
 - **the canonical source:** `scenes/*.tscn`, `scripts/*.gd` and `project.godot`
   are text and are read and edited directly. The boar model's canonical file is
-  `assets/wild_boar/wild_boar.glb`; `assets/wild_boar/wild_boar_TextureBoar.png`
+  `assets/wild_boar/wild_boar.glb`, not tracked: `bash tools/fetch_assets.sh`
+  fetches it from a private R2 bucket (owner decision, 2026-12-24; rclone);
+  `assets/wild_boar/wild_boar_TextureBoar.png`
   is extracted from it by Godot on import — never edit it, re-export the GLB.
   `*.uid` files are written by Godot and referenced by the scenes — never edit
   or delete one by hand. `*.import` files hold import settings — change them

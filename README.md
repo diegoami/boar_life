@@ -9,13 +9,13 @@ An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood
 
 ## The boar files
 
-The boar's licence forbids sharing its raw files, so they are being moved to a private Cloudflare R2 bucket, `boar-life-assets`, to be fetched with [rclone](https://rclone.org). They are still tracked in git until the move is done.
+The boar's licence forbids sharing its raw files, so they are not in git: they are in a private Cloudflare R2 bucket, `boar-life-assets`, fetched with [rclone](https://rclone.org). Without them the game does not run. Commits from before the move still hold them.
 
 One-time setup:
 
 1. In Cloudflare, **R2 → Manage API tokens**, create a token with **Object Read & Write** on `boar-life-assets` only.
 2. Run `rclone config` and make a remote named `r2`: type `s3`, provider `Cloudflare`, the token's two keys, and the endpoint `https://<account id>.r2.cloudflarestorage.com`; then set `no_check_bucket = true` for it.
-3. Upload the files once, from a clone that has them:
+3. After re-exporting the boar, upload it, and update `tools/private_assets.sha256`:
 
 ```bash
 rclone copy assets/wild_boar r2:boar-life-assets/wild_boar --include "*.glb" --include "*.png"
@@ -96,7 +96,7 @@ docs/assets/               converting Unity assets; where to find more animals
 
 | asset | source | licence | notes |
 | --- | --- | --- | --- |
-| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. The piglets are the same GLB again, made in `scripts/litter.gd` at 0.3 of the boar's size, with a striped coat from a second shader material in the scene over the same texture: pale bands along the body over a warmer brown. |
+| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so they are not tracked (see [The boar files](#the-boar-files)); older commits still hold them. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. The piglets are the same GLB again, made in `scripts/litter.gd` at 0.3 of the boar's size, with a striped coat from a second shader material in the scene over the same texture: pale bands along the body over a warmer brown. |
 | `assets/fox/Fox.gltf` | Fox from the [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) by Quaternius; the pack's glTF folder on Google Drive, linked from that page, downloaded 2026-09-24 | CC0 1.0 (the pack's `License.txt`) | Unchanged, self-contained glTF (embedded buffer, flat-colour materials, no textures), about 1,850 triangles. Animations: `Attack`, `Death`, `Eating`, `Gallop`, `Gallop_Jump`, `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Idle_HitReact1`, `Idle_HitReact2`, `Jump_ToIdle`, `Walk`. Imports about 5.9 m long and 2.7 m tall; the scene scales it by 0.17 to about 1 m long. The fox uses `Idle`, `Idle_2_HeadLow`, `Eating`, `Walk` and `Gallop`. |
 
 - How the boar was converted, and how to convert the next Unity animal: [docs/assets/unity-to-godot.md](docs/assets/unity-to-godot.md). The Unity `.anim` clips must be baked with Unity's FBX Exporter; after that Godot can import the FBX directly.
