@@ -23,7 +23,7 @@ rclone copy assets/wild_boar r2:boar-life-assets/wild_boar --include "*.glb" --i
 
 4. For CI, add the repository secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` (**Settings → Secrets and variables → Actions**). A read-only token is enough there.
 
-After a clone, `bash tools/fetch_assets.sh` puts the files in place.
+After a clone, `bash tools/fetch_assets.sh` puts the files in place. Run it too after pulling the change that stopped tracking them, or after returning from an older commit: git deletes them then.
 
 ## Running
 

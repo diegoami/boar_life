@@ -405,7 +405,8 @@ bootstrap applies as written there — one review, not two stages.
   revision under review (`git archive <revision>`, or the working tree for
   uncommitted work): check that it holds `project.godot` and
   `scenes/main.tscn` before Godot starts, and delete it only after its Godot
-  has exited (review 008, findings 1–3; iteration 7).
+  has exited (review 008, findings 1–3; iteration 7). A copy made by
+  `git archive` lacks the boar files: run `bash tools/fetch_assets.sh` in it.
   **Decided, and not to be re-opened:** the repository is private because the
   boar is RedCambala's "Wild boar" under the Standard Unity Asset Store EULA,
   which forbids sharing the raw files (2026-09-23) — do not make it public
@@ -416,6 +417,10 @@ bootstrap applies as written there — one review, not two stages.
   not a bug. Trees, rocks, path and grass are placeholder primitives built in
   `scripts/main_world.gd`. **Open work** lives in `ROADMAP.md`, iterations in
   `PLAN.md`.
+  **Owner decision, 2026-12-24:** git history is kept as it is, with the boar
+  files in older commits (recommended default: a private repository or a fresh
+  one; reason for keeping: not given). On that date GitHub reported the
+  repository public; the paragraph above was not changed by this decision.
 - **provenance:** adopted from harness `r4` (`4cd8a74`) with the post-`r4` text
   fixes on the harness's `main` at `d67c94b`, 2026-09-23.
 
