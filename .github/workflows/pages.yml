@@ -1,0 +1,65 @@
+name: web
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Godot and the web export template
+        run: |
+          release="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          editor="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          templates="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          curl -sSfL -O "$release/SHA512-SUMS.txt"
+          for file in "$editor" "$templates"; do
+            curl -sSfL -O "$release/$file"
+            grep " $file\$" SHA512-SUMS.txt | sha512sum -c -
+          done
+          unzip -q "$editor" -d "$RUNNER_TEMP/godot"
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$dir"
+          unzip -q -j "$templates" templates/web_nothreads_release.zip templates/version.txt -d "$dir"
+          rm "$editor" "$templates" SHA512-SUMS.txt
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Export for the web
+        run: |
+          out="$RUNNER_TEMP/web"
+          mkdir -p "$out"
+          "$GODOT" --headless --path . --import 2>&1 | tee import.log
+          "$GODOT" --headless --path . --export-release Web "$out/index.html" 2>&1 | tee export.log
+          # Godot can exit 0 after an error, so the log is the evidence too.
+          if grep -E "^(SCRIPT )?ERROR:|Parse Error:" import.log export.log; then exit 1; fi
+          test -s "$out/index.html" && test -s "$out/index.wasm" && test -s "$out/index.pck"
+
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/web
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -12,8 +12,17 @@
 | F-2 | "I would like to add more animals in the world" | landed | 2 | owner, 2026-09-24; shaped as its first slice, "Neighbours" |
 | F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then "The piglets" (landed 2026-09-25, tag `f3-piglets`) |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
+| F-5 | "Can we make a demo that runs also on the web and publish it on github pages" | accepted | 9 | owner, 2026-12-24; one slice, "The web demo" |
 
 ## Accepted requests
+
+### F-5 — The web demo
+
+- **Original request:** "Can we make a demo that runs also on the web and publish it on github pages"
+- **Scope:** a `Web` export preset, and a workflow that builds it on pull requests and publishes `main` to GitHub Pages; the game itself is unchanged.
+- **Done when:** `bash tools/gates.sh` and the `web` workflow are green; the exported build loads and walks in a browser; the owner plays it at the Pages address.
+- **Out of scope:** touch controls, a loading page of our own, installing as an app.
+
 
 ### F-1 — The first wander
 

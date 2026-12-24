@@ -14,6 +14,17 @@ godot --path . --editor   # open in the editor
 godot --path .            # run the game
 ```
 
+## Web demo
+
+Once GitHub Pages is on (repository **Settings → Pages → Source: GitHub Actions**, one time), every push to `main` publishes the game at <https://diegoami.github.io/boar_life/> (`.github/workflows/pages.yml`). It needs a desktop browser with WebGL 2, a keyboard and a mouse or a gamepad; there are no touch controls. Click the game to capture the mouse. The web build uses Godot's Compatibility renderer, so it may look a little different from the desktop game.
+
+To build it locally (needs the web export templates):
+
+```bash
+mkdir -p /tmp/web && godot --headless --path . --export-release Web /tmp/web/index.html
+python3 -m http.server --directory /tmp/web
+```
+
 The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test, the courtship test and the piglets test):
 
 ```bash
