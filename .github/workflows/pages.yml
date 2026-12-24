@@ -36,6 +36,7 @@ jobs:
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Export for the web
+        shell: bash # adds pipefail: the pipe into tee must not hide a crash
         run: |
           out="$RUNNER_TEMP/web"
           mkdir -p "$out"
@@ -52,6 +53,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
