@@ -18,6 +18,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Fetch the private assets
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          if ! sha256sum --check --quiet --status tools/private_assets.sha256; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+          fi
+          bash tools/fetch_assets.sh
+
       - name: Install Godot and the web export template
         run: |
           release="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"

@@ -7,6 +7,24 @@ An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood
 - Godot **4.7** (standard or .NET build; the project uses GDScript only)
 - Jolt physics and the D3D12 renderer on Windows are configured in `project.godot`
 
+## The boar files
+
+The boar's licence forbids sharing its raw files, so they are being moved to a private Cloudflare R2 bucket, `boar-life-assets`, to be fetched with [rclone](https://rclone.org). They are still tracked in git until the move is done.
+
+One-time setup:
+
+1. In Cloudflare, **R2 → Manage API tokens**, create a token with **Object Read & Write** on `boar-life-assets` only.
+2. Run `rclone config` and make a remote named `r2`: type `s3`, provider `Cloudflare`, the token's two keys, and the endpoint `https://<account id>.r2.cloudflarestorage.com`; then set `no_check_bucket = true` for it.
+3. Upload the files once, from a clone that has them:
+
+```bash
+rclone copy assets/wild_boar r2:boar-life-assets/wild_boar --include "*.glb" --include "*.png"
+```
+
+4. For CI, add the repository secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` (**Settings → Secrets and variables → Actions**). A read-only token is enough there.
+
+After a clone, `bash tools/fetch_assets.sh` puts the files in place.
+
 ## Running
 
 ```bash
