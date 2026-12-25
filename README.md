@@ -43,11 +43,15 @@ mkdir -p /tmp/web && godot --headless --path . --export-release Web /tmp/web/ind
 python3 -m http.server --directory /tmp/web
 ```
 
-The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test, the courtship test and the piglets test):
+The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test, the courtship test, the piglets test and the demo test):
 
 ```bash
 bash tools/gates.sh
 ```
+
+## Demo
+
+Press **P** (pad: **Start**) and the game plays itself: the boar tours the five places, courts the sow, takes her home, waits for the piglets, walks the wood with them and starts over. Any other key or pad button gives the boar back. It starts by itself with `godot --path . -- --demo`, or with `?demo` in the web page's address: <https://diegoami.github.io/boar_life/?demo>.
 
 ## Controls
 
@@ -68,6 +72,7 @@ bash tools/gates.sh
 | Deaths | 7 / 8 | D-pad left / right |
 | Stun | 9 | LB |
 | Release cursor | Esc | |
+| Start or stop the demo | P | Start |
 
 Running and attacking near the sow frighten her. The grunt, the nudge and the rest are small head movements over whatever clip plays, never the attack clips.
 
@@ -80,6 +85,7 @@ scripts/boar_controller.gd movement and animation state; the grunt and the nudge
 scripts/head_gesture.gd    a small head movement laid over the clips (the boar's grunt, nudge and rest, her ear flick)
 scripts/instruction_panel.gd the contextual panel at the bottom: what to do now and which key does it
 scripts/place.gd           a named place the boar discovers
+scripts/autoplay.gd        the demo: the game playing itself
 scripts/wary_animal.gd     what the fox, the sow and the piglets share: calm activities, moving off, steering
 scripts/fox.gd             the fox: its clips, when it moves off and gallops, where it walks
 scripts/sow.gd             the sow: her coat, when she walks off and runs, her home at the Wallow, the courtship, the couple, the nest and the wait

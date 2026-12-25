@@ -266,7 +266,7 @@ func _update() -> void:
 			_show("Explore the wood",
 				"Find the wood's five places.   WASD / left stick  walk   •   3 / hold RT  run   •   Space  walk again\n"
 				+ "Mouse / right stick  camera   •   hold right mouse / right stick in  free look   •   wheel / D-pad up·down  zoom")
-			_status("Hold F1 for the debug animation keys   •   Esc frees the cursor", DIM)
+			_status("Hold F1 for the debug animation keys   •   Esc frees the cursor   •   P / Start  demo", DIM)
 	_warn_if_running()
 
 
@@ -479,5 +479,6 @@ func _number(count: int) -> String:
 func _pips(count: int, of: int) -> String:
 	var pips := ""
 	for index in range(of):
-		pips += "●" if index < count else "○"
+		# Only characters the web build's font has: it lacks ● and ○.
+		pips += " •" if index < count else " –"
 	return pips

@@ -1828,7 +1828,7 @@ func _tally() -> Vector2i:
 	var split := line.find("Misses")
 	if split < 0:
 		return Vector2i(-1, -1)
-	return Vector2i(line.substr(0, split).count("●"), line.substr(split).count("●"))
+	return Vector2i(line.substr(0, split).count("•"), line.substr(split).count("•"))
 
 
 # --- The first-time player -----------------------------------------------------

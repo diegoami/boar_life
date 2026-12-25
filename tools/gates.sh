@@ -3,7 +3,7 @@
 # parse every .gd file of the project (not under .claude/ or anything git
 # ignores), run the main scene for FRAMES frames, then run the
 # discovery test, the fox test, the camera test, the sow test, the courtship
-# test and the piglets test. Fails on a bad encoding, a non-zero exit, any
+# test, the piglets test and the demo test. Fails on a bad encoding, a non-zero exit, any
 # engine or script error line, or if any test does not report PASS.
 # Godot exits 0 even after a SCRIPT ERROR, so the log is the evidence.
 set -uo pipefail
@@ -114,6 +114,7 @@ run --fixed-fps 60 --script res://tools/test_camera.gd
 run --fixed-fps 60 --script res://tools/test_sow.gd
 run --fixed-fps 60 --script res://tools/test_courtship.gd
 run --fixed-fps 60 --script res://tools/test_piglets.gd
+run --fixed-fps 60 --script res://tools/test_demo.gd
 
 # Colour codes may precede the tag, so the pattern is not anchored.
 errors=$(grep -E "(SCRIPT ERROR|USER ERROR|ERROR|Parse Error):" "$log")
@@ -122,11 +123,11 @@ if [ -n "$errors" ]; then
 	echo "gates: FAIL — $(printf '%s\n' "$errors" | wc -l) error line(s)"
 	exit 1
 fi
-for test in discovery fox camera sow courtship piglets; do
+for test in discovery fox camera sow courtship piglets demo; do
 	if ! grep -q "test_$test: PASS" "$log"; then
 		cat "$log"
 		echo "gates: FAIL — the $test test did not report PASS"
 		exit 1
 	fi
 done
-echo "gates: PASS — import clean, scripts parse, $FRAMES frames, the discovery, fox, camera, sow, courtship and piglets tests without errors ($(grep -c "WARNING:" "$log") warning line(s))"
+echo "gates: PASS — import clean, scripts parse, $FRAMES frames, the discovery, fox, camera, sow, courtship, piglets and demo tests without errors ($(grep -c "WARNING:" "$log") warning line(s))"

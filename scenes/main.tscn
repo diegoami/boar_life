@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://b8b65tmmvl7ft" path="res://scripts/instruction_panel.gd" id="9_panel"]
 [ext_resource type="Script" uid="uid://b1kjchciee8tm" path="res://scripts/nest.gd" id="10_nest"]
 [ext_resource type="Script" uid="uid://c3joanqh1ixji" path="res://scripts/litter.gd" id="11_litter"]
+[ext_resource type="Script" path="res://scripts/autoplay.gd" id="12_autoplay"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.11, 0.2, 0.31, 1)
@@ -469,3 +470,25 @@ show_percentage = false
 [node name="Flick" type="Label" parent="Interface/HintPanel/Rows/Meter"]
 text = "^ ^  flick"
 label_settings = SubResource("FlickSettings")
+
+[node name="DemoBanner" type="Label" parent="Interface"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 58.0
+offset_right = 250.0
+offset_bottom = 90.0
+grow_horizontal = 2
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.03, 0.9)
+text = "Demo — the boar plays itself. Press any key to play."
+horizontal_alignment = 1
+
+[node name="Autoplay" type="Node" parent="." node_paths=PackedStringArray("world", "boar", "sow", "banner")]
+script = ExtResource("12_autoplay")
+world = NodePath("..")
+boar = NodePath("../Boar")
+sow = NodePath("../Sow")
+banner = NodePath("../Interface/DemoBanner")

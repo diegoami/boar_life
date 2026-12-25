@@ -29,6 +29,12 @@ const REST_RAISE := 0.3
 ## How fast the head goes up to rest and comes down again: a share a second.
 const REST_EASE := 4.0
 
+## Set by the demo (Autoplay): the way to walk, whatever the camera does, and
+## whether to run or rest the head.
+var auto_direction := Vector3.ZERO
+var auto_run := false
+var auto_rest := false
+
 var current_animation: StringName = &""
 var locomotion_mode: StringName = &"Idle"
 var one_shot_active := false
@@ -60,10 +66,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	# The courtship's keys, on the keyboard and the pad: E or B grunts, F or Y
 	# nudges, and holding F or Y on rests the head.
 	if event.is_action_pressed(&"grunt"):
-		_grunt()
+		grunt()
 		return
 	if event.is_action_pressed(&"nudge"):
-		_nudge()
+		nudge()
 		return
 	if event is InputEventJoypadButton and event.pressed:
 		_handle_joypad_button(event.button_index)
@@ -134,12 +140,14 @@ func _physics_process(delta: float) -> void:
 		camera_forward.y = 0.0
 		camera_forward = camera_forward.normalized()
 		direction = camera_right * movement_input.x + camera_forward * -movement_input.y
+	if auto_direction != Vector3.ZERO:
+		direction = auto_direction
 
 	if direction.length_squared() > 0.01:
 		direction = direction.normalized()
 		var target_angle := atan2(-direction.x, -direction.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, 1.0 - exp(-turn_speed * delta))
-		var should_run := locomotion_mode == &"Run" or controller_running
+		var should_run := locomotion_mode == &"Run" or controller_running or auto_run
 		var movement_speed := run_speed if should_run else walk_speed
 		velocity.x = direction.x * movement_speed
 		velocity.z = direction.z * movement_speed
@@ -167,7 +175,7 @@ func is_attacking() -> bool:
 ## True while the boar is set to run: run mode on (key 3, until Space, 1, 2 or
 ## a scare of the sow) or RT held. It runs whenever it moves.
 func is_run_mode() -> bool:
-	return locomotion_mode == &"Run" or run_held
+	return locomotion_mode == &"Run" or run_held or auto_run
 
 
 ## Switches run mode (key 3) off, so the boar walks again, as Space does but
@@ -185,15 +193,16 @@ func stop_running() -> bool:
 ## True while the nudge key is held: the boar rests its head, on the sow's back
 ## if it stands at her flank.
 func is_resting() -> bool:
-	return Input.is_action_pressed(&"nudge")
+	return Input.is_action_pressed(&"nudge") or auto_rest
 
 
-func _grunt() -> void:
+## The grunt and the nudge, from their keys or from the demo.
+func grunt() -> void:
 	grunt_time_left = GRUNT_TIME
 	grunted.emit()
 
 
-func _nudge() -> void:
+func nudge() -> void:
 	nudge_time_left = NUDGE_TIME
 	nudged.emit()
 
