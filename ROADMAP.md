@@ -13,8 +13,16 @@
 | F-3 | "Think about adding a female boar, either finding another model or modifying our existing one, and they need to be a couple at some point" | accepted | 3 | owner, 2026-09-24; three slices: "The sow at the Wallow" (landed 2026-09-24, tag `f3-the-sow`), then "The courtship" (landed 2026-09-25, tag `f3-courtship`), then "The piglets" (landed 2026-09-25, tag `f3-piglets`) |
 | F-4 | "Also I am not sure about the camera, you cannot move it fully freely, I cannot turn the camera so that I see the boar walking towards me" | landed | 4 | owner, 2026-09-24; shaped as one slice, "Look around"; built first (owner decision 3, 2026-09-24) |
 | F-5 | "Can we make a demo that runs also on the web and publish it on github pages" | accepted | 9 | owner, 2026-12-24; one slice, "The web demo" |
+| F-6 | "next step is build a demo, so that the game plays itself automatically" | accepted | 10 | owner, 2026-12-25; one slice, "The self-playing demo" |
 
 ## Accepted requests
+
+### F-6 — The self-playing demo
+
+- **Original request:** "next step is build a demo, so that the game plays itself automatically"
+- **Scope:** a demo mode that plays the whole game under the player's own rules: the five places, the courtship, the nest, the piglets, then over again. P or pad Start toggles it; `-- --demo` or `?demo` starts it; any other key or button ends it.
+- **Done when:** `bash tools/gates.sh` is green with the new demo test; the web build shows it playing; the owner watches it.
+- **Out of scope:** starting it when nobody touches the game, touch controls, a tour of the debug animations, recording a video.
 
 ### F-5 — The web demo
 
