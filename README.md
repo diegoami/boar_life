@@ -7,11 +7,40 @@ An exploration game in Godot 4 where you are a wild boar. Wander a low-poly wood
 - Godot **4.7** (standard or .NET build; the project uses GDScript only)
 - Jolt physics and the D3D12 renderer on Windows are configured in `project.godot`
 
+## The boar files
+
+The boar's licence forbids sharing its raw files, so they are not in git: they are in a private Cloudflare R2 bucket, `boar-life-assets`, fetched with [rclone](https://rclone.org). Without them the game does not run. Commits from before the move still hold them.
+
+One-time setup:
+
+1. In Cloudflare, **R2 → Manage API tokens**, create a token with **Object Read & Write** on `boar-life-assets` only.
+2. Run `rclone config` and make a remote named `r2`: type `s3`, provider `Cloudflare`, the token's two keys, and the endpoint `https://<account id>.r2.cloudflarestorage.com`; then set `no_check_bucket = true` for it.
+3. After re-exporting the boar, upload it, and update `tools/private_assets.sha256`:
+
+```bash
+rclone copy assets/wild_boar r2:boar-life-assets/wild_boar --include "*.glb" --include "*.png"
+```
+
+4. For CI, add the repository secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` (**Settings → Secrets and variables → Actions**). A read-only token is enough there.
+
+After a clone, `bash tools/fetch_assets.sh` puts the files in place. Run it too after pulling the change that stopped tracking them, or after returning from an older commit: git deletes them then.
+
 ## Running
 
 ```bash
 godot --path . --editor   # open in the editor
 godot --path .            # run the game
+```
+
+## Web demo
+
+Once GitHub Pages is on (repository **Settings → Pages → Source: GitHub Actions**, one time), every push to `main` publishes the game at <https://diegoami.github.io/boar_life/> (`.github/workflows/pages.yml`). It needs a desktop browser with WebGL 2, a keyboard and a mouse or a gamepad; there are no touch controls. Click the game to capture the mouse. The web build uses Godot's Compatibility renderer, so it may look a little different from the desktop game.
+
+To build it locally (needs the web export templates):
+
+```bash
+mkdir -p /tmp/web && godot --headless --path . --export-release Web /tmp/web/index.html
+python3 -m http.server --directory /tmp/web
 ```
 
 The gates (encoding check, headless import, script parse, a 300-frame run, the discovery test, the fox test, the camera test, the sow test, the courtship test and the piglets test):
@@ -67,7 +96,7 @@ docs/assets/               converting Unity assets; where to find more animals
 
 | asset | source | licence | notes |
 | --- | --- | --- | --- |
-| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so this repository is private. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. The piglets are the same GLB again, made in `scripts/litter.gd` at 0.3 of the boar's size, with a striped coat from a second shader material in the scene over the same texture: pale bands along the body over a warmer brown. |
+| `assets/wild_boar/` | "Wild boar" by RedCambala, [Unity Asset Store 262076](https://assetstore.unity.com/packages/3d/characters/animals/mammals/wild-boar-262076) | Unity Asset Store EULA; the listing's licence type is **Extension Asset** | Converted Unity → FBX → Blender → GLB, 2026-09-20. Embedded in the game only; raw files may not be shared, so they are not tracked (see [The boar files](#the-boar-files)); older commits still hold them. Open: whether the Extension Asset limit of 2 computers (EULA §2.3.2) applies, since the store category is 3D → Characters → Animals. CI build machines are exempt either way. See [sourcing.md](docs/assets/sourcing.md#the-unity-asset-store-eula). The sow is the same GLB instanced again in `scenes/main.tscn`, 0.85 of the boar's size and 0.78 wide, with a lighter, greyer coat from a shader material in the scene over the same extracted texture; no new asset, and the GLB is unchanged. The piglets are the same GLB again, made in `scripts/litter.gd` at 0.3 of the boar's size, with a striped coat from a second shader material in the scene over the same texture: pale bands along the body over a warmer brown. |
 | `assets/fox/Fox.gltf` | Fox from the [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) by Quaternius; the pack's glTF folder on Google Drive, linked from that page, downloaded 2026-09-24 | CC0 1.0 (the pack's `License.txt`) | Unchanged, self-contained glTF (embedded buffer, flat-colour materials, no textures), about 1,850 triangles. Animations: `Attack`, `Death`, `Eating`, `Gallop`, `Gallop_Jump`, `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Idle_HitReact1`, `Idle_HitReact2`, `Jump_ToIdle`, `Walk`. Imports about 5.9 m long and 2.7 m tall; the scene scales it by 0.17 to about 1 m long. The fox uses `Idle`, `Idle_2_HeadLow`, `Eating`, `Walk` and `Gallop`. |
 
 - How the boar was converted, and how to convert the next Unity animal: [docs/assets/unity-to-godot.md](docs/assets/unity-to-godot.md). The Unity `.anim` clips must be baked with Unity's FBX Exporter; after that Godot can import the FBX directly.

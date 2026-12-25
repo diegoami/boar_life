@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# The boar files may not be shared raw: tools/fetch_assets.sh brings them
+/assets/wild_boar/wild_boar.glb
+/assets/wild_boar/wild_boar_TextureBoar.png
