@@ -68,12 +68,34 @@ func _run() -> void:
 
 	_key(KEY_W)
 	await _frames(2)
-	_check(not demo.playing and not demo.banner.visible and boar.auto_direction == Vector3.ZERO,
-		"another key gives the boar back")
+	_check_given_back("another key")
+	_key(KEY_P)
+	await _frames(2)
+	_stick(0.2)
+	await _frames(2)
+	_check(demo.playing, "a stick drifting a little leaves the demo playing")
+	_stick(0.9)
+	await _frames(2)
+	_check_given_back("a stick pushed")
+	_stick(0.0)
 
 	if failures == 0:
 		print("test_demo: PASS")
 	quit(1 if failures > 0 else 0)
+
+
+func _check_given_back(by: String) -> void:
+	_check(not demo.playing and not demo.banner.visible and boar.auto_direction == Vector3.ZERO
+			and not boar.auto_run and not boar.auto_rest
+			and world.orbit_pitch == demo.own_pitch and world.camera_distance == demo.own_distance,
+		"%s gives the boar and the view back" % by)
+
+
+func _stick(value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	Input.parse_input_event(event)
 
 
 func _load() -> void:

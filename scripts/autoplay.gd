@@ -3,11 +3,12 @@ extends Node
 ## The game playing itself: the boar tours the five places, courts the sow,
 ## takes her home, waits for the piglets, walks the wood with them, and starts
 ## over. It steers the boar and presses its keys under the same rules as a
-## player. P or pad Start starts and stops it; while it runs, any other key or
-## pad button gives the boar back. It starts by itself with `-- --demo` on the
+## player. P or pad Start starts and stops it; while it runs, any other key, pad
+## button, stick or trigger gives the boar back. It starts by itself with `-- --demo` on the
 ## command line, or with `?demo` in the web page's address.
 
 const START_KEY := KEY_P
+const PUSHED := 0.5
 ## How long the family walks the wood before the demo starts over.
 const FAMILY_TIME := 60.0
 ## Within this of the sow the boar only walks, so as not to frighten her.
@@ -84,7 +85,11 @@ func stop() -> void:
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
-	if not (key != null and key.pressed and not key.echo) and not (button != null and button.pressed):
+	var motion := event as InputEventJoypadMotion
+	# A stick or trigger pushed well over takes the boar back too; a stick
+	# that drifts a little does not.
+	var pushed := motion != null and absf(motion.axis_value) > PUSHED
+	if not pushed and not (key != null and key.pressed and not key.echo) and not (button != null and button.pressed):
 		return
 	var toggle := (key != null and key.physical_keycode == START_KEY) \
 		or (button != null and button.button_index == JOY_BUTTON_START)

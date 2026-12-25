@@ -51,7 +51,7 @@ bash tools/gates.sh
 
 ## Demo
 
-Press **P** (pad: **Start**) and the game plays itself: the boar tours the five places, courts the sow, takes her home, waits for the piglets, walks the wood with them and starts over. Any other key or pad button gives the boar back. It starts by itself with `godot --path . -- --demo`, or with `?demo` in the web page's address: <https://diegoami.github.io/boar_life/?demo>.
+Press **P** (pad: **Start**) and the game plays itself: the boar tours the five places, courts the sow, takes her home, waits for the piglets, walks the wood with them and starts over. Any other key, pad button, stick or trigger gives the boar back. It starts by itself with `godot --path . -- --demo`, or with `?demo` in the web page's address: <https://diegoami.github.io/boar_life/?demo>.
 
 ## Controls
 
